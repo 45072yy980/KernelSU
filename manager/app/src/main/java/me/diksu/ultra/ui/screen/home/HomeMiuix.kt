@@ -132,7 +132,13 @@ fun HomePagerMiuix(
     val backdrop = rememberBlurBackdrop(enableBlur)
     Scaffold(
         popupHost = { },
-        contentWindowInsets = WindowInsets.systemBars.add(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal)
+        // 首页没有 topBar，内容直接顶到屏幕最上面。这里只取 Horizontal 的话，
+        // 状态栏/挖孔那一块完全没有内边距，居中文字会被前摄挖孔压住。
+        // 用 safeDrawing 的顶部而不是 systemBars：挖孔（displayCutout）比
+        // 状态栏更高，只有 systemBars 仍然会差一截。
+        contentWindowInsets = WindowInsets.systemBars
+            .add(WindowInsets.displayCutout)
+            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(

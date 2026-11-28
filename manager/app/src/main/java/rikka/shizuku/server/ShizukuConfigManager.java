@@ -1,5 +1,6 @@
 package rikka.shizuku.server;
 
+import rikka.shizuku.server.util.Android17Compat;
 import static rikka.shizuku.server.ServerConstants.PERMISSION;
 
 import android.content.pm.PackageInfo;
@@ -26,7 +27,6 @@ import java.util.Set;
 
 import kotlin.collections.ArraysKt;
 import rikka.hidden.compat.PackageManagerApis;
-import rikka.hidden.compat.PermissionManagerApis;
 import rikka.hidden.compat.UserManagerApis;
 import rikka.shizuku.server.ktx.HandlerKt;
 
@@ -178,7 +178,7 @@ public class ShizukuConfigManager extends ConfigManager {
                 int uid = pi.applicationInfo.uid;
                 boolean allowed;
                 try {
-                    allowed = PermissionManagerApis.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED;
+                    allowed = Android17Compat.checkPermission(PERMISSION, uid) == PackageManager.PERMISSION_GRANTED;
                 } catch (Throwable e) {
                     LOGGER.w("checkPermission");
                     continue;
@@ -191,7 +191,7 @@ public class ShizukuConfigManager extends ConfigManager {
                     if (existing.isAllowed() && !allowed) {
                         // PMS 缺失时尽力补 grant（失败不影响 config 中的授权）
                         try {
-                            PermissionManagerApis.grantRuntimePermission(pi.packageName, PERMISSION, userId);
+                            Android17Compat.grantRuntimePermission(pi.packageName, PERMISSION, userId);
                         } catch (Throwable e) {
                             LOGGER.w(e, "grant runtime permission for existing entry");
                         }

@@ -1,5 +1,6 @@
 package rikka.shizuku.server;
 
+import rikka.shizuku.server.util.Android17Compat;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
@@ -21,7 +22,6 @@ import moe.shizuku.server.IRemoteProcess;
 import moe.shizuku.server.IShizukuApplication;
 import moe.shizuku.server.IShizukuService;
 import moe.shizuku.server.IShizukuServiceConnection;
-import rikka.hidden.compat.PermissionManagerApis;
 import rikka.rish.RishConfig;
 import rikka.rish.RishService;
 import rikka.shizuku.ShizukuApiConstants;
@@ -182,7 +182,7 @@ public abstract class Service<
     @Override
     public final int checkPermission(String permission) throws RemoteException {
         enforceCallingPermission("checkPermission");
-        return PermissionManagerApis.checkPermission(permission, Os.getuid());
+        return Android17Compat.checkPermission(permission, Os.getuid());
     }
 
     @Override
