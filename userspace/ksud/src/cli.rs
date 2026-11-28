@@ -735,11 +735,10 @@ enum Susfs {
 
     /// Set the priority-uid filter list (standalone `susfs_guard_lkm` only)
     ///
-    /// The built-in SuSFS implementation does not implement this command; the
-    /// kernel then answers "not supported" and this prints that verbatim
-    /// instead of failing. The list format is parsed by the module itself.
+    /// An unsupported implementation returns an error, never success.
+    /// The LKM accepts package names, not numeric UIDs or newline separators.
     SetPriorityUidFilter {
-        /// Filter list text (one entry per line, as the module expects)
+        /// Comma-, space-, or tab-separated package names
         list: String,
     },
 }

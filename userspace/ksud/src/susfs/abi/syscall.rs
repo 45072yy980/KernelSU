@@ -13,7 +13,8 @@
 //! After the syscall returns, the kernel writes an `err` code into the
 //! payload struct; we surface that as an `anyhow::Error` so callers can
 //! bubble it up the stack.
-use super::consts::{ERR_CMD_NOT_SUPPORTED, KSU_INSTALL_MAGIC1, SUSFS_MAGIC};
+use super::consts::{KSU_INSTALL_MAGIC1, SUSFS_MAGIC};
+use super::reply::check_reply;
 use super::types::{
     SusfsAvcLogSpoofing, SusfsCmdlineOrBootconfig, SusfsFeatures, SusfsHideSusMnts, SusfsKstat,
     SusfsLog, SusfsMap, SusfsOpenRedirect, SusfsPriorityUidFilter, SusfsSusPath, SusfsUname,
@@ -23,11 +24,10 @@ use libc::SYS_reboot;
 /// Dispatch a SuSFS command and return `Ok(())` when the kernel reports no
 /// error.
 ///
-/// The kernel always fills `payload.err` (sentinel
-/// [`ERR_CMD_NOT_SUPPORTED`] when the feature is off, otherwise a `0`-on-
-/// success / errno-style value), so this is the single chokepoint where
-/// `cmd != ERR_CMD_NOT_SUPPORTED && cmd != 0` is converted into an
-/// `anyhow::Error`.
+/// A handled command overwrites `payload.err` with zero or a kernel error.
+/// An unsupported command leaves the userspace sentinel untouched. Both
+/// unsupported commands and nonzero kernel replies are errors, never an
+/// applied operation; read-only presence queries may deliberately ignore them.
 pub fn send<T: HasErr>(cmd: u32, payload: &mut T, op_name: &str) -> anyhow::Result<()> {
     // Pass the payload as a raw `*mut c_void` so the `&mut T` reference
     // isn't moved into the syscall (the FFI signature expects a raw
@@ -42,11 +42,7 @@ pub fn send<T: HasErr>(cmd: u32, payload: &mut T, op_name: &str) -> anyhow::Resu
             std::ptr::from_mut::<T>(payload).cast::<libc::c_void>(),
         )
     };
-    let err = payload.err();
-    if err == 0 || err == ERR_CMD_NOT_SUPPORTED {
-        return Ok(());
-    }
-    anyhow::bail!("{op_name}: kernel returned err={err}")
+    check_reply(payload.err(), op_name).map_err(anyhow::Error::msg)
 }
 /// Convenience wrapper: read the `err` field of a SuSFS payload struct.
 ///

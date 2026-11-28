@@ -287,9 +287,8 @@ private fun OverviewPage(state: SusfsUiState, vm: SusfsViewModel) {
             summary = stringResource(R.string.susfs_capabilities_count, status.features.size),
             icon = Icons.Filled.Info,
         )
-        // 独立 LKM 的 /proc 节点由 expose_proc 模块参数控制；关掉时下面那张
-        // 「模块发布的节点」卡片会是空的，用户会以为功能坏了。这里直接说清
-        // 原因和修法，省掉一轮排查。
+        // Empty reads do not prove expose_proc=0: layer readiness or read
+        // errors can produce the same result. Do not recommend blind reloads.
         if (status.loaded && status.isStandaloneLkm && state.proc.isEmpty) {
             SusfsRow(
                 title = stringResource(R.string.susfs_lkm_proc_hidden),

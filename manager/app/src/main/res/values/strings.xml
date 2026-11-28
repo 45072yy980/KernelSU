@@ -533,8 +533,8 @@
     <string name="susfs_status_title">状态</string>
     <string name="susfs_status_loading">读取中…</string>
     <string name="susfs_status_loaded">已加载 %1$s（%2$s）</string>
-    <string name="susfs_lkm_proc_hidden">The module is not exposing its /proc nodes</string>
-    <string name="susfs_lkm_proc_hidden_hint">The standalone susfs_guard_lkm does not create /proc/susfs_* nodes when loaded with expose_proc=0, so the raw rule listings cannot be read here. Reload it with insmod ... expose_proc=1, or add that parameter to the module load script and reboot.</string>
+    <string name="susfs_lkm_proc_hidden">Module /proc nodes could not be read</string>
+    <string name="susfs_lkm_proc_hidden_hint">The nodes may not be published, a required layer may not be ready, or reading may have failed. This alone does not mean that the SuSFS supercall is unavailable.</string>
     <string name="susfs_status_unloaded">未检测到 SuSFS 实现，请加载模块后刷新</string>
     <string name="susfs_log">内核日志</string>
     <string name="susfs_log_summary">让模块将操作输出到内核日志</string>

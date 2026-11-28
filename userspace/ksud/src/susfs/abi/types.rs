@@ -95,3 +95,21 @@ pub struct SusfsPriorityUidFilter {
     pub app_strings: [u8; SUSFS_APP_STR_BUF_SIZE],
     pub err: i32,
 }
+
+impl SusfsPriorityUidFilter {
+    /// Allocate the complete C ABI payload directly on the heap.
+    ///
+    /// `Box::new(Self { app_strings: [0; ...], ... })` would still create a
+    /// 64 KiB stack temporary before moving it into the box.
+    #[must_use]
+    pub fn boxed_zeroed() -> Box<Self> {
+        let mut payload = Box::<Self>::new_uninit();
+        // SAFETY: Self contains only integer fields and an integer array, so
+        // all-zero bytes (including padding) are a valid value. The allocation
+        // belongs to this box and is fully initialized before assume_init().
+        unsafe {
+            payload.as_mut_ptr().write_bytes(0, 1);
+            payload.assume_init()
+        }
+    }
+}

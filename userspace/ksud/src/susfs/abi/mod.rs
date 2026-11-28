@@ -7,6 +7,7 @@
 //! None of these items are part of the public API; the crate-root
 //! `susfs` module re-exports only the high-level command functions.
 pub mod consts;
+pub mod reply;
 pub mod syscall;
 pub mod types;
 pub use consts::*;

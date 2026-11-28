@@ -345,8 +345,8 @@
     <string name="susfs_status_title">狀態</string>
     <string name="susfs_status_loading">讀取中…</string>
     <string name="susfs_status_loaded">已載入 %1$s（%2$s）</string>
-    <string name="susfs_lkm_proc_hidden">模組沒有暴露 /proc 節點</string>
-    <string name="susfs_lkm_proc_hidden_hint">獨立 susfs_guard_lkm 以 expose_proc=0 載入時不建立 /proc/susfs_* 節點，介面因此讀不到規則原文。用 insmod ... expose_proc=1 重新載入，或在模組的載入腳本裡補上該參數後重啟。</string>
+    <string name="susfs_lkm_proc_hidden">未讀到模組 /proc 節點</string>
+    <string name="susfs_lkm_proc_hidden_hint">可能節點未發佈、相關層尚未就緒或讀取失敗；僅憑這點不能判斷 SuSFS 超級呼叫不可用，請先查看載入日誌，不要直接重新載入模組。</string>
     <string name="susfs_status_unloaded">沒有 SuSFS 實作回應。請先載入模組，然後重新整理。</string>
     <string name="susfs_log">核心日誌</string>
     <string name="susfs_log_summary">允許模組把它的動作列印到核心日誌</string>
