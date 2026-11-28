@@ -5,9 +5,7 @@ use crate::susfs::abi::consts::{
     CMD_SUSFS_ADD_SUS_PATH_LOOP, CMD_SUSFS_SET_PRIORITY_UID_FILTER, ERR_CMD_NOT_SUPPORTED,
     SUSFS_APP_STR_BUF_SIZE, SUSFS_MAX_PATHNAME,
 };
-use crate::susfs::abi::{
-    SusfsMap, SusfsOpenRedirect, SusfsPriorityUidFilter, SusfsSusPath, send,
-};
+use crate::susfs::abi::{SusfsMap, SusfsOpenRedirect, SusfsPriorityUidFilter, SusfsSusPath, send};
 use crate::susfs::util::copy_path_into;
 /// Mark `path` as a SuSFS hidden path.
 pub fn add_sus_path(path: &str) -> anyhow::Result<()> {

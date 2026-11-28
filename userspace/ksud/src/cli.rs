@@ -1110,9 +1110,7 @@ pub fn run() -> Result<()> {
             Susfs::HideSusMntsForNonSuProcs { value } => {
                 crate::susfs::hide_sus_mnts_for_non_su_procs(value != 0)
             }
-            Susfs::SetPriorityUidFilter { list } => {
-                crate::susfs::set_priority_uid_filter(&list)
-            }
+            Susfs::SetPriorityUidFilter { list } => crate::susfs::set_priority_uid_filter(&list),
         },
 
         Commands::Debug { command } => match command {
