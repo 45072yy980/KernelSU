@@ -1,5 +1,6 @@
 package rikka.shizuku.server;
 
+import rikka.shizuku.server.util.InstalledPackagesCompat;
 import rikka.shizuku.server.util.Android17Compat;
 import static android.Manifest.permission.WRITE_SECURE_SETTINGS;
 import static rikka.shizuku.ShizukuApiConstants.ATTACH_APPLICATION_API_VERSION;
@@ -550,7 +551,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
             else probeUsers.add(userId);
             int scanned = 0, hasPerm = 0, hasMeta = 0, matched = 0;
             for (int u : probeUsers) {
-                for (PackageInfo p : PackageManagerApis.getInstalledPackagesNoThrow(
+                for (PackageInfo p : InstalledPackagesCompat.getInstalledPackagesNoThrow(
                         PackageManager.GET_META_DATA | PackageManager.GET_PERMISSIONS, u)) {
                     scanned++;
                     if (p.applicationInfo == null) continue;
@@ -579,7 +580,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
         }
 
         for (int user : users) {
-            for (PackageInfo pi : PackageManagerApis.getInstalledPackagesNoThrow(PackageManager.GET_META_DATA | PackageManager.GET_PERMISSIONS, user)) {
+            for (PackageInfo pi : InstalledPackagesCompat.getInstalledPackagesNoThrow(PackageManager.GET_META_DATA | PackageManager.GET_PERMISSIONS, user)) {
                 if (Objects.equals(MANAGER_APPLICATION_ID, pi.packageName)) continue;
                 if (pi.applicationInfo == null) continue;
 
@@ -685,7 +686,7 @@ public class ShizukuService extends Service<ShizukuUserServiceManager, ShizukuCl
 
     private static void sendBinderToClient(Binder binder, int userId) {
         try {
-            for (PackageInfo pi : PackageManagerApis.getInstalledPackagesNoThrow(PackageManager.GET_PERMISSIONS, userId)) {
+            for (PackageInfo pi : InstalledPackagesCompat.getInstalledPackagesNoThrow(PackageManager.GET_PERMISSIONS, userId)) {
                 if (pi == null || pi.requestedPermissions == null)
                     continue;
 
