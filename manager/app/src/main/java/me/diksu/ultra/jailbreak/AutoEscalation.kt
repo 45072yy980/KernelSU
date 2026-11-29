@@ -47,6 +47,34 @@ object AutoEscalation {
     private const val KEY_LAST_BOOT_ID = "auto_escalation_last_boot_id"
     private const val KEY_FAIL_STREAK = "auto_escalation_fail_streak"
 
+    /*
+     * 崩溃循环保护。
+     *
+     * 提权链会往内核里写东西：写错了就是 kernel panic，设备直接重启 ——
+     * 下面的 run() 根本没机会执行到"失败计数 +1"那一行。于是每次开机
+     * boot_id 都变了、`KEY_LAST_BOOT_ID` 也对不上，自动提权会再跑一遍，
+     * 再 panic 一次，无限循环，直到 Android 的 RescueParty 跳出来把设备
+     * 送去"系统修复"。
+     *
+     * 所以不能只在正常返回时记账：必须在**动手之前**把"正在尝试"落盘，
+     * 用 commit() 而不是 apply()，保证 panic 前那一笔已经写进文件。
+     * 下次开机看到这笔残留、且 boot_id 已经变了，就说明上次是崩掉的。
+     */
+    private const val KEY_IN_FLIGHT = "auto_escalation_in_flight"
+    private const val KEY_IN_FLIGHT_BOOT = "auto_escalation_in_flight_boot"
+    private const val KEY_IN_FLIGHT_METHOD = "auto_escalation_in_flight_method"
+    private const val KEY_IN_FLIGHT_STAGE = "auto_escalation_in_flight_stage"
+    private const val KEY_CRASH_STREAK = "auto_escalation_crash_streak"
+    private const val KEY_LAST_CRASH = "auto_escalation_last_crash"
+
+    /**
+     * 连续崩这么多次就自动关掉自动提权。
+     *
+     * 一次可能是偶发（内存压力、别的模块），两次都崩在同一步基本就是这条链
+     * 在这台设备上不通，再跑只会继续把设备拖进重启循环。
+     */
+    private const val MAX_CRASH_STREAK = 2
+
     /** 全部已知方式，顺序即默认优先级。 */
     /**
      * SynOpt 暂时不在自动提权里。
@@ -137,13 +165,30 @@ object AutoEscalation {
     /**
      * 开机时是否应该跳过自动提权；返回非 null 表示"跳过"并给出原因。
      *
-     * 三个理由：
+     * 四个理由：
      * - 本次开机已经尝试过（避免开机广播重复派发时反复提权）；
+     * - 上一次尝试把设备搞崩了（panic 重启，失败计数根本来不及写）；
      * - 连续失败次数到上限（说明这台设备当前链路不通，继续捅只会更不稳定）；
      * - 设备处于安全模式（此时用户明确要最小化启动，不该再注入内核模块）。
      */
     fun bootSkipReason(context: Context): String? {
         val bootId = bootId()
+
+        // 先看有没有"上次动手后没走到收尾"的残留。这一条必须在 boot_id
+        // 比对之前判：崩溃重启后 boot_id 必然变了，正是靠它才能认出来。
+        val pendingCrash = takeCrashEvidence(bootId)
+        if (pendingCrash != null) {
+            val streak = prefs().getInt(KEY_CRASH_STREAK, 0)
+            if (streak >= MAX_CRASH_STREAK) {
+                // 直接关掉总开关：留着它下次开机还会再跑，用户不一定记得来关。
+                enabled = false
+                return "连续 $streak 次开机崩溃，已自动关闭自动提权" +
+                    "（上次停在：${pendingCrash.method}${pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" }}）"
+            }
+            return "上次提权把设备搞崩了（停在 ${pendingCrash.method}" +
+                "${pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" }}），本次开机先不重试"
+        }
+
         val lastBoot = prefs().getString(KEY_LAST_BOOT_ID, "").orEmpty()
         if (bootId.isNotEmpty() && bootId == lastBoot) {
             return "本次开机已经尝试过"
@@ -158,6 +203,95 @@ object AutoEscalation {
         return null
     }
 
+    /** 一次崩溃的现场：停在哪个方式、哪个阶段。 */
+    data class CrashEvidence(val method: String, val stage: String, val atMillis: Long)
+
+    /**
+     * 取出并消费"上次动手前留下的在途标记"。
+     *
+     * 标记里记着写下它时的 boot_id：与当前 boot_id 不同，说明设备在那之后
+     * 重启过，而收尾代码没有执行 —— 也就是 panic。相同则说明只是进程被杀，
+     * 不算内核崩溃，清掉标记正常继续。
+     */
+    private fun takeCrashEvidence(currentBootId: String): CrashEvidence? {
+        val p = prefs()
+        if (!p.getBoolean(KEY_IN_FLIGHT, false)) return null
+
+        val markBoot = p.getString(KEY_IN_FLIGHT_BOOT, "").orEmpty()
+        val method = p.getString(KEY_IN_FLIGHT_METHOD, "").orEmpty()
+        val stage = p.getString(KEY_IN_FLIGHT_STAGE, "").orEmpty()
+        val at = p.getLong(KEY_LAST_AT, 0L)
+
+        val crashed = markBoot.isNotEmpty() && currentBootId.isNotEmpty() && markBoot != currentBootId
+        p.edit().remove(KEY_IN_FLIGHT).remove(KEY_IN_FLIGHT_BOOT)
+            .remove(KEY_IN_FLIGHT_METHOD).remove(KEY_IN_FLIGHT_STAGE).commit()
+
+        if (!crashed) return null
+
+        p.edit()
+            .putInt(KEY_CRASH_STREAK, p.getInt(KEY_CRASH_STREAK, 0) + 1)
+            .putString(KEY_LAST_CRASH, "$method|$stage|$at")
+            .commit()
+        return CrashEvidence(method, stage, at)
+    }
+
+    /** 上次崩溃的现场；没有就返回 null。 */
+    fun lastCrash(): CrashEvidence? {
+        val raw = prefs().getString(KEY_LAST_CRASH, "").orEmpty()
+        if (raw.isBlank()) return null
+        val parts = raw.split('|')
+        return CrashEvidence(
+            method = parts.getOrElse(0) { "" },
+            stage = parts.getOrElse(1) { "" },
+            atMillis = parts.getOrElse(2) { "" }.toLongOrNull() ?: 0L,
+        )
+    }
+
+    /**
+     * 动手之前落盘"我要开始了"。
+     *
+     * 用 commit()：apply() 是异步写，panic 会把它连人带缓冲一起带走，
+     * 等于没写。这里宁可阻塞几毫秒。
+     */
+    private fun markInFlight(method: String, stage: String = "") {
+        prefs().edit()
+            .putBoolean(KEY_IN_FLIGHT, true)
+            .putString(KEY_IN_FLIGHT_BOOT, bootId())
+            .putString(KEY_IN_FLIGHT_METHOD, method)
+            .putString(KEY_IN_FLIGHT_STAGE, stage)
+            .commit()
+    }
+
+    /** 只更新阶段，不动方法名；值没变就不写盘。 */
+    private fun updateInFlightStage(stage: String) {
+        val p = prefs()
+        if (!p.getBoolean(KEY_IN_FLIGHT, false)) return
+        if (p.getString(KEY_IN_FLIGHT_STAGE, "") == stage) return
+        p.edit().putString(KEY_IN_FLIGHT_STAGE, stage).commit()
+    }
+
+    /**
+     * 从提权链的日志里认出"已经进入会写内核的阶段"。
+     *
+     * 崩在哪一步是排障最有用的信息：calibrate 阶段崩说明是只读探针出事，
+     * exploit 阶段崩说明是越界写落点算错。两条日志前缀分别来自 GhostKey
+     * 与 ghostlock 的实现，认不出就保持原样。
+     */
+    private fun stageOf(line: String): String? = when {
+        line.contains("exploit（注入") || line.contains("[uaf]") -> "exploit"
+        line.contains("ksu-takeover") || line.contains("late-load") -> "ksu-takeover"
+        line.contains("calibrate-a") -> "calibrate-a"
+        line.contains("calibrate-b") -> "calibrate-b"
+        line.contains("注入") || line.contains("inject") -> "inject"
+        else -> null
+    }
+
+    /** 走到收尾（成功、失败、或正常跳过）就清掉在途标记。 */
+    private fun clearInFlight() {
+        prefs().edit().remove(KEY_IN_FLIGHT).remove(KEY_IN_FLIGHT_BOOT)
+            .remove(KEY_IN_FLIGHT_METHOD).remove(KEY_IN_FLIGHT_STAGE).commit()
+    }
+
     /** 记下"这次开机已经尝试过"。 */
     fun markBootAttempt() {
         val id = bootId()
@@ -168,7 +302,8 @@ object AutoEscalation {
 
     /** 手动重试时把失败计数清零，让下一次开机重新有机会自动尝试。 */
     fun resetFailStreak() {
-        prefs().edit().putInt(KEY_FAIL_STREAK, 0).apply()
+        prefs().edit().putInt(KEY_FAIL_STREAK, 0)
+            .putInt(KEY_CRASH_STREAK, 0).apply()
     }
 
     /** 某个方式在这台设备上是否可用（二进制是否随包内置）。 */
@@ -209,57 +344,74 @@ object AutoEscalation {
 
         onLog("开始自动提权，顺序：${methods.joinToString(" → ") { label(it) }}")
         var lastError = ""
-        for ((index, method) in methods.withIndex()) {
-            onLog("== [${index + 1}/${methods.size}] 尝试 ${label(method)} ==")
-            val ok = try {
-                when (method) {
-                    METHOD_GHOSTKEY -> {
-                        val r = GhostKeyRunner(context).run(onLog = onLog)
-                        if (r.ok) onLog(r.message)
-                        // 临时 root / 别人的 KernelSU 都不算自动提权成功；
-                        // 必须是这次用 DikSU 自带 ko 接管的才算。
-                        if (r.foreignKsu) {
-                            onLog("内核里已有别的 KernelSU，需要重启后重跑")
+        try {
+            for ((index, method) in methods.withIndex()) {
+                onLog("== [${index + 1}/${methods.size}] 尝试 ${label(method)} ==")
+                // 动手之前先落盘。提权链会写内核，写错就是 panic 重启 ——
+                // 那时这行之后的代码一行都跑不到，只能靠这笔标记让下次开机知道
+                // "上次是崩在这里的"。
+                markInFlight(method)
+                val ok = try {
+                    // 包一层 onLog：链每打一行就顺手把"现在到哪一步"记下来，
+                    // 这样 panic 后能看出崩在 calibrate 还是 exploit。
+                    val stagedLog: (String) -> Unit = { line ->
+                        stageOf(line)?.let { updateInFlightStage(it) }
+                        onLog(line)
+                    }
+                    when (method) {
+                        METHOD_GHOSTKEY -> {
+                            val r = GhostKeyRunner(context).run(onLog = stagedLog)
+                            if (r.ok) onLog(r.message)
+                            // 临时 root / 别人的 KernelSU 都不算自动提权成功；
+                            // 必须是这次用 DikSU 自带 ko 接管的才算。
+                            if (r.foreignKsu) {
+                                onLog("内核里已有别的 KernelSU，需要重启后重跑")
+                            }
+                            r.ok && !r.foreignKsu && r.ksuLoaded
                         }
-                        r.ok && !r.foreignKsu && r.ksuLoaded
+
+                        METHOD_GHOSTLOCK -> JailbreakExploit.run(
+                            context = context,
+                            managerPackage = context.packageName,
+                            onLog = stagedLog,
+                        ).success
+
+                        METHOD_DIRTYFRAG -> DirtyFragExploit.run(context) { line -> stagedLog(line) }.success
+
+                        METHOD_SYNOPT -> {
+                            val r = SynOptRunner(context).run(SynOptRunner.Phase.LEAK, onLog = stagedLog)
+                            if (r.ok) onLog("SynOpt 只到泄露阶段；写原语需要手动在弹窗里选「允许写入」")
+                            // 泄露不等于提权；ROOT 段没有实机验证前不在这里报成功。
+                            false
+                        }
+                        else -> false
                     }
-
-                    METHOD_GHOSTLOCK -> JailbreakExploit.run(
-                        context = context,
-                        managerPackage = context.packageName,
-                        onLog = onLog,
-                    ).success
-
-                    METHOD_DIRTYFRAG -> DirtyFragExploit.run(context) { line -> onLog(line) }.success
-
-                    METHOD_SYNOPT -> {
-                        val r = SynOptRunner(context).run(SynOptRunner.Phase.LEAK, onLog = onLog)
-                        if (r.ok) onLog("SynOpt 只到泄露阶段；写原语需要手动在弹窗里选「允许写入」")
-                        // 泄露不等于提权；ROOT 段没有实机验证前不在这里报成功。
-                        false
-                    }
-                    else -> false
+                } catch (t: Throwable) {
+                    Log.e(TAG, "method $method crashed", t)
+                    onLog("${label(method)} 异常：${t.message}")
+                    false
                 }
-            } catch (t: Throwable) {
-                Log.e(TAG, "method $method crashed", t)
-                onLog("${label(method)} 异常：${t.message}")
-                false
+                if (ok) {
+                    val message = "${label(method)} 成功"
+                    prefs().edit().putInt(KEY_FAIL_STREAK, 0)
+                        .putInt(KEY_CRASH_STREAK, 0).apply()
+                    record(true, method, message)
+                    onLog(message)
+                    return Outcome(true, method, message)
+                }
+                lastError = "${label(method)} 失败"
+                onLog("== ${label(method)} 失败，继续下一种 ==")
             }
-            if (ok) {
-                val message = "${label(method)} 成功"
-                prefs().edit().putInt(KEY_FAIL_STREAK, 0).apply()
-                record(true, method, message)
-                onLog(message)
-                return Outcome(true, method, message)
-            }
-            lastError = "${label(method)} 失败"
-            onLog("== ${label(method)} 失败，继续下一种 ==")
+            val message = "全部方式都失败：${methods.joinToString("、") { label(it) }}"
+            val streak = prefs().getInt(KEY_FAIL_STREAK, 0) + 1
+            prefs().edit().putInt(KEY_FAIL_STREAK, streak).apply()
+            record(false, methods.last(), message)
+            onLog(message)
+            return Outcome(false, methods.lastOrNull().orEmpty(), message.ifBlank { lastError })
+        } finally {
+            // 正常走到这里（成功/失败/异常）就说明没崩，把在途标记清掉，
+            // 免得下次开机把一次普通失败误判成 panic。
+            clearInFlight()
         }
-        val message = "全部方式都失败：${methods.joinToString("、") { label(it) }}"
-        val streak = prefs().getInt(KEY_FAIL_STREAK, 0) + 1
-        prefs().edit().putInt(KEY_FAIL_STREAK, streak).apply()
-        record(false, methods.last(), message)
-        onLog(message)
-        return Outcome(false, methods.lastOrNull().orEmpty(), message.ifBlank { lastError })
     }
 }

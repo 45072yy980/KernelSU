@@ -99,6 +99,7 @@ private class EscalationState(
     val enabled: Boolean,
     val order: List<String>,
     val last: AutoEscalation.LastAttempt?,
+    val crash: AutoEscalation.CrashEvidence?,
     val running: Boolean,
     val log: List<String>,
 )
@@ -108,6 +109,7 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
     var enabled by remember { mutableStateOf(AutoEscalation.enabled) }
     var order by remember { mutableStateOf(AutoEscalation.order) }
     var last by remember { mutableStateOf(AutoEscalation.lastAttempt()) }
+    var crash by remember { mutableStateOf(AutoEscalation.lastCrash()) }
     var running by remember { mutableStateOf(false) }
     var log by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
@@ -149,6 +151,7 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
                     }
                     log = log + (if (outcome.success) "完成：${outcome.message}" else "失败：${outcome.message}")
                     last = AutoEscalation.lastAttempt()
+                    crash = AutoEscalation.lastCrash()
                     running = false
                 }
             }
@@ -159,6 +162,7 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
         enabled = enabled,
         order = order,
         last = last,
+        crash = crash,
         running = running,
         log = log,
     )
@@ -183,6 +187,20 @@ private fun lastAttemptText(last: AutoEscalation.LastAttempt?): String {
     } else {
         "上次失败 · $whenText\n${last.detail}"
     }
+}
+
+/**
+ * 崩溃现场。
+ *
+ * 提权链会写内核，写错就是 panic 重启，run() 里的失败计数根本来不及写。
+ * 所以崩溃是单独记的：开机时靠"动手前落盘的在途标记 + boot_id 变了"认出来。
+ * 面板上要明确显示，否则用户只会觉得"莫名其妙重启"，不知道是哪一步干的。
+ */
+private fun crashText(crash: AutoEscalation.CrashEvidence?): String? {
+    if (crash == null) return null
+    val stage = crash.stage.ifBlank { "未知阶段" }
+    val whenText = if (crash.atMillis > 0) " · ${formatTime(crash.atMillis)}" else ""
+    return "上次停在 ${crash.method} / $stage$whenText"
 }
 
 // ── Miuix 皮肤 ──────────────────────────────────────────────────────────────
@@ -309,6 +327,28 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
 
             item {
                 SmallTitle(text = "立即尝试", modifier = Modifier.padding(top = 12.dp))
+                crashText(state.crash)?.let { line ->
+                    MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                MiuixText(
+                                    text = "上次把设备搞崩了",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = AccentWarn,
+                                )
+                                MiuixText(
+                                    text = "$line\n再跑之前先确认这条链在这台设备上是通的",
+                                    fontSize = 11.sp,
+                                    color = colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                        }
+                    }
+                }
                 MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -496,6 +536,25 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
             }
 
             item {
+                crashText(state.crash)?.let { line ->
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            Text(
+                                "上次把设备搞崩了",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = scheme.error,
+                            )
+                            Text(
+                                text = "$line\n再跑之前先确认这条链在这台设备上是通的",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
