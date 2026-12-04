@@ -326,6 +326,7 @@
     <string name="jailbreak_manual_action">手動安裝</string>
     <string name="jailbreak_exploit_action">越獄啟用（漏洞提權）</string>
     <string name="jailbreak_exploit_unavailable">本裝置未內建該漏洞利用。</string>
+    <string name="jailbreak_ghostkey_already_injected">本次開機已經跑過 GhostKey。重複執行會破壞核心 cred 引用計數，之後任意程序 fork 都可能崩潰。請重新開機後再試。</string>
     <string name="jailbreak_exploit_failed">越獄啟用失敗，核心可能不受支援，請檢查日誌。</string>
     <string name="jailbreaking">正在越獄</string>
     <string name="jailbreak_success">越獄完成</string>

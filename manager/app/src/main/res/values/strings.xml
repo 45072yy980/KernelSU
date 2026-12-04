@@ -460,6 +460,7 @@
     <string name="jailbreak_dirtyfrag_ready">Bundled DirtyFrag %1$s is ready. Handed the installer to the system; when it finishes, open it and press Run exploit.</string>
     <string name="jailbreak_dirtyfrag_failed">Could not download or install DirtyFrag. Check the network, or install it by hand from its releases page.</string>
     <string name="jailbreak_exploit_unavailable">The exploit is not bundled for this device.</string>
+    <string name="jailbreak_ghostkey_already_injected">GhostKey already ran since this boot. Running it again corrupts kernel cred refcounts and can crash the system on any fork. Reboot before trying again.</string>
     <string name="jailbreak_exploit_failed">Jailbreak failed. The kernel may be unsupported; check the logs.</string>
     <string name="jailbreaking">Jailbreaking</string>
     <string name="jailbreak_success">Jailbreak success</string>

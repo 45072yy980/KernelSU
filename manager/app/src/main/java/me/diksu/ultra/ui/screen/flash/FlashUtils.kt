@@ -246,7 +246,15 @@ fun flashIt(
                         onStderr(result.message)
                         FlashResult(1, result.message, true)
                     }
-                    result.ok -> FlashResult(0, "", false)
+                    result.ok -> {
+                        // rootd 已经按需停掉：临时 root 通道随之关闭，root 由内核
+                        // 模块提供。日志里要说明白，否则用户看到「root 可用」却
+                        // 发现 su 没了会以为是 bug。
+                        if (result.rootdStopped) {
+                            onStdout("[*] rootd 已停止，临时 root 通道关闭；root 由内核模块提供")
+                        }
+                        FlashResult(0, "", false)
+                    }
                     else -> {
                         val why = "${result.stage}：${result.message}"
                         onStderr(why)

@@ -80,10 +80,15 @@ fun HomePager(
         onGhostKey = {
             jailbreakChooserShown = false
             // 月虹的 GhostKey（CVE-2026-98260）：需要 Shizuku 的 shell 身份做 ftrace 校准。
-            if (!GhostKeyRunner(context).isSupported()) {
-                Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
-            } else {
-                navigator.push(Route.Flash(FlashIt.GhostKey))
+            val runner = GhostKeyRunner(context)
+            when {
+                !runner.isSupported() ->
+                    Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
+                // 同一开机只允许注入一次：重复注入会把内核 cred 引用计数打穿，
+                // 之后任意进程 fork 都可能 panic。这里直接拦住，别让用户白点。
+                runner.injectedThisBoot() ->
+                    Toast.makeText(context, R.string.jailbreak_ghostkey_already_injected, Toast.LENGTH_LONG).show()
+                else -> navigator.push(Route.Flash(FlashIt.GhostKey))
             }
         },
         onSynOpt = {
