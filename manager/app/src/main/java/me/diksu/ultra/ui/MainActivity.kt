@@ -86,6 +86,7 @@ import me.diksu.ultra.ui.screen.about.VersionDetailsScreen
 import me.diksu.ultra.ui.screen.backup.BackupScreen
 import me.diksu.ultra.ui.screen.envcheck.EnvCheckScreen
 import me.diksu.ultra.ui.screen.dynamicmanager.DynamicManagerScreen
+import me.diksu.ultra.ui.screen.zygisk.ZygiskScreen
 import me.diksu.ultra.ui.screen.netisolate.NetisolateScreen
 import me.diksu.ultra.ui.screen.uts.UtsScreen
 import me.diksu.ultra.ui.screen.appprofile.AppProfileScreen
@@ -362,6 +363,7 @@ open class MainActivity : ComponentActivity() {
                             entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { EnvCheckScreen() }
 
                             entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { DynamicManagerScreen() }
+                            entry<Route.Zygisk>(swipeDismiss = swipeDismiss) { ZygiskScreen() }
                             entry<Route.Maintenance>(swipeDismiss = swipeDismiss) { MaintenanceScreen() }
                             entry<Route.Language>(swipeDismiss = swipeDismiss) { LanguageScreen() }
                             entry<Route.OpenSourceLicense>(swipeDismiss = swipeDismiss) {

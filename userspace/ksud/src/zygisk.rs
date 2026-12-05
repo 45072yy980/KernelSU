@@ -1290,10 +1290,13 @@ pub fn run(command: &Command) -> Result<()> {
         Command::Status { json } => {
             let status = provider_status()?;
             if *json {
-                // 走 jsoncmd 的纪律：stdout 上只允许这一个对象。
-                crate::jsoncmd::emit(&crate::jsoncmd::JsonOutcome::ok(serde_json::to_value(
-                    &status,
-                )?));
+                // 走 jsoncmd 的纪律：stdout 上只允许这一个对象，且带 ok 字段。
+                // `ok` 与进程退出码是两套并行契约，管理器两个都会用。
+                let mut value = serde_json::to_value(&status)?;
+                if let Some(object) = value.as_object_mut() {
+                    object.insert("ok".to_owned(), serde_json::Value::Bool(true));
+                }
+                crate::jsoncmd::emit(&crate::jsoncmd::JsonOutcome::ok(value));
             }
             println!("{}", serde_json::to_string_pretty(&status)?);
         }
