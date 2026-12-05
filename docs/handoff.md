@@ -523,3 +523,16 @@ run `41174904338`），41031 已删除。
 ### 13.6 CI
 
 `41181987279`（Build Manager）、`41181987168`（Clippy）、`41181987154`（Rustfmt）全部 success（commit `c2df61b8`）。
+
+## 十四、内置 Zygisk（2026-12-05 定方案）
+
+**方案文档：[`docs/zygisk-plan.md`](zygisk-plan.md)**（移植蓝本、许可证决策、四步计划、已知的坑都写在那里）
+
+一句话：以 **FinaSU / FolkZygisk** 为蓝本做内置 Zygisk。选它而不是 YukiZygisk
+的关键原因是它**纯用户态**（ptrace 注入），不引入第二个内核模块，与自家 LKM 零冲突。
+
+用户已决定：**DikSU 整体改为 AGPL-3.0-or-later**（FolkZygisk 上游 ReZygisk/CSOLoader
+都是 AGPL），引擎**在本项目 CI 里自行构建**，不从别处取现成二进制。
+
+尚未开始实现。开工顺序：许可证 → 引擎 CI 构建（最大风险，先验证能编出来）→
+ksud 集成层（可先用假引擎验证状态机）→ 管理器界面。
