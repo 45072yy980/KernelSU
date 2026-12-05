@@ -194,7 +194,30 @@ CMD_HOOK_MODE          0xC0DEAD1A
 | 引擎源码入库 | ✅ | `5fce37180` —— vendor 到 `userspace/diksu-zygisk`，91 个文件，上游许可原样 |
 | ksud 集成层 | ✅ | `5fce37180` + `fc05a2ee1` —— `zygisk.rs` / `zygisk_assets.rs`，27 个单测 |
 | 引擎 CI 构建 | ✅ | `2763f2f9d` —— Build Manager #335 全绿；64/32 位两套 ABI 都编出来了 |
-| 管理器界面 | ⬜ | 未开始 |
+| 管理器界面 | ✅ | `35d88de4b` + `5247d6d0e` —— `ZygiskScreen` / `ZygiskRepository`，CI #139 全绿，Build Manager #336 出包 |
+
+### 管理器界面（2026-12-06）
+
+界面的核心约束：**不把「已启用」说成「已生效」**。
+
+| 显示项 | 数据来源 | 注意 |
+|---|---|---|
+| 开关 | `enabled` | 说的是**下次开机**；summary 明写「重启后生效」 |
+| 本次开机 | `injection_state` | 说的是**本次开机实际**；五档分开说 |
+| 外部实现优先 | `external_providers` | 非空时**不显示注入状态**（不是失败，是没轮到它） |
+| 启动保护 | `startup_blocked` | latch 时给「恢复」与「只清除失败计数」两个出路 |
+| 引擎 | `engine.*` | 缺失/过期时给「安装/更新」，并解释 `can_install=false` 的原因 |
+| 模块列表 | `modules` | 只统计「装了 zygisk 库且未禁用」，并注明不等于注入成功 |
+
+`injection_state` 五档的文案（**`unverified` 绝不显示成已启用**）：
+
+- `injected` → 绿色「已注入：zygote 已确认接管」
+- `partial` → 红色「部分注入：只有一部分 ABI 成功」
+- `starting` → 「进行中：监控已就绪，还在等 zygote 确认」
+- `failed` → 红色「失败」+ 具体 reason
+- `unverified` → 红色「未验证：读不到可信的注入状态」+ 明确写「这不代表成功」
+
+每个受支持的 ABI 单独列一行 —— 只看总数会漏掉「只有一个成功」的情况。
 
 ### 引擎构建已验证（2026-12-06）
 
