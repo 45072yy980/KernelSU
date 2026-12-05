@@ -107,8 +107,7 @@ static bool read_length_prefixed_end(struct file *fp, loff_t *pos, loff_t contai
  *
  * 返回 0 表示提取成功，负值为错误码。
  */
-static int extract_cert(struct file *fp, loff_t *pos, loff_t block_end, u32 *cert_size,
-                        u8 digest[SHA256_DIGEST_SIZE])
+static int extract_cert(struct file *fp, loff_t *pos, loff_t block_end, u32 *cert_size, u8 digest[SHA256_DIGEST_SIZE])
 {
     loff_t signers_end, signer_end, signed_data_end, digests_end, certificates_end;
     u32 certificate_size;

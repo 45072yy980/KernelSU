@@ -290,9 +290,7 @@ struct ksu_get_dynamic_managers_cmd {
     __aligned_u64 entries; /* Output: struct ksu_dynamic_manager_entry 数组 */
 };
 
-static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS =
-    _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
-static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS =
-    _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS = _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS = _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
 
 #endif
