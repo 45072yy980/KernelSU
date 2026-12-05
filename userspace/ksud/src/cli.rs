@@ -535,7 +535,11 @@ enum Profile {
 #[derive(clap::Subcommand, Debug)]
 enum DynamicManager {
     /// 列出已登记的签名
-    List,
+    List {
+        /// 输出 JSON（管理器用），默认是人类可读的文本
+        #[arg(long, default_value_t = false)]
+        json: bool,
+    },
     /// 从 APK 文件登记签名（需要能读到该 APK）
     Add {
         /// APK 路径
@@ -1074,7 +1078,10 @@ pub fn run() -> Result<()> {
         // envcheck 自己负责输出唯一的 JSON 对象并退出，这里不参与返回码。
         Commands::Envcheck => crate::jsoncmd::emit(&crate::envcheck::run()),
         Commands::DynamicManager { command } => match command {
-            DynamicManager::List => {
+            DynamicManager::List { json } => {
+                if json {
+                    return crate::jsoncmd::emit(&crate::dynamic_manager::list_json());
+                }
                 let signs = crate::dynamic_manager::list()?;
                 if signs.is_empty() {
                     println!("（没有登记额外签名；内核只认编译期内置的那份）");

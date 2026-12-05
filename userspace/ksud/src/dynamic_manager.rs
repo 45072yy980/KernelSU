@@ -139,6 +139,54 @@ pub fn list() -> Result<Vec<Sign>> {
     Ok(load()?.signs)
 }
 
+/// 给管理器用的 JSON 视图。
+///
+/// 同时回报**配置里登记的**和**内核里实际生效的**两份：两者不一致是真实
+/// 会发生的故障（开机重放失败、内核版本不支持这个 ioctl），只看配置文件
+/// 永远发现不了。管理器拿 `in_sync` 直接显示出来。
+#[must_use]
+pub fn list_json() -> crate::jsoncmd::JsonOutcome {
+    use serde_json::json;
+
+    let configured = match load() {
+        Ok(config) => config.signs,
+        Err(error) => {
+            return crate::jsoncmd::error(format!("读取配置失败：{error:#}"));
+        }
+    };
+
+    // 内核侧读不到不算致命：老内核可能没有这个 ioctl。但要如实报告，
+    // 让界面能区分「没生效」和「问不到」。
+    let (kernel, kernel_error) = match crate::ksucalls::get_dynamic_managers() {
+        Ok(entries) => (
+            entries
+                .into_iter()
+                .map(|(size, sha)| {
+                    let hex: String = sha.iter().fold(String::with_capacity(64), |mut acc, b| {
+                        use std::fmt::Write as _;
+                        let _ = write!(acc, "{b:02x}");
+                        acc
+                    });
+                    json!({ "size": size, "sha256": hex })
+                })
+                .collect::<Vec<_>>(),
+            None,
+        ),
+        Err(error) => (Vec::new(), Some(format!("{error:#}"))),
+    };
+
+    let in_sync = kernel_error.is_none() && kernel.len() == configured.len();
+
+    crate::jsoncmd::JsonOutcome::ok(json!({
+        "ok": true,
+        "max": MAX_SIGNS,
+        "configured": configured,
+        "kernel": kernel,
+        "kernel_error": kernel_error,
+        "in_sync": in_sync,
+    }))
+}
+
 /// 把整张表推给内核。失败时报错。
 ///
 /// # Errors

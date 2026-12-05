@@ -72,6 +72,11 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object EnvCheck : Route
 
+    /** 动态管理器签名：重签名管理器后重新认回来。 */
+    @Parcelize
+    @Serializable
+    data object DynamicManager : Route
+
     /** 维护合集：重载模块与两种软重启。 */
     @Parcelize
     @Serializable
