@@ -21,13 +21,8 @@ use std::io::Write;
 use std::os::fd::AsRawFd;
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::Path;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicI32, Ordering};
 
 use crate::defs;
-
-static OPERATION_LOCK: Mutex<Option<File>> = Mutex::new(None);
-static OPERATION_LOCK_FD: AtomicI32 = AtomicI32::new(-1);
 
 /// 一代用户态启动。
 #[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
@@ -102,69 +97,6 @@ fn lock(path: &Path) -> Result<File> {
         return Err(std::io::Error::last_os_error()).context("锁定用户态启动代际");
     }
     Ok(file)
-}
-
-/// 取一个非阻塞的独占锁，用于「同一时刻只允许一个启动操作」。
-///
-/// 与 [`lock`] 的区别：拿不到锁时立即返回错误（带上调用方给的原因），
-/// 而不是排队等待 —— 启动阶段排队等锁通常意味着前一次操作卡死了，
-/// 这时更该让上层报错而不是一起挂住。
-pub fn try_lock(path: &Path, busy: &str) -> Result<File> {
-    let parent = path.parent().context("启动操作锁没有父目录")?;
-    fs::create_dir_all(parent)?;
-    let file = OpenOptions::new()
-        .read(true)
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .mode(0o600)
-        .custom_flags(libc::O_CLOEXEC | libc::O_NOFOLLOW)
-        .open(path)?;
-    // SAFETY: 同上，描述符由 `file` 持有。
-    if unsafe { libc::flock(file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } != 0 {
-        let error = std::io::Error::last_os_error();
-        if error.kind() == std::io::ErrorKind::WouldBlock {
-            bail!("{busy}");
-        }
-        return Err(error).context("锁定启动操作");
-    }
-    Ok(file)
-}
-
-/// 把操作锁留在最终守护进程里，并把 fd 发布出去，让嵌套的子进程能关掉自己
-/// 继承来的那一份。
-///
-/// 不这么做的话：守护进程 fork 出的子进程会继承锁的 fd，即使守护进程退出，
-/// 锁也不会释放 —— 下一次启动会被自己上一次的残留锁挡住。
-pub fn retain_operation_lock(file: File) -> Result<()> {
-    let fd = file.as_raw_fd();
-    let mut retained = OPERATION_LOCK
-        .lock()
-        .map_err(|_| anyhow::anyhow!("启动操作锁状态已中毒"))?;
-    ensure!(retained.is_none(), "启动操作锁已经被保留");
-    *retained = Some(file);
-    drop(retained);
-    OPERATION_LOCK_FD.store(fd, Ordering::SeqCst);
-    Ok(())
-}
-
-/// 子进程调用：关掉从父进程继承来的操作锁副本。
-pub fn close_inherited_operation_lock() {
-    let fd = OPERATION_LOCK_FD.swap(-1, Ordering::SeqCst);
-    if fd >= 0 {
-        // SAFETY: fd 是从父进程继承来的副本，最终守护进程在
-        // `OPERATION_LOCK` 里保留着自己的那份。
-        unsafe {
-            libc::close(fd);
-        }
-    }
-}
-
-/// 只有「stop 成功」**且**「服务确实停了」才算一轮结束。
-///
-/// 只看 `stop` 的退出码不够：它可能在服务还没退干净时就返回。
-pub fn stop_confirmed(stop_succeeded: bool, services_stopped: Option<bool>) -> bool {
-    stop_succeeded && services_stopped == Some(true)
 }
 
 fn next_generation(current: u64) -> Result<u64> {
@@ -263,27 +195,6 @@ mod tests {
         fs::write(&state, "broken")?;
         assert!(current_or_create_at(&state, &lock_file, "boot-a").is_err());
         assert_eq!(fs::read_to_string(state)?, "broken");
-        Ok(())
-    }
-
-    #[test]
-    fn a_new_cycle_requires_a_confirmed_stop() {
-        assert!(!stop_confirmed(false, None));
-        assert!(!stop_confirmed(false, Some(true)));
-        assert!(!stop_confirmed(true, None));
-        assert!(!stop_confirmed(true, Some(false)));
-        assert!(stop_confirmed(true, Some(true)));
-    }
-
-    #[test]
-    fn an_operation_lock_excludes_a_second_owner() -> Result<()> {
-        let dir = tempfile::tempdir()?;
-        let path = dir.path().join("soft_reboot.lock");
-        let first = try_lock(&path, "软重启已在进行")?;
-        let error = try_lock(&path, "软重启已在进行").unwrap_err();
-        assert!(error.to_string().contains("已在进行"));
-        drop(first);
-        try_lock(&path, "软重启已在进行")?;
         Ok(())
     }
 

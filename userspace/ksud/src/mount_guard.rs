@@ -80,13 +80,6 @@ impl Inflight {
     }
 }
 
-/// 当前内核 boot id；读不到时返回空串。
-#[must_use]
-pub fn current_boot_id() -> String {
-    std::fs::read_to_string("/proc/sys/kernel/random/boot_id")
-        .map_or_else(|_| String::new(), |value| value.trim().to_string())
-}
-
 /// **动手之前**落盘记录这一步。
 ///
 /// 必须 fsync：卡死内核的那一步永远不会返回，也就永远没机会补写，
@@ -175,13 +168,6 @@ fn died_at(path: &Path, epoch: &crate::startup_epoch::StartupEpoch) -> bool {
         record.boot_id != epoch.boot_id
             || (record.generation != 0 && record.generation != epoch.generation)
     })
-}
-
-/// 删除记录；失败只告警。
-pub fn clear(path: &Path) {
-    if let Err(error) = try_clear(path) {
-        log::warn!("mount guard: {error:#}");
-    }
 }
 
 /// 删除记录，失败时报错。

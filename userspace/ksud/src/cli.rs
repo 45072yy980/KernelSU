@@ -1092,7 +1092,11 @@ pub fn run() -> Result<()> {
                 if let std::result::Result::Ok(kernel) = crate::ksucalls::get_dynamic_managers() {
                     println!("内核当前 {} 条", kernel.len());
                     for (size, sha) in &kernel {
-                        let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
+                        let hex = sha.iter().fold(String::with_capacity(64), |mut acc, b| {
+                            use std::fmt::Write as _;
+                            let _ = write!(acc, "{b:02x}");
+                            acc
+                        });
                         println!("  size={size} sha256={hex}");
                     }
                 }
