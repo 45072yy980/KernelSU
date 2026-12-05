@@ -202,6 +202,22 @@ pub fn soft_reboot() -> Result<()> {
     }
     terminate_waitsys(&mut waitsys);
 
+    /*
+     * 到这里「旧的一轮用户态确实停干净了」，即将拉起新一轮 —— 这是推进
+     * 启动代际的唯一正确时机。
+     *
+     * 不放在 soft_reboot 一开始：那条路上任何一步失败（waitsys 没起来、
+     * stop 失败），旧的一轮其实没结束，代际不该前进，否则「本轮已做过」
+     * 的保护会凭空失效一次。
+     *
+     * 失败只告警：代际没能推进最多让下一轮的保护判断偏保守（把新一轮当成
+     * 旧的），不该让软重启本身失败。
+     */
+    match crate::startup_epoch::advance_soft_reboot() {
+        Ok(epoch) => info!("userspace startup epoch advanced: {}", epoch.key()),
+        Err(error) => warn!("advance startup epoch failed: {error:#}"),
+    }
+
     info!("post-fs-data");
     on_post_fs_data()?;
     info!("start");

@@ -62,6 +62,25 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("replay dynamic manager signatures failed: {e:#}");
     }
 
+    /*
+     * 上一次启动有没有在哪一步崩掉？
+     *
+     * 有残留记录就说明「加载 LKM」或「挂载元模块」那一步没走完 ——
+     * 要么内核卡死在里面，要么设备在它完成前被重启。把现场报出来，
+     * 用户才知道该去查什么；否则只会看到「莫名其妙开不了机」。
+     *
+     * 只告警不阻止启动：这一步是取证，不是保护。真正的保护在
+     * late_load 里（那一步会先落盘再动手）。
+     */
+    if crate::mount_guard::died(std::path::Path::new(defs::MOUNT_GUARD_PATH))
+        && let Some(record) = crate::mount_guard::read(std::path::Path::new(defs::MOUNT_GUARD_PATH))
+    {
+        warn!(
+            "上次启动未完成：{}。若反复出现，请检查该步骤对应的模块或元模块",
+            record.describe()
+        );
+    }
+
     crate::hot_install::clean_trash();
 
     // if we are in safe mode, we should disable all modules

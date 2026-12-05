@@ -29,13 +29,13 @@ use std::io::Write;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 
 use crate::defs;
 
 /// 内核接受的最大条数，与 `uapi/supercall.h` 保持一致。
-pub(crate) const MAX_SIGNS: usize = 8;
+pub const MAX_SIGNS: usize = 8;
 
 /// 单张证书的最大长度，与内核侧的 `KSU_DYNAMIC_MANAGER_CERT_MAX` 一致。
 const CERT_MAX: u32 = 1024;
@@ -168,7 +168,7 @@ pub fn add_from_apk(apk: &str) -> Result<Sign> {
     validate(&sign)?;
 
     let mut config = load()?;
-    if config.signs.iter().any(|existing| *existing == sign) {
+    if config.signs.contains(&sign) {
         return Ok(sign);
     }
     ensure!(

@@ -706,8 +706,6 @@ pub fn set_default_umount_modules(enabled: bool) -> Result<()> {
 /// 语义是**整体替换**：内核里那份表被换成这里给的集合。传空数组即清空
 /// 额外信任（编译期内置的那份不受影响，它不在表里）。
 pub fn set_dynamic_managers(signs: &[crate::dynamic_manager::Sign]) -> Result<()> {
-    use std::os::raw::c_void;
-
     let mut entries: Vec<ksu_uapi::ksu_dynamic_manager_sign> = signs
         .iter()
         .map(|sign| {

@@ -5,6 +5,35 @@ use std::{process::Command, time::Instant};
 use crate::module::{ScriptWait, handle_updated_modules, prune_modules};
 use crate::{assets, defs, init_event, metamodule, restorecon, utils};
 
+/// 写一条「正在加载 LKM」的守卫记录。
+///
+/// 返回 false 表示记录没能落盘，调用方必须放弃加载。
+fn begin_load_guard(kmi: &str) -> anyhow::Result<bool> {
+    let epoch = crate::startup_epoch::current_or_create()?;
+    crate::mount_guard::begin(
+        std::path::Path::new(crate::defs::MOUNT_GUARD_PATH),
+        crate::mount_guard::Stage::Load,
+        "lkm",
+        kmi,
+        &epoch.boot_id,
+        epoch.generation,
+    )?;
+    Ok(true)
+}
+
+/// 写一条「正在挂载元模块」的守卫记录。
+fn begin_inject_guard() -> anyhow::Result<()> {
+    let epoch = crate::startup_epoch::current_or_create()?;
+    crate::mount_guard::begin(
+        std::path::Path::new(crate::defs::MOUNT_GUARD_PATH),
+        crate::mount_guard::Stage::Inject,
+        "metamodule",
+        "overlayfs",
+        &epoch.boot_id,
+        epoch.generation,
+    )
+}
+
 fn dump_process_info(label: &str) {
     use rustix::process::{getgid, getgroups, getpid, getuid};
 
@@ -76,9 +105,34 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
             }
         }
         let params = std::ffi::CString::new(params).context("invalid module params")?;
+
+        /*
+         * 加载内嵌内核模块是整条链里最危险的一步：`module_init` 可能把内核
+         * 卡死，那时这个调用**永远不会返回**，用户态没有任何机会记录现场。
+         * 所以先落盘一条记录并 fsync，成功后再删掉；下次启动看到残留记录，
+         * 就知道上次崩在了这里。
+         *
+         * 记录写不进去就**不做这一步**：宁可这次不加载，也不要留下
+         * 「崩了但没人知道为什么」的现场。
+         */
+        let guard_ready = begin_load_guard(&kmi).unwrap_or_else(|error| {
+            warn!("mount guard unavailable, refusing to load LKM: {error:#}");
+            false
+        });
+        if !guard_ready {
+            anyhow::bail!("refusing to load kernelsu.ko without a durable guard record");
+        }
+
         ksuinit::load_module(&ko_data, params.as_c_str()).context("Failed to load kernelsu.ko")?;
         info!("kernelsu.ko loaded successfully!");
         dump_process_info("after load_module");
+
+        // 加载已经返回：这一步完成了，把记录清掉。
+        if let Err(error) =
+            crate::mount_guard::clear_if_ours(std::path::Path::new(crate::defs::MOUNT_GUARD_PATH))
+        {
+            warn!("clear mount guard after load failed: {error:#}");
+        }
     }
 
     // We need to reset stdin/stdout/stderr; otherwise, sending file descriptors via cmd transactions
@@ -133,8 +187,26 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
     }
 
     // 10. Execute metamodule mount script (OverlayFS)
+    //
+    // 这一步同样会「悄悄弄死开机」：注入写坏会在到达 boot_completed 之前
+    // 破坏路径解析。所以同样先落盘再执行。
+    //
+    // 与 LKM 加载的区别：这里写不进守卫记录**不阻止**执行。元模块挂载
+    // 失败通常只是模块不生效，不会变砖；而 LKM 加载卡死是真正致命的。
+    // 两者的风险等级不同，处理方式也就不该一样。
+    let mount_guard = begin_inject_guard();
+    if let Err(error) = &mount_guard {
+        warn!("mount guard unavailable for metamodule mount: {error:#}");
+    }
     if let Err(e) = metamodule::exec_mount_script(defs::MODULE_DIR) {
         warn!("execute metamodule mount failed: {e}");
+    }
+    if mount_guard.is_ok() {
+        if let Err(error) =
+            crate::mount_guard::clear_if_ours(std::path::Path::new(crate::defs::MOUNT_GUARD_PATH))
+        {
+            warn!("clear mount guard after mount failed: {error:#}");
+        }
     }
 
     // 11. Execute post-mount stage scripts using the same deadline

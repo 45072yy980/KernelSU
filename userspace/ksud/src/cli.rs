@@ -1083,6 +1083,19 @@ pub fn run() -> Result<()> {
                         println!("{}. size={} sha256={}", i + 1, sign.size, sign.sha256);
                     }
                 }
+                // 顺带把内核里那份打出来做对照：配置写了但内核没生效
+                // （开机重放失败、内核版本不支持）是很容易漏掉的一种故障，
+                // 只看配置文件永远发现不了。
+                match crate::ksucalls::get_dynamic_managers() {
+                    Ok(kernel) => {
+                        println!("内核当前 {} 条", kernel.len());
+                        for (size, sha) in &kernel {
+                            let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
+                            println!("  size={size} sha256={hex}");
+                        }
+                    }
+                    Err(error) => println!("（读不到内核里的表：{error:#}）"),
+                }
                 Ok(())
             }
             DynamicManager::Add { apk } => {
@@ -1093,7 +1106,7 @@ pub fn run() -> Result<()> {
             DynamicManager::AddManual { sign } => {
                 let parsed = crate::dynamic_manager::parse_manual(&sign)?;
                 let mut config = crate::dynamic_manager::load()?;
-                if config.signs.iter().any(|existing| *existing == parsed) {
+                if config.signs.contains(&parsed) {
                     println!("这条已经在表里了");
                     return Ok(());
                 }
