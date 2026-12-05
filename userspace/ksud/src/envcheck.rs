@@ -78,8 +78,7 @@ fn write_line(fd: i32, line: &str) {
         let written = unsafe { libc::write(fd, rest.as_ptr().cast(), rest.len()) };
         if written > 0 {
             rest = &rest[written as usize..];
-        } else if written < 0
-            && std::io::Error::last_os_error().raw_os_error() == Some(libc::EINTR)
+        } else if written < 0 && std::io::Error::last_os_error().raw_os_error() == Some(libc::EINTR)
         {
             // 被信号打断，重试同一批字节。
         } else {
@@ -300,7 +299,10 @@ fn probe_module_mounts() -> (Option<bool>, String) {
         |line| {
             (
                 Some(true),
-                format!("mounts 暴露: {}", line.chars().take(180).collect::<String>()),
+                format!(
+                    "mounts 暴露: {}",
+                    line.chars().take(180).collect::<String>()
+                ),
             )
         },
     )
@@ -370,7 +372,9 @@ fn get_prop(name: &str) -> String {
         let Ok(c_name) = std::ffi::CString::new(name) else {
             return String::new();
         };
-        let mut buf = [0i8; 92];
+        // c_char 在 Android aarch64 上是 u8，在别的目标是 i8 —— 用 c_char
+        // 数组而不是写死 i8，免得换目标就编不过。
+        let mut buf = [0 as libc::c_char; 92];
         // SAFETY: buf 是 92 字节的可写缓冲，c_name 是有效 C 字符串。
         let n = unsafe { __system_property_get(c_name.as_ptr(), buf.as_mut_ptr()) };
         if n <= 0 {
@@ -433,7 +437,10 @@ pub fn run() -> JsonOutcome {
             libc::close(fds[0]);
             libc::close(fds[1]);
         }
-        return error(format!("fork 探针失败: {}", std::io::Error::last_os_error()));
+        return error(format!(
+            "fork 探针失败: {}",
+            std::io::Error::last_os_error()
+        ));
     }
     if child == 0 {
         unsafe { libc::close(fds[0]) };
