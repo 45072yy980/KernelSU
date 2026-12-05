@@ -187,13 +187,52 @@ CMD_HOOK_MODE          0xC0DEAD1A
 
 ## 六、当前进度
 
-| 步骤 | 状态 |
-|---|---|
-| 方案定稿 | ✅ 本文档 |
-| 许可证 | ⬜ 未开始 |
-| 引擎 CI 构建 | ⬜ 未开始（最大风险） |
-| ksud 集成层 | ⬜ 未开始 |
-| 管理器界面 | ⬜ 未开始 |
+| 步骤 | 状态 | 说明 |
+|---|---|---|
+| 方案定稿 | ✅ | 本文档 |
+| 许可证 | ✅ | `a72b05352` —— 根 AGPL-3.0、`LICENSE.GPL-3.0`、`kernel/LICENSE.md`、`THIRD_PARTY.md` |
+| 引擎源码入库 | ✅ | `5fce37180` —— vendor 到 `userspace/diksu-zygisk`，91 个文件，上游许可原样 |
+| ksud 集成层 | ✅ | `5fce37180` + `fc05a2ee1` —— `zygisk.rs` / `zygisk_assets.rs`，27 个单测 |
+| 引擎 CI 构建 | 🔄 | CI 中验证（本地无 NDK，只能靠 CI） |
+| 管理器界面 | ⬜ | 未开始 |
+
+### 已落地的实现要点
+
+**引擎**（`userspace/diksu-zygisk/`）：
+
+- 从 FinaSU 的 `folkzygisk` vendor 而来，那本身是 ReZygisk 的适配版
+- 改名：`diksu_zygisk_paths.h`、`DIKSU_ZYGISK_*` 宏、
+  引擎目录 `/data/adb/ksu/bin/diksu-zygisk`
+- `ksu_manager_pkgs[]` 缩成 `me.diksu.ultra` 一条，并加了索引钳位 ——
+  原来的表按 `variant`（KOfficial/KNext）索引，缩表之后 KNext 会越界
+- `package.py` 输出到 `assets/diksu-zygisk/`，12 个文件与
+  `zygisk_assets::FILES` 一一对应
+
+**ksud 集成层**：
+
+- `BootGuard`：连续 3 次失败 latch；`(boot_id, generation)` 定位一轮用户态
+- `StartupIssueCode`：八种启动失败原因，管理器可按码给具体建议
+- 让位：检测到外部 provider 时**在碰守卫之前**返回，让位不算一次尝试
+- `clear_stale_runtime`：先抢 `monitor.lock` 再删，抢不到说明有活监控
+- 进程身份校验：pid + start_ticks，僵尸（Z/X/x）不算活的
+
+**四条不变量**（改动这个模块时必须守住）：
+
+1. `injection_state` 为 `unverified` 时绝不报成功
+2. 让位不消耗开机尝试次数
+3. 引擎运行时拒绝换版本（守护进程已 mmap 旧文件）
+4. 清理残留不能删活着的 `monitor.lock`
+
+### 一个教训（关于验证方式）
+
+第一版把启动/监控那批函数整段挂在 `#[cfg(target_os = "android")]` 下，
+结果本地 `cargo test` 编译不到它们，一个 `&Path`/`PathBuf` 的错
+要等 CI 跑十分钟才暴露。
+
+修法是引入 `platform` shim（Android 与桌面各一份），业务逻辑统一走
+shim，函数门控放宽到 `any(android, test)`。这样整个模块在桌面上就参与
+编译，纯逻辑也真的能测。**后续新增 Android 专属逻辑时照此办理**，
+不要把 `cfg(target_os = "android")` 直接写在业务函数上。
 
 ---
 

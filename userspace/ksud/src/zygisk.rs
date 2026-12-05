@@ -301,7 +301,7 @@ mod platform {
     use std::path::Path;
 
     pub fn is_safe_mode() -> bool {
-        platform::is_safe_mode()
+        crate::utils::is_safe_mode()
     }
 
     pub fn has_magisk() -> bool {
