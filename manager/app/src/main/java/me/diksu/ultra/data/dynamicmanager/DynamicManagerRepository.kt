@@ -51,7 +51,16 @@ data class DynamicManagerState(
             return DynamicManagerState(
                 configured = read("configured"),
                 kernel = read("kernel"),
-                kernelError = json.optString("kernel_error").takeIf { it.isNotBlank() },
+                // 必须先判 isNull：org.json 的 optString 会把 JSON null
+                // 转成字符串 "null"，于是「没有错误」会被读成「有错误」，
+                // 界面就永远显示「内核不支持」。
+                // 同一个坑在 EnvCheckResult 的 exposed 上踩过一次，
+                // 这里又犯了一遍 —— 凡是可能为 null 的字段都得先判。
+                kernelError = if (json.isNull("kernel_error")) {
+                    null
+                } else {
+                    json.optString("kernel_error").takeIf { it.isNotBlank() }
+                },
                 inSync = json.optBoolean("in_sync", false),
                 max = json.optInt("max", 8),
             )

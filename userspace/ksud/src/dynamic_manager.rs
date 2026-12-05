@@ -175,7 +175,17 @@ pub fn list_json() -> crate::jsoncmd::JsonOutcome {
         Err(error) => (Vec::new(), Some(format!("{error:#}"))),
     };
 
-    let in_sync = kernel_error.is_none() && kernel.len() == configured.len();
+    // 比较**内容**而不是只比条数：换掉一条签名时两侧条数相同，
+    // 只比条数会误报「已生效」。
+    let in_sync = kernel_error.is_none()
+        && kernel.len() == configured.len()
+        && configured.iter().all(|sign| {
+            kernel.iter().any(|entry| {
+                entry.get("size").and_then(serde_json::Value::as_u64) == Some(u64::from(sign.size))
+                    && entry.get("sha256").and_then(serde_json::Value::as_str)
+                        == Some(sign.sha256.as_str())
+            })
+        });
 
     crate::jsoncmd::JsonOutcome::ok(json!({
         "ok": true,
