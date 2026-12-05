@@ -151,19 +151,6 @@ pub fn on_post_fs_data() -> Result<()> {
 
     run_stage("post-mount", wait);
 
-    /*
-     * 内置 Zygisk 的注入放在最后：它要拉起一个常驻的 ptrace 监控进程去
-     * 等 zygote 出现，而 zygote 是 `start` 之后才起来的。放在这里既保证
-     * 前面的模块挂载都已完成（被注入的模块库要能读到），也保证监控进程
-     * 起来时 zygote 还没进入被跟踪的窗口。
-     *
-     * 失败只告警：Zygisk 是可选功能，它挂了不该让整台设备开不了机。
-     * 真正的防开机循环交给它自己的开机守卫（连续 3 次失败 latch）。
-     */
-    if let Err(e) = crate::zygisk::post_fs_data(safe_mode) {
-        warn!("startup zygisk failed: {e:#}");
-    }
-
     std::env::set_current_dir("/").with_context(|| "failed to chdir to /")?;
 
     Ok(())
@@ -217,11 +204,6 @@ pub fn on_services() {
 
     info!("on_services triggered!");
 
-    // 只做健康检查，不启动也不修改任何东西。
-    if let Err(e) = crate::zygisk::services() {
-        warn!("zygisk service check failed: {e:#}");
-    }
-
     run_stage("service", ScriptWait::NoWait);
 }
 
@@ -235,16 +217,6 @@ pub fn on_boot_completed() {
     info!("on_boot_completed triggered!");
 
     crate::preinit::on_boot_completed();
-
-    /*
-     * 「系统起来了」不等于「Zygisk 注入成功了」。
-     * 只有确认注入完整才清失败计数；没确认就把那条待确认记录升级成
-     * 真正的失败，让守卫去累计 —— 否则一个每次都静默失败的引擎
-     * 永远不会触发 latch。
-     */
-    if let Err(e) = crate::zygisk::boot_completed() {
-        warn!("zygisk boot receipt failed: {e:#}");
-    }
 
     run_stage("boot-completed", ScriptWait::NoWait);
 }

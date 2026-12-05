@@ -77,11 +77,6 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object DynamicManager : Route
 
-    /** 内置 Zygisk：引擎开关、注入状态与启动守卫。 */
-    @Parcelize
-    @Serializable
-    data object Zygisk : Route
-
     /** 维护合集：重载模块与两种软重启。 */
     @Parcelize
     @Serializable

@@ -524,44 +524,26 @@ run `41174904338`），41031 已删除。
 
 `41181987279`（Build Manager）、`41181987168`（Clippy）、`41181987154`（Rustfmt）全部 success（commit `c2df61b8`）。
 
-## 十四、内置 Zygisk（2026-12-05 定方案）
+## 十四、内置 Zygisk（已移除，2026-12-06）
 
-**方案文档：[`docs/zygisk-plan.md`](zygisk-plan.md)**（移植蓝本、许可证决策、四步计划、已知的坑都写在那里）
+内置 Zygisk 功能**已从主分支移除**。实机测试下来模块始终没能真正生效
+（界面报「已注入」，但 LSPosed 认为自身未安装），投入产出不划算，
+用户决定下架。
 
-一句话：以 **FinaSU / FolkZygisk** 为蓝本做内置 Zygisk。选它而不是 YukiZygisk
-的关键原因是它**纯用户态**（ptrace 注入），不引入第二个内核模块，与自家 LKM 零冲突。
+**完整实现保存在 `archive/built-in-zygisk` 分支**（末端 commit
+`043164d3a`），包含引擎源码、ksud 集成层、管理器界面、匿名内存加载与
+相关文档。需要时从该分支取。
 
-用户已决定：**DikSU 整体改为 AGPL-3.0-or-later**（FolkZygisk 上游 ReZygisk/CSOLoader
-都是 AGPL），引擎**在本项目 CI 里自行构建**，不从别处取现成二进制。
+主分支已清理：引擎源码、`zygisk.rs` / `zygisk_assets.rs`、管理器页面与
+路由、设置页入口、CI 引擎构建步骤、相关字符串资源；许可证从 AGPL-3.0
+回退到 GPL-3.0（AGPL 只是为 Zygisk 引入的）。
 
-**四步已全部完成（2026-12-06）：**
+未解决的核心问题（若将来重启此功能，先看这里）：
 
-| 步骤 | commit | 验证 |
-|---|---|---|
-| 许可证 | `a72b05352` | 根 AGPL-3.0、双许可结构、`THIRD_PARTY.md` |
-| 引擎源码入库 | `5fce37180` | vendor 到 `userspace/diksu-zygisk`，91 个文件 |
-| ksud 集成层 | `5fce37180` `fc05a2ee1` | 27 个单测 |
-| 引擎 CI 构建 | `2763f2f9d` | Build Manager #335，12 个资产全进 APK |
-| 管理器界面 | `35d88de4b` `5247d6d0e` | CI #139 + Build Manager #336 |
-
-**还没做的一件事：真机验证。** 引擎能不能真的注入 zygote、LSPosed 能不能用，
-都还没有设备上的证据。界面显示的 `injection_state` 就是用来回答这个问题的：
-装上 APK → 打开「设置 → 其他功能 → 内置 Zygisk」→ 打开开关 → 重启 →
-回来看「本次开机」显示什么。
-
-- `injected` → 成了
-- `unverified` / `failed` → 没成，看页面上给的原因
-
-排查入口：`ksud zygisk status`（人类可读）或 `--json`（机器读）。
-引擎日志在 logcat 里，tag 搜 `zygiskd` / `zygisk-ptrace`。
-
-**改动这个模块时必须守住的四条不变量：**
-
-1. `injection_state` 为 `unverified` 时绝不报成功
-2. 让位外部 provider 不消耗开机尝试次数
-3. 引擎运行时拒绝换版本（守护进程已 mmap 旧文件）
-4. 清理运行时残留不能删活着的 `monitor.lock`
-
-**新增 Android 专属逻辑时**：不要把 `#[cfg(target_os = "android")]` 直接写在
-业务函数上，走 `zygisk.rs` 里的 `platform` shim —— 否则本地 `cargo test`
-编译不到那段代码，类型错误要等 CI 跑十分钟才暴露（这个坑踩过）。
+- 引擎报 `injected` 只代表库进了 zygote，**不代表模块加载成功**；
+  `load_modules_only()` 在 `property_get` 钩子里才跑，失败只打日志。
+  为此加过 `ModulesLoaded` 上报（zygote → daemon → monitor → state.json），
+  但那版始终没拿到真机的「模块 N/M」数字。
+- 越狱模式下模块目录是 overlay 挂载的，zygote 的挂载命名空间里可能看不到
+  模块库，这是「注入成功但模块没加载」最可能的解释。
+- 匿名内存加载（memfd）已实现并编译通过，但同样没有真机证据。

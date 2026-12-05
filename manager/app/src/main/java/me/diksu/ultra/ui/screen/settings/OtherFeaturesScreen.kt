@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Badge
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
@@ -85,7 +84,6 @@ fun OtherFeaturesScreen() {
     val onOpenNetisolate = dropUnlessResumed { navigator.push(Route.Netisolate) }
     val onOpenEnvCheck = dropUnlessResumed { navigator.push(Route.EnvCheck) }
     val onOpenDynamicManager = dropUnlessResumed { navigator.push(Route.DynamicManager) }
-    val onOpenZygisk = dropUnlessResumed { navigator.push(Route.Zygisk) }
     val onOpenMaintenance = dropUnlessResumed { navigator.push(Route.Maintenance) }
     val onOpenLanguage = dropUnlessResumed { navigator.push(Route.Language) }
 
@@ -234,7 +232,6 @@ fun OtherFeaturesScreen() {
             onOpenNetisolate = onOpenNetisolate,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
-            onOpenZygisk = onOpenZygisk,
             onOpenMaintenance = onOpenMaintenance,
             onOpenLanguage = onOpenLanguage,
         )
@@ -256,7 +253,6 @@ fun OtherFeaturesScreen() {
             onOpenNetisolate = onOpenNetisolate,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
-            onOpenZygisk = onOpenZygisk,
             onOpenMaintenance = onOpenMaintenance,
             onOpenLanguage = onOpenLanguage,
         )
@@ -313,7 +309,6 @@ private fun OtherFeaturesMaterial(
     onOpenNetisolate: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
-    onOpenZygisk: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
 ) {
@@ -466,14 +461,6 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
-                            onClick = onOpenZygisk,
-                            headlineContent = { Text(stringResource(R.string.zygisk_title)) },
-                            supportingContent = { Text(stringResource(R.string.zygisk_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Extension, null) },
-                        )
-                    }
-                    add {
-                        SegmentedListItem(
                             onClick = onOpenBackup,
                             headlineContent = { Text(stringResource(R.string.backup_title)) },
                             supportingContent = { Text(stringResource(R.string.backup_summary)) },
@@ -522,7 +509,6 @@ private fun OtherFeaturesMiuix(
     onOpenNetisolate: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
-    onOpenZygisk: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
 ) {
@@ -709,19 +695,6 @@ private fun OtherFeaturesMiuix(
                             )
                         },
                         onClick = onOpenDynamicManager,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.zygisk_title),
-                        summary = stringResource(R.string.zygisk_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Extension,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenZygisk,
                     )
                     ArrowPreference(
                         title = stringResource(R.string.backup_title),

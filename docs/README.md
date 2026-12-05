@@ -219,4 +219,4 @@ The Manager reads it in `manager/build.gradle.kts`, the kernel in `kernel/Kbuild
 
 ## License
 
-[AGPL-3.0-or-later](/LICENSE) (see [THIRD_PARTY.md](/THIRD_PARTY.md); `kernel/` stays GPL-2.0-only, KernelSU-derived parts stay GPL-3.0).
+[GPL-3.0](/LICENSE), same as KernelSU.

@@ -203,19 +203,6 @@ pub fn soft_reboot() -> Result<()> {
     terminate_waitsys(&mut waitsys);
 
     /*
-     * 一个**已经失败**的 Zygisk 监控进程会停止跟踪但继续活着，于是继续
-     * 占着 monitor.lock，让下一轮 post-fs-data 的残留清理直接被挡回去 ——
-     * 表现就是「软重启之后再也不会注入」。健康的监控不动：它能自己跟上
-     * 替换后的 zygote。
-     *
-     * 放在 stop 之后、推进代际之前：此时旧系统已经停干净，收掉监控不会
-     * 影响任何还在跑的东西。
-     */
-    if let Err(error) = crate::zygisk::prepare_soft_reboot() {
-        warn!("stop failed zygisk monitor before soft reboot: {error:#}");
-    }
-
-    /*
      * 到这里「旧的一轮用户态确实停干净了」，即将拉起新一轮 —— 这是推进
      * 启动代际的唯一正确时机。
      *

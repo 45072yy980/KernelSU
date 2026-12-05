@@ -739,8 +739,6 @@
     <string name="envcheck_summary">以未授权应用的视角探测 root 痕迹</string>
     <string name="dynamic_manager_title">动态管理器签名</string>
     <string name="dynamic_manager_summary">重签名管理器后重新认回来</string>
-    <string name="zygisk_title">内置 Zygisk</string>
-    <string name="zygisk_summary">让模块注入 zygote（LSPosed 的前提）</string>
     <string name="netisolate_note_title">生效方式</string>
     <string name="netisolate_note_body">被选中的应用连外网会直接失败（connect 返回 EACCES）。</string>
     <string name="netisolate_note_limit">本地 socket 与系统解析不受影响；原始套接字（AF_PACKET）不在拦截范围。</string>

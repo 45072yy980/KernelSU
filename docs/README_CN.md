@@ -219,4 +219,4 @@ versionCode = major × 10000 + minor × 1000 + patch × 100 + tag 之后的提�
 
 ## License
 
-[AGPL-3.0-or-later](/LICENSE)（见 [THIRD_PARTY.md](/THIRD_PARTY.md)；`kernel/` 仍为 GPL-2.0-only，KernelSU 派生部分仍为 GPL-3.0）。
+[GPL-3.0](/LICENSE)，与 KernelSU 相同。

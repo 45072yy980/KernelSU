@@ -22,15 +22,6 @@ mod non_android {
     pub const MODULE_UPDATE_DIR: &str = "/data/adb/modules_update/";
     pub const PROFILE_DIR: &str = "/data/adb/ksu/profile/";
 
-    /// 桌面版 ksud 只用这些常量跑 `zygisk status` 之类的只读命令，
-    /// 值必须与 Android 侧一致，否则输出会对不上设备上的真实路径。
-    pub const ZYGISK_ENGINE_DIR: &str = "/data/adb/ksu/bin/diksu-zygisk";
-    pub const ZYGISK_ENGINE_VERSIONS: &str = "diksu-zygisk-versions";
-    pub const ZYGISK_RUNTIME_DIR: &str = "/data/adb/ksu/.zygisk";
-    pub const ZYGISK_CONFIG_PATH: &str = "/data/adb/ksu/zygisk.json";
-    pub const ZYGISK_LOCK_PATH: &str = "/data/adb/ksu/zygisk.lock";
-    pub const ZYGISK_BOOT_GUARD_PATH: &str = "/data/adb/ksu/zygisk-boot.json";
-
     /// 用户态启动代际（见 `startup_epoch`）。桌面版只在跑测试时编译它，
     /// 但值必须与设备上一致。
     pub const STARTUP_EPOCH_PATH: &str = "/data/adb/ksu/startup_epoch.json";
@@ -156,20 +147,6 @@ mod android {
     pub const MOUNT_GUARD_PATH: &str = concatcp!(WORKING_DIR, "mount_guard.json");
     pub const MOUNT_GUARD_DIR: &str = concatcp!(WORKING_DIR, "mount_guard/");
 
-    /// 内置 Zygisk 引擎（见 `zygisk`）。
-    ///
-    /// 引擎是纯用户态的 ptrace 注入实现，不带第二个内核模块。二进制由
-    /// 本仓库 `userspace/diksu-zygisk` 编译，经 RustEmbed 嵌进 ksud，
-    /// 运行期按 sha256 装进 `diksu-zygisk-versions/<hash>/`，
-    /// 再用 `diksu-zygisk` 这个软链指向当前版本 —— 换版本不会覆盖
-    /// 正在运行的守护进程已经映射的那个文件。
-    pub const ZYGISK_ENGINE_DIR: &str = concatcp!(BINARY_DIR, "diksu-zygisk");
-    pub const ZYGISK_ENGINE_VERSIONS: &str = "diksu-zygisk-versions";
-    /// 引擎自己的运行时目录：socket、锁、状态文件都是每轮开机重建的。
-    pub const ZYGISK_RUNTIME_DIR: &str = concatcp!(WORKING_DIR, ".zygisk");
-    pub const ZYGISK_CONFIG_PATH: &str = concatcp!(WORKING_DIR, "zygisk.json");
-    pub const ZYGISK_LOCK_PATH: &str = concatcp!(WORKING_DIR, "zygisk.lock");
-    pub const ZYGISK_BOOT_GUARD_PATH: &str = concatcp!(WORKING_DIR, "zygisk-boot.json");
 
     pub const DEFAULT_PACKAGE_NAME: &str = env!("KSU_PACKAGE_NAME");
 }
