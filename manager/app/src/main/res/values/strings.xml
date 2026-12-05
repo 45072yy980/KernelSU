@@ -772,6 +772,8 @@
     <string name="uts_note_limit">Anything reading /proc or sysfs still sees the real values.</string>
     <string name="netisolate_title">Network isolation</string>
     <string name="netisolate_summary">Block outbound connections for selected apps</string>
+    <string name="envcheck_title">Environment check</string>
+    <string name="envcheck_summary">Probe root traces the way an unauthorized app would see them</string>
     <string name="netisolate_note_title">What this does</string>
     <string name="netisolate_note_body">A blocked app cannot reach the network: connect() fails with EACCES.</string>
     <string name="netisolate_note_limit">Local sockets still work; raw sockets (AF_PACKET) are not filtered.</string>

@@ -67,6 +67,11 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object Netisolate : Route
 
+    /** 环境检测：以未授权 UID 的视角探测 root 痕迹。 */
+    @Parcelize
+    @Serializable
+    data object EnvCheck : Route
+
     /** 维护合集：重载模块与两种软重启。 */
     @Parcelize
     @Serializable

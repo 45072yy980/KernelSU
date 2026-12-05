@@ -498,6 +498,8 @@
     <string name="uts_note_limit">直接讀 /proc 或 sysfs 的應用程式看到的仍是真值。</string>
     <string name="netisolate_title">網絡隔離</string>
     <string name="netisolate_summary">讓選中的應用程式連不上外網</string>
+    <string name="envcheck_title">環境檢測</string>
+    <string name="envcheck_summary">以未授權應用程式的視角探測 root 痕跡</string>
     <string name="netisolate_note_title">生效方式</string>
     <string name="netisolate_note_body">被選中的應用程式連外網會直接失敗（connect 回傳 EACCES）。</string>
     <string name="netisolate_note_limit">本地 socket 與系統解析不受影響；原始套接字（AF_PACKET）不在攔截範圍。</string>

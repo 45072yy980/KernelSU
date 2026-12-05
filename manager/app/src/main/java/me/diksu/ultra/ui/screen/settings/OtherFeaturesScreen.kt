@@ -13,6 +13,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -80,6 +81,7 @@ fun OtherFeaturesScreen() {
     val onOpenBackup = dropUnlessResumed { navigator.push(Route.Backup) }
     val onOpenUts = dropUnlessResumed { navigator.push(Route.Uts) }
     val onOpenNetisolate = dropUnlessResumed { navigator.push(Route.Netisolate) }
+    val onOpenEnvCheck = dropUnlessResumed { navigator.push(Route.EnvCheck) }
     val onOpenMaintenance = dropUnlessResumed { navigator.push(Route.Maintenance) }
     val onOpenLanguage = dropUnlessResumed { navigator.push(Route.Language) }
 
@@ -226,6 +228,7 @@ fun OtherFeaturesScreen() {
             onOpenBackup = onOpenBackup,
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
+            onOpenEnvCheck = onOpenEnvCheck,
             onOpenMaintenance = onOpenMaintenance,
             onOpenLanguage = onOpenLanguage,
         )
@@ -245,6 +248,7 @@ fun OtherFeaturesScreen() {
             onOpenBackup = onOpenBackup,
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
+            onOpenEnvCheck = onOpenEnvCheck,
             onOpenMaintenance = onOpenMaintenance,
             onOpenLanguage = onOpenLanguage,
         )
@@ -299,6 +303,7 @@ private fun OtherFeaturesMaterial(
     onOpenBackup: () -> Unit = {},
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
+    onOpenEnvCheck: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
 ) {
@@ -435,6 +440,14 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
+                            onClick = onOpenEnvCheck,
+                            headlineContent = { Text(stringResource(R.string.envcheck_title)) },
+                            supportingContent = { Text(stringResource(R.string.envcheck_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Search, null) },
+                        )
+                    }
+                    add {
+                        SegmentedListItem(
                             onClick = onOpenBackup,
                             headlineContent = { Text(stringResource(R.string.backup_title)) },
                             supportingContent = { Text(stringResource(R.string.backup_summary)) },
@@ -481,6 +494,7 @@ private fun OtherFeaturesMiuix(
     onOpenBackup: () -> Unit = {},
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
+    onOpenEnvCheck: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
 ) {
@@ -641,6 +655,19 @@ private fun OtherFeaturesMiuix(
                             )
                         },
                         onClick = onOpenNetisolate,
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.envcheck_title),
+                        summary = stringResource(R.string.envcheck_summary),
+                        startAction = {
+                            MiuixIcon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = null,
+                                tint = colorScheme.onBackground,
+                                modifier = Modifier.padding(end = 6.dp),
+                            )
+                        },
+                        onClick = onOpenEnvCheck,
                     )
                     ArrowPreference(
                         title = stringResource(R.string.backup_title),
