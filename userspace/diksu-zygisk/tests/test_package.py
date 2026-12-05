@@ -13,7 +13,7 @@ SPEC.loader.exec_module(PACKAGE)
 
 class PackageTest(unittest.TestCase):
     def test_valid_pair_and_overwrite_refusal(self):
-        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as temporary:
+        with tempfile.TemporaryDirectory(dir=tempfile.gettempdir()) as temporary:
             root = Path(temporary)
             stage, assets = root / "stage", root / "assets"
             for abi, elf_class, machine, bits, libdir in PACKAGE.PAIRS["aarch64"]:

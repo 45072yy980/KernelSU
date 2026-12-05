@@ -26,11 +26,16 @@ static const char *const ksu_manager_pkgs[] = {
 
 /* The upstream table was indexed by `variant` (KOfficial / KNext). DikSU has a
  * single trusted package, so the index is deliberately ignored; clamping keeps
- * a future KNext classification from reading past the end of the array. */
-static const char *ksu_manager_pkg(uint8_t variant) {
-  if ((int)variant < 0 || (int)variant >= KSU_MANAGER_PKGS_COUNT) variant = 0;
+ * a future KNext classification from reading past the end of the array.
+ *
+ * The parameter is the enum itself, not uint8_t: the build uses -Wconversion
+ * with -Werror, so narrowing the enum at the call site is a hard error. */
+static const char *ksu_manager_pkg(enum kernelsu_variants requested) {
+  int index = (int)requested;
 
-  return ksu_manager_pkgs[variant];
+  if (index < 0 || index >= KSU_MANAGER_PKGS_COUNT) index = 0;
+
+  return ksu_manager_pkgs[index];
 }
 
 /* INFO: It would be presumed it is a unsigned int,

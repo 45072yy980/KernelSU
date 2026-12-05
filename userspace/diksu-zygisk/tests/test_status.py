@@ -15,7 +15,7 @@ class StatusTest(unittest.TestCase):
         declarations = declarations.replace("static struct environment_information environment_information64;", "")
         declarations = declarations.replace("static struct environment_information environment_information32;", "")
         writer = source[source.index("static char boot_id[64];"):source.index("static bool prepare_environment()")]
-        with tempfile.TemporaryDirectory(prefix="diksu-zygisk-status-", dir="/tmp/opencode") as temporary:
+        with tempfile.TemporaryDirectory(prefix="diksu-zygisk-status-", dir=tempfile.gettempdir()) as temporary:
             directory = Path(temporary)
             harness = directory / "status.c"
             harness.write_text(
