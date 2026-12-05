@@ -99,8 +99,10 @@ fun BackupScreen() {
             pending?.let { (entry, action) ->
                 when (action) {
                     BackupAction.Restore -> exec {
-                        withContext(Dispatchers.IO) { repo.restore(entry) }
-                        restoredNotice
+                        // restore() 会先自动打一份当前状态，返回的就是那份安全备份。
+                        // 把它写进提示里：用户至少知道误点之后能退回哪一份。
+                        val safety = withContext(Dispatchers.IO) { repo.restore(entry) }
+                        "$restoredNotice\n恢复前已自动备份：${safety.file.name}"
                     }
 
                     BackupAction.Delete -> exec {
@@ -251,7 +253,7 @@ private fun BackupScreenMiuix(
                         onClick = { onRestore(entry) },
                     ) {
                         BasicComponent(
-                            title = "${kindLabel(entry.kind)} · ${entry.displayName}",
+                            title = entryTitle(entry, kindLabel(entry.kind)),
                             summary = "${formatSize(entry.sizeBytes)} · ${entry.appVersion}",
                             endActions = {
                                 MiuixIconButton(onClick = { onDelete(entry) }) {
@@ -356,7 +358,7 @@ private fun BackupScreenMaterial(
                                     SegmentedListItem(
                                         onClick = { onRestore(entry) },
                                         headlineContent = {
-                                            Text("${kindLabel(entry.kind)} · ${entry.displayName}")
+                                            Text(entryTitle(entry, kindLabel(entry.kind)))
                                         },
                                         supportingContent = {
                                             Text("${formatSize(entry.sizeBytes)} · ${entry.appVersion}")
@@ -380,6 +382,19 @@ private fun BackupScreenMaterial(
         }
     }
 }
+
+/**
+ * 列表项标题。
+ *
+ * 恢复前自动打的那份要能一眼看出来：它是系统替用户留的退路，不是用户
+ * 自己创建的备份，删掉它等于把唯一的回滚点弄丢。
+ */
+private fun entryTitle(entry: BackupEntry, kindText: String): String =
+    if (entry.isPreRestore) {
+        "$kindText · 恢复前自动备份 · ${entry.displayName}"
+    } else {
+        "$kindText · ${entry.displayName}"
+    }
 
 @Composable
 private fun kindLabel(kind: BackupKind): String = when (kind) {

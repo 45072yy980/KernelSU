@@ -48,6 +48,13 @@ data class BackupEntry(
     val createdAt: Long,
     val sizeBytes: Long,
     val appVersion: String,
+    /**
+     * 是否「恢复前自动打的那份」。
+     *
+     * 这类备份是系统替用户打的兜底，不是用户主动创建的；列表里要能一眼
+     * 分出来，否则用户会以为自己备份过，或者随手删掉唯一的退路。
+     */
+    val isPreRestore: Boolean = false,
 ) {
     val displayName: String
         get() = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(createdAt))
@@ -69,8 +76,13 @@ class BackupRepository {
             ?.sortedByDescending { it.createdAt }
             .orEmpty()
 
-    /** 打一份新备份；失败抛 [BackupException]，调用方负责把原因显示出来。 */
-    fun create(kind: BackupKind): BackupEntry {
+    /**
+     * 打一份新备份；失败抛 [BackupException]，调用方负责把原因显示出来。
+     *
+     * @param prefix 文件名前缀。正常备份用 [BackupKind.id]；
+     *        恢复前自动打的那份用 `pre-restore`，让它在列表里一眼可辨。
+     */
+    fun create(kind: BackupKind, prefix: String = kind.id): BackupEntry {
         val dir = directory()
         val payload = File(ksuApp.cacheDir, "diksu-backup-payload.tar")
         // root 建的文件属主是 root：先由 root 删掉残留，打完再把属主改回本应用，
@@ -101,9 +113,9 @@ class BackupRepository {
 
             val createdAt = System.currentTimeMillis()
             val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date(createdAt))
-            val target = File(dir, "${kind.id}-$stamp.zip")
+            val target = File(dir, "$prefix-$stamp.zip")
             // 先写临时文件，成功才改名：中途失败不能把「有清单、payload 是空」的坏包留在列表里。
-            val staging = File(dir, "${kind.id}-$stamp.zip.tmp")
+            val staging = File(dir, "$prefix-$stamp.zip.tmp")
             tmp = staging
             ZipOutputStream(staging.outputStream().buffered()).use { zip ->
                 zip.putNextEntry(ZipEntry(MANIFEST))
@@ -131,7 +143,28 @@ class BackupRepository {
         }
     }
 
-    fun restore(entry: BackupEntry) {
+    /**
+     * 恢复一份备份。
+     *
+     * 解包会直接覆盖现有文件，而且没有撤销 —— 所以**先自动打一份当前状态的
+     * 备份**再动手。用户在点「恢复」时想的是「换回某个已知状态」，不是
+     * 「把现在这份弄丢」，所以不能让他为一个误点付出全部代价。
+     *
+     * @return 自动打出来的那份安全备份；打不出来就直接抛异常，
+     *         因为「没有退路」的恢复不该继续。
+     */
+    fun restore(entry: BackupEntry): BackupEntry {
+        // 先把当前状态存下来。这一步失败就不再往下走：宁可恢复失败，
+        // 也不能让用户处在一个「已经覆盖、又回不去」的位置。
+        val safety = try {
+            create(entry.kind, prefix = PRE_RESTORE_PREFIX)
+        } catch (e: Exception) {
+            throw BackupException(
+                "恢复前的自动备份失败，已中止恢复（当前数据未改动）：" +
+                    (e.message ?: e::class.java.simpleName),
+            )
+        }
+
         val payload = File(ksuApp.cacheDir, "diksu-restore-payload.tar").apply { delete() }
         try {
             ZipFile(entry.file).use { zip ->
@@ -149,8 +182,14 @@ class BackupRepository {
             val err = ArrayList<String>()
             val result = getRootShell().newJob().add(cmd).to(out, err).exec()
             if (!result.isSuccess) {
-                throw BackupException("解包失败：${firstReason(out, err, result.code)}")
+                // 解包中途失败时数据可能已经是半新半旧。安全备份已经存在，
+                // 把它的文件名带出去，用户至少知道能退回哪一份。
+                throw BackupException(
+                    "解包失败：${firstReason(out, err, result.code)}" +
+                        "（已保留恢复前的备份：${safety.file.name}）",
+                )
             }
+            return safety
         } finally {
             payload.delete()
         }
@@ -176,6 +215,8 @@ class BackupRepository {
                 createdAt = json.optLong("createdAt", file.lastModified()),
                 sizeBytes = json.optLong("payloadBytes", file.length()),
                 appVersion = json.optString("appVersion", ""),
+                // 文件名前缀是唯一线索：清单里不存这个标记，旧包也没有。
+                isPreRestore = file.name.startsWith("$PRE_RESTORE_PREFIX-"),
             )
         }
     }.getOrNull()
@@ -199,5 +240,8 @@ class BackupRepository {
     companion object {
         private const val MANIFEST = "manifest.json"
         private const val PAYLOAD = "payload.tar"
+
+        /** 恢复前自动备份的文件名前缀。 */
+        const val PRE_RESTORE_PREFIX = "pre-restore"
     }
 }
