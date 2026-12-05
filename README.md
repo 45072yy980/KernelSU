@@ -549,4 +549,31 @@ CI 完成构建后，由维护者手工创建 Release 并上传产物。
 
 # License
 
-[GPL-3.0](LICENSE)，与 KernelSU 相同。
+**本项目整体为 [AGPL-3.0-or-later](LICENSE)。**
+
+这么改是因为 4.2 起内置了 Zygisk 实现，引擎移植自
+[ReZygisk](https://github.com/PerformanC/ReZygisk)（NOTICE 声明 AGPL-3.0-or-later）
+与 [CSOLoader](https://github.com/ThePedroo/CSOLoader)（AGPLv3），
+以及 [PLTI](https://github.com/PerformanC/PLTI)（BSD-3-Clause）。
+AGPL 的传染性要求合并后的整体按同一许可分发，所以根许可改为 AGPL-3.0。
+
+**双许可结构：**
+
+| 范围 | 许可 | 说明 |
+|---|---|---|
+| 仓库根目录（管理器、ksud、引擎移植） | [AGPL-3.0-or-later](LICENSE) | 与上游 Zygisk 实现一致 |
+| [`kernel/`](kernel/LICENSE) | [GPL-2.0-only](kernel/LICENSE) | 内核模块必须 GPL 兼容，不能改 |
+| KernelSU 派生部分 | [GPL-3.0](LICENSE.GPL-3.0) | 原项目 tiann/KernelSU 的许可，保留原文 |
+
+**AGPL 比 GPL 多一条**：通过网络提供服务也算分发，源码必须可获取。
+本项目的联网组件（模块仓库、更新检测）都是普通客户端，
+但如果你把它架成对外服务，记得同时提供源码。
+
+上游署名一律保留，**没有任何一处改写成 DikSU**：
+
+- ReZygisk — Copyright (C) 2026 The PerformanC Organization
+- CSOLoader — ThePedroo
+- PLTI — Copyright (c) 2026 The PerformanC Organization
+
+引擎随 APK 分发时会带上完整许可证副本（`LICENSE`、`NOTICE`、`AGPL-3.0.txt`、
+`licenses/CSOLoader/LICENSE`、`licenses/PLTI/LICENSE`），见 `THIRD_PARTY.md`。
