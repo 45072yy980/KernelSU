@@ -1086,15 +1086,17 @@ pub fn run() -> Result<()> {
                 // 顺带把内核里那份打出来做对照：配置写了但内核没生效
                 // （开机重放失败、内核版本不支持）是很容易漏掉的一种故障，
                 // 只看配置文件永远发现不了。
-                match crate::ksucalls::get_dynamic_managers() {
-                    Ok(kernel) => {
-                        println!("内核当前 {} 条", kernel.len());
-                        for (size, sha) in &kernel {
-                            let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
-                            println!("  size={size} sha256={hex}");
-                        }
+                // 用 if let 而不是 match：这个位置的外层是
+                // `match command { ... }`，分支体里再写 `Ok(..)` 模式会被
+                // 编译器当成外层命令枚举的变体去解析（E0532）。
+                if let std::result::Result::Ok(kernel) = crate::ksucalls::get_dynamic_managers() {
+                    println!("内核当前 {} 条", kernel.len());
+                    for (size, sha) in &kernel {
+                        let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
+                        println!("  size={size} sha256={hex}");
                     }
-                    Err(error) => println!("（读不到内核里的表：{error:#}）"),
+                } else {
+                    println!("（读不到内核里的表）");
                 }
                 Ok(())
             }
