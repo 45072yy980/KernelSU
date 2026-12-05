@@ -201,12 +201,11 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
     if let Err(e) = metamodule::exec_mount_script(defs::MODULE_DIR) {
         warn!("execute metamodule mount failed: {e}");
     }
-    if mount_guard.is_ok() {
-        if let Err(error) =
+    if mount_guard.is_ok()
+        && let Err(error) =
             crate::mount_guard::clear_if_ours(std::path::Path::new(crate::defs::MOUNT_GUARD_PATH))
-        {
-            warn!("clear mount guard after mount failed: {error:#}");
-        }
+    {
+        warn!("clear mount guard after mount failed: {error:#}");
     }
 
     // 11. Execute post-mount stage scripts using the same deadline

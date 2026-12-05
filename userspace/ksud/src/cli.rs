@@ -1095,8 +1095,6 @@ pub fn run() -> Result<()> {
                         let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
                         println!("  size={size} sha256={hex}");
                     }
-                } else {
-                    println!("（读不到内核里的表）");
                 }
                 Ok(())
             }
