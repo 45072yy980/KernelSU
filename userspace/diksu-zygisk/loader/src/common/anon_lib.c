@@ -24,11 +24,8 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#include "anon_lib.h"
 #include "logging.h"
-
-/* Stage `source_fd` into a sealed memfd and return an openable path.
- * The caller owns both the returned string and *out_fd. */
-char *di_anon_lib_path(int source_fd, const char *tag, size_t index, int *out_fd);
 
 #ifndef MFD_CLOEXEC
   #define MFD_CLOEXEC 0x0001U

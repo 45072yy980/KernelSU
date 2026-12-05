@@ -19,6 +19,7 @@
 #include <plti.h>
 
 #include "daemon.h"
+#include "anon_lib.h"
 #include "misc.h"
 #include "module.h"
 
