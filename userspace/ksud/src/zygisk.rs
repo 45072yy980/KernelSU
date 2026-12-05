@@ -220,7 +220,7 @@ fn clear_stale_runtime(runtime_dir: &Path) -> Result<()> {
 /// 必须自己搬到 root cgroup —— 那里 init 不会回收。
 ///
 /// 只在 fork 之后、exec 之前调用：只允许栈操作和 async-signal-safe 的 libc 调用。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub fn detach_from_service_cgroup() -> std::io::Result<()> {
     // SAFETY: 见上；这里不分配、不加锁，只做 open/write/close。
     unsafe {
@@ -288,35 +288,95 @@ allow zygote zygote process execmem
 allow system_server system_server process execmem
 ";
 
+/// 平台相关的几处调用集中在这里。
+///
+/// 这样做的目的不只是整洁：Android 专属代码如果直接写在业务逻辑里，
+/// 本地非 Android 构建就编译不到它们，类型错误要等 CI 跑十分钟才暴露。
+/// 把这些调用收进 shim 之后，`cargo test` 在桌面上就能编译整个模块，
+/// 纯逻辑（守卫、状态机、路径校验）也就真的被测到了。
 #[cfg(target_os = "android")]
-fn apply_sepolicy_rules() -> Result<()> {
-    crate::sepolicy::live_patch(SEPOLICY_RULES).context("应用 Zygisk SELinux 规则失败")
+mod platform {
+    use super::SEPOLICY_RULES;
+    use anyhow::{Context, Result};
+    use std::path::Path;
+
+    pub fn is_safe_mode() -> bool {
+        platform::is_safe_mode()
+    }
+
+    pub fn has_magisk() -> bool {
+        crate::utils::has_magisk()
+    }
+
+    pub fn set_syscon(path: &Path) -> Result<()> {
+        crate::restorecon::setsyscon(path)
+    }
+
+    pub fn restore_syscon(path: &Path) -> Result<()> {
+        crate::restorecon::restore_syscon(path)
+    }
+
+    pub fn apply_sepolicy_rules() -> Result<()> {
+        crate::sepolicy::live_patch(SEPOLICY_RULES).context("应用 Zygisk SELinux 规则失败")
+    }
+}
+
+// 桌面版 shim 的签名必须与 Android 版**完全一致**：调用方按 `Result` 处理，
+// 这里只是把实现换成空操作。clippy 只看到空实现就以为返回值多余，
+// 但改了返回类型两边就不兼容了。
+#[cfg(not(target_os = "android"))]
+#[allow(clippy::unnecessary_wraps)]
+mod platform {
+    use anyhow::Result;
+    use std::path::Path;
+
+    // 桌面构建（只用于测试）：这些操作在主机上没有意义，做成空实现，
+    // 让 zygisk 的纯逻辑能编译并被测到。
+    pub const fn is_safe_mode() -> bool {
+        false
+    }
+
+    pub const fn has_magisk() -> bool {
+        false
+    }
+
+    pub const fn set_syscon(_path: &Path) -> Result<()> {
+        Ok(())
+    }
+
+    pub const fn restore_syscon(_path: &Path) -> Result<()> {
+        Ok(())
+    }
+
+    pub const fn apply_sepolicy_rules() -> Result<()> {
+        Ok(())
+    }
 }
 
 /// 启动失败的具体原因，用来把 `start_monitor` 里的各类错误分类。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 #[derive(Debug)]
 struct StartupFailure {
     code: StartupIssueCode,
     source: anyhow::Error,
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 impl std::fmt::Display for StartupFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(formatter, "{:#}", self.source)
     }
 }
 
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 impl std::error::Error for StartupFailure {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         Some(self.source.root_cause())
     }
 }
 
-#[cfg(target_os = "android")]
-fn monitor_executable() -> &'static str {
+#[cfg(any(target_os = "android", test))]
+const fn monitor_executable() -> &'static str {
     if cfg!(target_pointer_width = "64") {
         "bin/zygisk-ptrace64"
     } else {
@@ -329,13 +389,13 @@ fn monitor_executable() -> &'static str {
 /// 「就绪」的判据不是进程活着，而是 `state.json` 里的 monitor_pid 与
 /// 我们刚起的子进程一致、`ready == true`、`tracing_state == 0`。
 /// 只看到文件存在就宣布成功，会在引擎实际没接上 zygote 时给出假状态。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 fn start_monitor() -> Result<()> {
     use std::os::unix::process::CommandExt;
     use std::process::{Command as ProcessCommand, Stdio};
     use std::time::{Duration, Instant};
 
-    if let Err(e) = apply_sepolicy_rules() {
+    if let Err(e) = platform::apply_sepolicy_rules() {
         log::warn!("Zygisk SELinux 规则应用失败：{e}");
     }
     let mut command =
@@ -380,7 +440,7 @@ fn start_monitor() -> Result<()> {
             Ok(None) => {}
         }
         match read_runtime(
-            Path::new(defs::ZYGISK_RUNTIME_DIR).join("state.json"),
+            &Path::new(defs::ZYGISK_RUNTIME_DIR).join("state.json"),
             Path::new("/proc"),
         ) {
             Ok(Some(runtime))
@@ -463,7 +523,7 @@ fn wait_child_until(
 /// 失败的监控会停止跟踪但继续活着，于是继续占着 `monitor.lock`，
 /// 下一轮 post-fs-data 的清理会被它挡住 —— 表现就是软重启之后再也不会注入。
 /// 健康的监控不动：它能自己跟上替换后的 zygote。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub fn prepare_soft_reboot() -> Result<()> {
     use std::process::{Command as ProcessCommand, Stdio};
     use std::time::{Duration, Instant};
@@ -510,11 +570,11 @@ pub fn prepare_soft_reboot() -> Result<()> {
 /// 5. 守卫已 latch 或本轮已处理，直接返回；
 /// 6. 引擎缺失/过期就先装；
 /// 7. 清残留、记账、启动监控。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub fn post_fs_data(safe_mode: bool) -> Result<()> {
     use std::os::unix::fs::MetadataExt;
 
-    if safe_mode || crate::utils::is_safe_mode() || crate::utils::has_magisk() {
+    if safe_mode || platform::is_safe_mode() || platform::has_magisk() {
         return Ok(());
     }
     let _lock = lock()?;
@@ -599,7 +659,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
             "Zygisk 运行时目录不安全"
         );
         fs::set_permissions(runtime_dir, fs::Permissions::from_mode(0o711))?;
-        crate::restorecon::setsyscon(runtime_dir)?;
+        platform::set_syscon(runtime_dir)?;
         clear_stale_runtime(runtime_dir)
     })();
     if let Err(error) = prepared {
@@ -639,9 +699,9 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
 }
 
 /// `services` 阶段只做健康检查，不启动也不修改任何东西。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub fn services() -> Result<()> {
-    if crate::utils::is_safe_mode() || !read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?.enabled {
+    if platform::is_safe_mode() || !read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?.enabled {
         return Ok(());
     }
     if !providers(
@@ -665,9 +725,9 @@ pub fn services() -> Result<()> {
 /// 「系统起来了」不等于「引擎干活了」。启动完成时如果注入仍未确认，
 /// 就把那条待确认的记录改成一条真正的失败，让守卫去累计 —— 否则
 /// 一个每次都静默失败的引擎永远不会触发 latch。
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 pub fn boot_completed() -> Result<()> {
-    if crate::utils::is_safe_mode() {
+    if platform::is_safe_mode() {
         return Ok(());
     }
     let _lock = lock()?;
@@ -1182,13 +1242,7 @@ fn install_engine_locked(
         "diksu-zygisk",
         defs::ZYGISK_ENGINE_VERSIONS,
         &files,
-        |path| {
-            #[cfg(target_os = "android")]
-            crate::restorecon::restore_syscon(path)?;
-            #[cfg(not(target_os = "android"))]
-            let _ = path;
-            Ok(())
-        },
+        platform::restore_syscon,
     )
 }
 
