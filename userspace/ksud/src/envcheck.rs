@@ -112,10 +112,7 @@ fn try_untrusted_context() -> (bool, String) {
 /// 决定是「换一个 UID」还是「直接放弃」，而不是把失败当成「未授权」。
 #[cfg(unix)]
 fn uid_granted_root(uid: u32) -> Option<bool> {
-    let mut cmd = crate::ksu_uapi::ksu_uid_granted_root_cmd {
-        uid,
-        granted: 0,
-    };
+    let mut cmd = crate::ksu_uapi::ksu_uid_granted_root_cmd { uid, granted: 0 };
     crate::ksucalls::ksuctl(crate::ksu_uapi::KSU_IOCTL_UID_GRANTED_ROOT, &raw mut cmd)
         .ok()
         .map(|_| cmd.granted != 0)
