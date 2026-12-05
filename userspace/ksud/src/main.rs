@@ -70,7 +70,7 @@ mod restorecon;
 mod sepolicy;
 #[cfg(target_os = "android")]
 mod soft_reboot;
-#[cfg(target_os = "android")]
+#[cfg(any(target_os = "android", test))]
 mod startup_epoch;
 #[cfg(target_os = "android")]
 mod stealth;
@@ -92,6 +92,12 @@ mod webui_files;
 mod webui_keymint;
 mod webui_shell;
 mod webui_spawn;
+#[cfg(any(target_os = "android", test))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod zygisk;
+#[cfg(any(target_os = "android", test))]
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+mod zygisk_assets;
 
 #[cfg(target_os = "android")]
 #[allow(nonstandard_style, unused, unsafe_op_in_unsafe_fn)]

@@ -154,6 +154,16 @@ enum Commands {
         command: DynamicManager,
     },
 
+    /// 内置 Zygisk：provider 选择、注入状态与开机守卫
+    ///
+    /// 引擎是纯用户态的 ptrace 注入实现，不带第二个内核模块。
+    /// 「引擎已就绪」和「注入已确认」是两件事：status 里的 injection_state
+    /// 为 `unverified` 时**不代表成功**，界面必须照实显示。
+    Zygisk {
+        #[command(subcommand)]
+        command: crate::zygisk::Command,
+    },
+
     /// Stealth mode: hide the manager from GET_INFO
     ///
     /// With it on, the kernel stops reporting KSU_GET_INFO_FLAG_MANAGER and
@@ -1047,6 +1057,7 @@ pub fn run() -> Result<()> {
             Feature::Load => crate::feature::load_config_and_apply(),
             Feature::Save => crate::feature::save_config(),
         },
+        Commands::Zygisk { command } => crate::zygisk::run(&command),
         Commands::Stealth { command } => match command {
             Stealth::Get => crate::stealth::get(),
             Stealth::Set { value } => crate::stealth::set(value != 0),

@@ -1,2 +1,5 @@
 **/*.ko
 **/ksuinit
+# 内置 Zygisk 引擎由 CI 在 ksud 构建前 stage 进来（userspace/diksu-zygisk），
+# 内容随引擎源码变化，不入库。
+**/diksu-zygisk/

@@ -18,6 +18,12 @@ mod android {
                 // don't extract internal executables and kernel modules
                 continue;
             }
+            // 内置 Zygisk 引擎不是普通二进制：它必须经 `zygisk_assets::install`
+            // 装进按 sha256 命名的版本目录再软链切换，绝不能被这里逐个文件
+            // 直接铺到 bin/ 下 —— 那会覆盖正在运行的守护进程已映射的库。
+            if file.starts_with("diksu-zygisk/") {
+                continue;
+            }
             let asset =
                 Asset::get(&file).ok_or_else(|| anyhow::anyhow!("asset not found: {file}"))?;
             ensure_binary(format!("{BINARY_DIR}{file}"), &asset.data, ignore_if_exist)?;
