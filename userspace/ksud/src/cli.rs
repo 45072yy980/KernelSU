@@ -134,6 +134,13 @@ enum Commands {
         command: Netisolate,
     },
 
+    /// 环境检测：以未授权 UID 的视角探测 root 痕迹
+    ///
+    /// 探针在 fork 出的子进程里降权到普通应用 UID 再跑，回答的是
+    /// 「检测方能看到什么」，而不是「root 能看到什么」。
+    /// 结果三态：暴露 / 干净 / 未验证 —— 未验证绝不等同于安全。
+    Envcheck,
+
     /// Stealth mode: hide the manager from GET_INFO
     ///
     /// With it on, the kernel stops reporting KSU_GET_INFO_FLAG_MANAGER and
@@ -1026,6 +1033,8 @@ pub fn run() -> Result<()> {
                 Ok(())
             }
         },
+        // envcheck 自己负责输出唯一的 JSON 对象并退出，这里不参与返回码。
+        Commands::Envcheck => crate::jsoncmd::emit(&crate::envcheck::run()),
         Commands::Susfs { command } => match command {
             Susfs::Version => {
                 // Print the load state first, then the version, so a caller that

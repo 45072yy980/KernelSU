@@ -23,12 +23,19 @@ mod cli_non_android;
 mod debug;
 mod defs;
 #[cfg(target_os = "android")]
+mod envcheck;
+#[cfg(target_os = "android")]
 mod feature;
 mod feature_id;
 #[cfg(target_os = "android")]
 mod hot_install;
 #[cfg(target_os = "android")]
 mod init_event;
+/// 只输出 JSON 的子命令共用的 stdout 纪律。
+///
+/// 不限定 android：非 Android 目标上的 envcheck 也要用它返回结构化的
+/// 「不支持」错误。
+mod jsoncmd;
 #[cfg(target_os = "android")]
 mod ksucalls;
 #[cfg(target_os = "android")]
