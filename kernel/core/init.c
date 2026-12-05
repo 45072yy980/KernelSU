@@ -11,6 +11,7 @@
 #include "policy/app_profile.h"
 #include "policy/feature.h"
 #include "klog.h" // IWYU pragma: keep
+#include "manager/dynamic_manager.h"
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
 #include "hook/syscall_hook_manager.h"
@@ -160,6 +161,7 @@ int __init kernelsu_init(void)
     ksu_lsm_hook_init();
     ksu_uts_view_init();
     ksu_netisolate_init();
+    ksu_dynamic_manager_init();
     ksu_selinux_hide_init();
     ksu_shell_su_adb_only_init();
 
@@ -243,6 +245,7 @@ void __exit kernelsu_exit(void)
 
     ksu_shell_su_adb_only_exit();
     ksu_netisolate_exit();
+    ksu_dynamic_manager_exit();
     ksu_uts_view_exit();
     ksu_selinux_hide_exit();
     ksu_lsm_hook_exit();

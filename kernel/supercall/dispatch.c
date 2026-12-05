@@ -19,6 +19,7 @@
 #include "feature/uts_view.h"
 #include "feature/netisolate.h"
 #include "feature/kernel_umount.h"
+#include "manager/dynamic_manager.h"
 #include "manager/manager_identity.h"
 #include "manager/stealth.h"
 #include "selinux/selinux.h"
@@ -905,6 +906,110 @@ static int do_set_netisolate(void __user *arg)
     return ksu_netisolate_set(arg);
 }
 
+/*
+ * 动态管理器签名表。
+ *
+ * 这里要自己 copy_from_user / copy_to_user，因为表本身是变长的（count 决定
+ * 后面跟多少个 40 字节条目），不能像定长结构那样一次性拷进来。
+ *
+ * 两个入口都限 only_root：能改「谁被信任」的人必须已经是 root。
+ */
+static int do_set_dynamic_managers(void __user *arg)
+{
+    struct ksu_set_dynamic_managers_cmd cmd;
+    struct ksu_dynamic_manager_sign *signs = NULL;
+    int ret;
+
+    if (!arg)
+        return -EINVAL;
+
+    if (copy_from_user(&cmd, arg, sizeof(cmd)))
+        return -EFAULT;
+
+    if (cmd.reserved != 0)
+        return -EINVAL;
+
+    if (cmd.count > KSU_DYNAMIC_MANAGER_MAX_SIGNS)
+        return -EINVAL;
+
+    if (cmd.count > 0) {
+        size_t bytes;
+
+        if (!cmd.signs)
+            return -EINVAL;
+
+        // struct_size 在用户态指针上用不了，这里按元素大小算并防溢出。
+        bytes = (size_t)cmd.count * sizeof(*signs);
+        if (cmd.count != 0 && bytes / sizeof(*signs) != cmd.count)
+            return -EOVERFLOW;
+
+        signs = kcalloc(cmd.count, sizeof(*signs), GFP_KERNEL);
+        if (!signs)
+            return -ENOMEM;
+
+        if (copy_from_user(signs, (void __user *)(uintptr_t)cmd.signs, bytes)) {
+            kfree(signs);
+            return -EFAULT;
+        }
+    }
+
+    ret = ksu_dynamic_manager_set(signs, cmd.count);
+    kfree(signs);
+    return ret;
+}
+
+static int do_get_dynamic_managers(void __user *arg)
+{
+    struct ksu_get_dynamic_managers_cmd cmd;
+    struct ksu_dynamic_manager_entry *entries = NULL;
+    u32 total = 0;
+    int written;
+    int ret = 0;
+
+    if (!arg)
+        return -EINVAL;
+
+    if (copy_from_user(&cmd, arg, sizeof(cmd)))
+        return -EFAULT;
+
+    if (cmd.count > KSU_DYNAMIC_MANAGER_MAX_SIGNS)
+        return -EINVAL;
+
+    if (cmd.count > 0) {
+        size_t bytes = (size_t)cmd.count * sizeof(*entries);
+        if (cmd.count != 0 && bytes / sizeof(*entries) != cmd.count)
+            return -EOVERFLOW;
+
+        entries = kcalloc(cmd.count, sizeof(*entries), GFP_KERNEL);
+        if (!entries)
+            return -ENOMEM;
+    }
+
+    written = ksu_dynamic_manager_get(entries, cmd.count, &total);
+    if (written < 0) {
+        ret = written;
+        goto out;
+    }
+
+    if (written > 0 && cmd.entries) {
+        size_t bytes = (size_t)written * sizeof(*entries);
+        if (copy_to_user((void __user *)(uintptr_t)cmd.entries, entries, bytes)) {
+            ret = -EFAULT;
+            goto out;
+        }
+    }
+
+    // 回报实际写入条数与总条数，让调用方能区分「表更大」和「刚好装下」。
+    cmd.count = (u32)written;
+    cmd.total_count = total;
+    if (copy_to_user(arg, &cmd, sizeof(cmd)))
+        ret = -EFAULT;
+
+out:
+    kfree(entries);
+    return ret;
+}
+
 static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
     { 
         .cmd = KSU_IOCTL_GRANT_ROOT,
@@ -1087,6 +1192,18 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .name = "SET_NETISOLATE",
         .handler = do_set_netisolate,
         .perm_check = manager_or_root
+    },
+    {
+        .cmd = KSU_IOCTL_SET_DYNAMIC_MANAGERS,
+        .name = "SET_DYNAMIC_MANAGERS",
+        .handler = do_set_dynamic_managers,
+        .perm_check = only_root
+    },
+    {
+        .cmd = KSU_IOCTL_GET_DYNAMIC_MANAGERS,
+        .name = "GET_DYNAMIC_MANAGERS",
+        .handler = do_get_dynamic_managers,
+        .perm_check = only_root
     },
     {
         .cmd = KSU_IOCTL_GET_INTERNAL_FLAGS,

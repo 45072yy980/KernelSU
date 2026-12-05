@@ -122,6 +122,26 @@ mod android {
     pub const BACKUP_FILENAME: &str = "stock_image.sha1";
     pub const KSU_TEMP_BACKUP_DIR_NAME: &str = "boot_backup";
 
+    /// 用户态启动代际（见 `startup_epoch`）。
+    ///
+    /// 一次内核启动里可能有多轮 Android 用户态（越狱模式的软重启），
+    /// 这个文件记录当前是第几轮，让「本轮已做过」的判断能区分它们。
+    pub const STARTUP_EPOCH_PATH: &str = concatcp!(WORKING_DIR, "startup_epoch.json");
+    pub const STARTUP_EPOCH_LOCK: &str = concatcp!(WORKING_DIR, "startup_epoch.lock");
+
+    /// 动态管理器签名表（见 `dynamic_manager`）。
+    ///
+    /// 内核只认编译期内置的那份签名；用户重签名管理器后，额外信任的
+    /// 签名记在这里，每次开机由 `on_post_fs_data` 重推给内核。
+    pub const DYNAMIC_MANAGER_PATH: &str = concatcp!(WORKING_DIR, "dynamic_managers.json");
+
+    /// 危险启动步骤的持久化记录（见 `mount_guard`）。
+    ///
+    /// 在加载内核模块或移交模块树**之前**写下，成功后删除。下次启动
+    /// 看到残留记录，就说明那一步没走完，不能再重复执行。
+    pub const MOUNT_GUARD_PATH: &str = concatcp!(WORKING_DIR, "mount_guard.json");
+    pub const MOUNT_GUARD_DIR: &str = concatcp!(WORKING_DIR, "mount_guard/");
+
     pub const DEFAULT_PACKAGE_NAME: &str = env!("KSU_PACKAGE_NAME");
 }
 

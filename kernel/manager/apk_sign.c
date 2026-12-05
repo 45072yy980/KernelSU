@@ -20,6 +20,10 @@
 #endif
 
 #include "manager/apk_sign.h"
+#include "manager/dynamic_manager.h"
+
+/* 单张证书的最大长度。AOSP 的 v2 签名证书远小于这个数。 */
+#define CERT_MAX_LENGTH 1024
 #include "uapi/app_profile.h"
 #include "klog.h" // IWYU pragma: keep
 
@@ -94,8 +98,17 @@ static bool read_length_prefixed_end(struct file *fp, loff_t *pos, loff_t contai
     return true;
 }
 
-static bool check_block(struct file *fp, loff_t *pos, loff_t block_end, unsigned expected_size,
-                        const char *expected_sha256)
+/*
+ * 从 v2 签名块里把证书和它的 sha256 提取出来。
+ *
+ * 拆成「提取」和「比对」两步，是因为现在有**两份**信任来源要比对：
+ * 编译期内置的那份，以及运行期登记的动态表（见 manager/dynamic_manager.c）。
+ * 提取只做一次，比对可以分别进行。
+ *
+ * 返回 0 表示提取成功，负值为错误码。
+ */
+static int extract_cert(struct file *fp, loff_t *pos, loff_t block_end, u32 *cert_size,
+                        u8 digest[SHA256_DIGEST_SIZE])
 {
     loff_t signers_end, signer_end, signed_data_end, digests_end, certificates_end;
     u32 certificate_size;
@@ -105,41 +118,70 @@ static bool check_block(struct file *fp, loff_t *pos, loff_t block_end, unsigned
         !read_length_prefixed_end(fp, pos, signers_end, &signer_end) ||
         !read_length_prefixed_end(fp, pos, signer_end, &signed_data_end) ||
         !read_length_prefixed_end(fp, pos, signed_data_end, &digests_end))
-        return false;
+        return -EINVAL;
 
     *pos = digests_end;
     if (!read_length_prefixed_end(fp, pos, signed_data_end, &certificates_end) ||
         !read_exact(fp, &certificate_size, sizeof(certificate_size), pos, certificates_end))
-        return false;
+        return -EINVAL;
 
     if (certificate_size > INT_MAX || certificate_size > (u64)(certificates_end - *pos))
-        return false;
-
-#define CERT_MAX_LENGTH 1024
-    if (certificate_size != expected_size)
-        return false;
+        return -EINVAL;
 
     if (certificate_size > CERT_MAX_LENGTH) {
         pr_info("cert length overlimit\n");
-        return false;
+        return -E2BIG;
     }
 
     char cert[CERT_MAX_LENGTH];
     if (!read_exact(fp, cert, certificate_size, pos, certificates_end))
-        return false;
+        return -EINVAL;
 
-    unsigned char digest[SHA256_DIGEST_SIZE];
     if (ksu_sha256(cert, certificate_size, digest)) {
         pr_info("sha256 error\n");
-        return false;
+        return -EIO;
     }
 
-    char hash_str[SHA256_DIGEST_SIZE * 2 + 1];
-    hash_str[SHA256_DIGEST_SIZE * 2] = '\0';
+    *cert_size = certificate_size;
+    return 0;
+}
 
-    bin2hex(hash_str, digest, SHA256_DIGEST_SIZE);
-    pr_info("sha256: %s, expected: %s\n", hash_str, expected_sha256);
-    return strcmp(expected_sha256, hash_str) == 0;
+static bool check_block(struct file *fp, loff_t *pos, loff_t block_end, unsigned expected_size,
+                        const char *expected_sha256)
+{
+    u32 certificate_size = 0;
+    u8 digest[SHA256_DIGEST_SIZE];
+
+    if (extract_cert(fp, pos, block_end, &certificate_size, digest) != 0)
+        return false;
+
+    /*
+     * 先比编译期内置的那份。长度不一致就说明不是同一个密钥 ——
+     * 这是原有行为，保留它可以让常见路径（正版管理器）最快返回，
+     * 也避免为每个无关 APK 都打一行 sha256 日志。
+     */
+    if (certificate_size == expected_size) {
+        char hash_str[SHA256_DIGEST_SIZE * 2 + 1];
+        hash_str[SHA256_DIGEST_SIZE * 2] = '\0';
+        bin2hex(hash_str, digest, SHA256_DIGEST_SIZE);
+        pr_info("sha256: %s, expected: %s\n", hash_str, expected_sha256);
+        if (strcmp(expected_sha256, hash_str) == 0)
+            return true;
+    }
+
+    /*
+     * 再查动态表。这里**不**要求长度等于 expected_size：
+     * 用户重签名之后的证书长度本来就可能不同。
+     *
+     * 只有表非空时才走这一步，表空（绝大多数设备）时直接返回 false，
+     * 不为扫描路径增加任何开销。
+     */
+    if (ksu_dynamic_manager_matches(certificate_size, digest)) {
+        pr_info("sha256 matched dynamic manager table (size=%u)\n", certificate_size);
+        return true;
+    }
+
+    return false;
 }
 
 static __always_inline bool check_v2_signature(char *path, unsigned expected_size, const char *expected_sha256)

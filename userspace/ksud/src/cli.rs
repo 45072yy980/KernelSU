@@ -141,6 +141,19 @@ enum Commands {
     /// 结果三态：暴露 / 干净 / 未验证 —— 未验证绝不等同于安全。
     Envcheck,
 
+    /// 动态管理器签名：让重签名后的管理器仍能被内核认出来
+    ///
+    /// 内核只认编译期内置的那份签名。用户换密钥重签管理器之后，管理器会
+    /// 失联（拿不到 root、面板全空）。这个命令登记额外的签名，内核在扫描
+    /// /data/app 时一并认。
+    ///
+    /// 入口需要 root，所以它本身不是提权面；但登记进来的签名会获得管理器
+    /// 的全部权力，请只添加你自己签的 APK。
+    DynamicManager {
+        #[command(subcommand)]
+        command: DynamicManager,
+    },
+
     /// Stealth mode: hide the manager from GET_INFO
     ///
     /// With it on, the kernel stops reporting KSU_GET_INFO_FLAG_MANAGER and
@@ -517,6 +530,31 @@ enum Profile {
 
     /// list all templates
     ListTemplates,
+}
+
+#[derive(clap::Subcommand, Debug)]
+enum DynamicManager {
+    /// 列出已登记的签名
+    List,
+    /// 从 APK 文件登记签名（需要能读到该 APK）
+    Add {
+        /// APK 路径
+        apk: String,
+    },
+    /// 手动登记一条签名（管理器失联时的救援手段）
+    AddManual {
+        /// 形如 <证书长度>:<sha256>
+        sign: String,
+    },
+    /// 删除第 N 条（从 1 开始，见 list 的输出）
+    Remove {
+        /// 序号，从 1 开始
+        index: usize,
+    },
+    /// 清空所有额外信任（编译期内置的那份不受影响）
+    Clear,
+    /// 把持久化的表重新推给内核
+    Replay,
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1035,6 +1073,52 @@ pub fn run() -> Result<()> {
         },
         // envcheck 自己负责输出唯一的 JSON 对象并退出，这里不参与返回码。
         Commands::Envcheck => crate::jsoncmd::emit(&crate::envcheck::run()),
+        Commands::DynamicManager { command } => match command {
+            DynamicManager::List => {
+                let signs = crate::dynamic_manager::list()?;
+                if signs.is_empty() {
+                    println!("（没有登记额外签名；内核只认编译期内置的那份）");
+                } else {
+                    for (i, sign) in signs.iter().enumerate() {
+                        println!("{}. size={} sha256={}", i + 1, sign.size, sign.sha256);
+                    }
+                }
+                Ok(())
+            }
+            DynamicManager::Add { apk } => {
+                let sign = crate::dynamic_manager::add_from_apk(&apk)?;
+                println!("已登记: size={} sha256={}", sign.size, sign.sha256);
+                Ok(())
+            }
+            DynamicManager::AddManual { sign } => {
+                let parsed = crate::dynamic_manager::parse_manual(&sign)?;
+                let mut config = crate::dynamic_manager::load()?;
+                if config.signs.iter().any(|existing| *existing == parsed) {
+                    println!("这条已经在表里了");
+                    return Ok(());
+                }
+                config.signs.push(parsed.clone());
+                crate::dynamic_manager::apply(&config.signs)?;
+                crate::dynamic_manager::save_config(&config)?;
+                println!("已登记: size={} sha256={}", parsed.size, parsed.sha256);
+                Ok(())
+            }
+            DynamicManager::Remove { index } => {
+                let removed = crate::dynamic_manager::remove(index.saturating_sub(1))?;
+                println!("已删除: size={} sha256={}", removed.size, removed.sha256);
+                Ok(())
+            }
+            DynamicManager::Clear => {
+                crate::dynamic_manager::clear()?;
+                println!("已清空额外信任");
+                Ok(())
+            }
+            DynamicManager::Replay => {
+                crate::dynamic_manager::replay_on_boot()?;
+                println!("已重放");
+                Ok(())
+            }
+        },
         Commands::Susfs { command } => match command {
             Susfs::Version => {
                 // Print the load state first, then the version, so a caller that

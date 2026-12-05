@@ -241,4 +241,58 @@ static const __u32 KSU_IOCTL_SET_UTS_CONFIG = _IOW('K', 29, struct ksu_uts_confi
 static const __u32 KSU_IOCTL_GET_NETISOLATE = _IOR('K', 30, struct ksu_netisolate_config);
 static const __u32 KSU_IOCTL_SET_NETISOLATE = _IOW('K', 31, struct ksu_netisolate_config);
 
+/*
+ * 动态管理器签名：编译期内置一份签名之外，允许运行期再登记若干份。
+ *
+ * 用途：用户自己重签名了管理器（换密钥、换包名）之后，内核只认编译期那份，
+ * 管理器就再也拿不到 root —— 表现为「管理器失联」。这里让 ksud 能把新的
+ * (证书长度, 证书 sha256) 推给内核，内核在扫描 /data/app 时一并认。
+ *
+ * 安全边界（重要）：
+ * - 入口是 ksud 子命令，而 ksud 需要 root。所以这个接口**不是**提权面：
+ *   能调用它的人本来就已经是 root。
+ * - 但它确实扩大了「谁被信任」的范围：加进来的签名会获得管理器全部权力
+ *   （读写 /data/adb、管模块、下发 su 授权）。所以表里每一条都必须能被
+ *   用户看见和撤销，不能有隐藏项。
+ * - 编译期内置的那份永远有效，且**不可被删除** —— 否则用户误操作就能把
+ *   自己锁死，只能重刷内核模块。
+ */
+#define KSU_DYNAMIC_MANAGER_MAX_SIGNS 8
+#define KSU_DYNAMIC_MANAGER_CERT_MAX 1024
+
+struct ksu_dynamic_manager_sign {
+    __u32 size; /* Input: 证书字节长度（1..KSU_DYNAMIC_MANAGER_CERT_MAX） */
+    __u32 reserved; /* Input: 必须为 0 */
+    __u8 sha256[32]; /* Input: 证书的 sha256 */
+};
+
+/*
+ * 整体替换语义：内核里那份动态表被换成这次传来的集合。
+ * 用「替换」而不是「追加」是为了让调用方天然具备撤销能力 ——
+ * 用户删掉一条，重推一次即可，不需要另一套删除接口。
+ */
+struct ksu_set_dynamic_managers_cmd {
+    __u32 count; /* Input: signs 里的条目数（0..KSU_DYNAMIC_MANAGER_MAX_SIGNS） */
+    __u32 reserved; /* Input: 必须为 0 */
+    __aligned_u64 signs; /* Input: struct ksu_dynamic_manager_sign 数组的用户态地址 */
+};
+
+/* 一条已登记的动态签名，用于回读。 */
+struct ksu_dynamic_manager_entry {
+    __u32 size;
+    __u32 reserved;
+    __u8 sha256[32];
+};
+
+struct ksu_get_dynamic_managers_cmd {
+    __u32 count; /* Input: entries 容量；Output: 实际写入条数 */
+    __u32 total_count; /* Output: 当前表里总条数（可能大于 count） */
+    __aligned_u64 entries; /* Output: struct ksu_dynamic_manager_entry 数组 */
+};
+
+static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS =
+    _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS =
+    _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
+
 #endif

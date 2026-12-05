@@ -700,3 +700,64 @@ pub fn set_default_umount_modules(enabled: bool) -> Result<()> {
     profile.__bindgen_anon_1.nrp_config.profile.umount_modules = enabled;
     set_app_profile(&profile)
 }
+
+/// 把动态管理器签名表整体推给内核。
+///
+/// 语义是**整体替换**：内核里那份表被换成这里给的集合。传空数组即清空
+/// 额外信任（编译期内置的那份不受影响，它不在表里）。
+pub fn set_dynamic_managers(signs: &[crate::dynamic_manager::Sign]) -> Result<()> {
+    use std::os::raw::c_void;
+
+    let mut entries: Vec<ksu_uapi::ksu_dynamic_manager_sign> = signs
+        .iter()
+        .map(|sign| {
+            let mut sha = [0u8; 32];
+            // 这里不再校验格式：dynamic_manager 已经校验过了。解析失败
+            // 说明调用方绕过了那一层，直接报错比塞个全零哈希安全。
+            for (i, byte) in sha.iter_mut().enumerate() {
+                let pair = &sign.sha256[i * 2..i * 2 + 2];
+                *byte = u8::from_str_radix(pair, 16)
+                    .map_err(|_| anyhow::anyhow!("非法 sha256 片段: {pair}"))?;
+            }
+            Ok(ksu_uapi::ksu_dynamic_manager_sign {
+                size: sign.size,
+                reserved: 0,
+                sha256: sha,
+            })
+        })
+        .collect::<Result<Vec<_>>>()?;
+
+    let mut cmd = ksu_uapi::ksu_set_dynamic_managers_cmd {
+        count: entries.len() as u32,
+        reserved: 0,
+        signs: if entries.is_empty() {
+            0
+        } else {
+            entries.as_mut_ptr() as u64
+        },
+    };
+    ksuctl(ksu_uapi::KSU_IOCTL_SET_DYNAMIC_MANAGERS, &raw mut cmd).map(|_| ())
+}
+
+/// 回读内核里的动态管理器签名表。
+pub fn get_dynamic_managers() -> Result<Vec<(u32, [u8; 32])>> {
+    let mut buffer = vec![
+        ksu_uapi::ksu_dynamic_manager_entry {
+            size: 0,
+            reserved: 0,
+            sha256: [0u8; 32],
+        };
+        crate::dynamic_manager::MAX_SIGNS
+    ];
+    let mut cmd = ksu_uapi::ksu_get_dynamic_managers_cmd {
+        count: buffer.len() as u32,
+        total_count: 0,
+        entries: buffer.as_mut_ptr() as u64,
+    };
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_DYNAMIC_MANAGERS, &raw mut cmd)?;
+    let written = (cmd.count as usize).min(buffer.len());
+    Ok(buffer[..written]
+        .iter()
+        .map(|entry| (entry.size, entry.sha256))
+        .collect())
+}

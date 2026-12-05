@@ -23,6 +23,8 @@ mod cli_non_android;
 mod debug;
 mod defs;
 #[cfg(target_os = "android")]
+mod dynamic_manager;
+#[cfg(target_os = "android")]
 mod envcheck;
 #[cfg(target_os = "android")]
 mod feature;
@@ -51,6 +53,8 @@ mod module;
 #[cfg(target_os = "android")]
 mod module_config;
 #[cfg(target_os = "android")]
+mod mount_guard;
+#[cfg(target_os = "android")]
 mod netisolate;
 #[cfg(target_os = "android")]
 mod partition_guard;
@@ -66,6 +70,8 @@ mod restorecon;
 mod sepolicy;
 #[cfg(target_os = "android")]
 mod soft_reboot;
+#[cfg(target_os = "android")]
+mod startup_epoch;
 #[cfg(target_os = "android")]
 mod stealth;
 #[cfg(target_os = "android")]

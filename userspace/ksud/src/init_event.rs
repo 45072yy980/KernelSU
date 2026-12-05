@@ -49,6 +49,19 @@ pub fn on_post_fs_data() -> Result<()> {
 
     assets::ensure_binaries(true).with_context(|| "Failed to extract bin assets")?;
 
+    /*
+     * 把用户登记的动态管理器签名重推给内核。
+     *
+     * 内核里的表是易失的（模块重载就没了），所以每轮开机都要推一次。
+     * 放在安全模式判断**之前**：安全模式恰恰是「管理器失联」之后最可能
+     * 进到的状态，这时更需要把签名推回去，否则用户连恢复的入口都没有。
+     *
+     * 失败只告警：推不回去最多是管理器暂时认不出来，不该让开机失败。
+     */
+    if let Err(e) = crate::dynamic_manager::replay_on_boot() {
+        warn!("replay dynamic manager signatures failed: {e:#}");
+    }
+
     crate::hot_install::clean_trash();
 
     // if we are in safe mode, we should disable all modules
