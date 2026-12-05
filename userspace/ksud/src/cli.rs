@@ -1079,8 +1079,11 @@ pub fn run() -> Result<()> {
         Commands::Envcheck => crate::jsoncmd::emit(&crate::envcheck::run()),
         Commands::DynamicManager { command } => match command {
             DynamicManager::List { json } => {
+                // jsoncmd::emit 的返回类型是 `!`（打印后 exit），所以这里
+                // 不能写 `return emit(...)`：那会让后面的代码被判不可达。
+                // 直接调用即可 —— `!` 会自然发散，不需要 return。
                 if json {
-                    return crate::jsoncmd::emit(&crate::dynamic_manager::list_json());
+                    crate::jsoncmd::emit(&crate::dynamic_manager::list_json());
                 }
                 let signs = crate::dynamic_manager::list()?;
                 if signs.is_empty() {
