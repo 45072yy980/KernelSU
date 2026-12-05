@@ -34,11 +34,7 @@ use crate::jsoncmd::{JsonOutcome, error};
 #[cfg(unix)]
 use anyhow::{Result, bail};
 #[cfg(unix)]
-use std::{
-    fs::File,
-    io::Read,
-    os::fd::FromRawFd,
-};
+use std::{fs::File, io::Read, os::fd::FromRawFd};
 
 /// 探测项：id 是机器可读的键，label 是给人看的说明。
 #[cfg(unix)]
