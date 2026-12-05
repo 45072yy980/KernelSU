@@ -14,7 +14,7 @@
 //!
 //! 调用方拿 [`current_or_create`] 的结果做键，就能精确区分「这一轮用户态」。
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File, OpenOptions};
 use std::io::Write;
