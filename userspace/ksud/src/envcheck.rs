@@ -376,8 +376,11 @@ fn get_prop(name: &str) -> String {
         if n <= 0 {
             return String::new();
         }
-        let bytes: Vec<u8> = buf[..n as usize].iter().map(|&c| c as u8).collect();
-        String::from_utf8_lossy(&bytes).into_owned()
+        // 按字节读回来，绕开 c_char 的有符号性差异：两种目标下内存布局一样，
+        // 只有 Rust 侧的类型名不同。
+        let raw: &[u8] =
+            unsafe { std::slice::from_raw_parts(buf.as_ptr().cast::<u8>(), n as usize) };
+        String::from_utf8_lossy(raw).into_owned()
     }
     #[cfg(not(target_os = "android"))]
     {
