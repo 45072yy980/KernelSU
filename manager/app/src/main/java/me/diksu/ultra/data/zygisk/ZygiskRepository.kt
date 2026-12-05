@@ -68,15 +68,20 @@ data class ZygiskRuntime(
         fun parse(json: JSONObject?): ZygiskRuntime? {
             if (json == null || json.isNull("ready")) return null
             val abis = mutableMapOf<String, AbiStatus>()
-            val array = json.optJSONObject("abis")
-            array?.keys()?.forEach { key ->
-                val item = array.optJSONObject(key) ?: return@forEach
-                abis[key] = AbiStatus(
-                    supported = item.optBoolean("supported", false),
-                    daemonRunning = item.optBoolean("daemon_running", false),
-                    injected = item.optBoolean("injected", false),
-                    reason = item.optString("reason").orEmpty(),
-                )
+            // 用显式非空局部变量而不是 `array?.keys()?.forEach { array... }`：
+            // 后者在闭包里对可空值做智能转换不可靠，编译期就可能报
+            // "only safe calls are allowed on a nullable receiver"。
+            val abisJson = json.optJSONObject("abis")
+            if (abisJson != null) {
+                abisJson.keys().forEach { key ->
+                    val item = abisJson.optJSONObject(key) ?: return@forEach
+                    abis[key] = AbiStatus(
+                        supported = item.optBoolean("supported", false),
+                        daemonRunning = item.optBoolean("daemon_running", false),
+                        injected = item.optBoolean("injected", false),
+                        reason = item.optString("reason").orEmpty(),
+                    )
+                }
             }
             return ZygiskRuntime(
                 ready = json.optBoolean("ready", false),
