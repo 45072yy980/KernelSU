@@ -991,6 +991,15 @@ static bool load_modules_only(void) {
 
   free_modules(&ms);
 
+  /* DikSU: report the real outcome. A module that failed to load was already
+   * dropped from the daemon's list above, so `zygisk_module_length` is what
+   * actually loaded. This is the number the manager needs — reporting only
+   * "injected" would claim success even when nothing loaded. */
+  rezygiskd_report_modules_loaded((uint32_t)ms.modules_count,
+                                  (uint32_t)zygisk_module_length);
+
+  LOGI("Loaded %zu/%zu Zygisk modules", zygisk_module_length, ms.modules_count);
+
   return true;
 }
 

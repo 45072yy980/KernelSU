@@ -18,7 +18,13 @@ enum rezygiskd_command {
   DAEMON64_SET_INFO = 6,
   DAEMON32_SET_INFO = 7,
   DAEMON64_SET_ERROR_INFO = 8,
-  DAEMON32_SET_ERROR_INFO = 9
+  DAEMON32_SET_ERROR_INFO = 9,
+  /* DikSU: modules finished loading inside zygote. Payload is two uint32:
+   * how many were asked for, how many actually loaded. Without this the
+   * monitor cannot tell "injected" from "modules actually work".
+   * Sent once per zygote, before it starts forking apps. */
+  ZYGOTE64_MODULES_LOADED = 10,
+  ZYGOTE32_MODULES_LOADED = 11
 };
 
 int send_control_command(enum rezygiskd_command cmd);

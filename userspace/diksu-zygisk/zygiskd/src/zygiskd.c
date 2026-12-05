@@ -416,6 +416,45 @@ void zygiskd_start(char *restrict argv[]) {
 
         break;
       }
+      case ModulesLoaded: {
+        /* DikSU: relay the real module-load result up to the monitor.
+         * `requested` is what the daemon offered, `loaded` is what zygote
+         * actually got past csoloader. A gap means the module failed to
+         * load (unreadable inside zygote's mount namespace is the usual
+         * reason under a jailbreak with overlay-mounted modules). */
+        uint32_t counts[2] = { 0, 0 };
+        if (read_uint32_t(client_fd, &counts[0]) == -1 || read_uint32_t(client_fd, &counts[1]) == -1) {
+          LOGE("Failed reading module load counts");
+
+          break;
+        }
+
+        struct ucred peer;
+        socklen_t peer_size = sizeof(peer);
+        if (getsockopt(client_fd, SOL_SOCKET, SO_PEERCRED, &peer, &peer_size) != 0
+            || peer_size != sizeof(peer) || peer.pid <= 0) {
+          LOGE("Cannot identify module-reporting zygote peer");
+
+          break;
+        }
+
+        struct {
+          struct rzd_msg_header header;
+          int32_t pid;
+          uint32_t requested;
+          uint32_t loaded;
+        } __attribute__((packed)) message = {
+          .header = { .cmd = MODULES_LOADED, .len = sizeof(int32_t) + sizeof(uint32_t) * 2 },
+          .pid = peer.pid,
+          .requested = counts[0],
+          .loaded = counts[1]
+        };
+        unix_datagram_sendto(CONTROLLER_SOCKET, &message, sizeof(message));
+
+        LOGI("Zygote reported %u/%u modules loaded", counts[1], counts[0]);
+
+        break;
+      }
       case ZygoteRestart: {
         for (size_t i = 0; i < context.len; i++) {
           if (context.modules[i].companion <= -1) continue;

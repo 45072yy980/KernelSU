@@ -19,7 +19,10 @@ enum DaemonSocketAction {
   GetModuleDir           = 5,
   ZygoteRestart          = 6,
   UpdateMountNamespace   = 7,
-  RemoveModule           = 8
+  RemoveModule           = 8,
+  /* DikSU: report how many modules actually loaded. Lets the monitor publish
+   * a real result instead of only "the library got injected". */
+  ModulesLoaded          = 9
 };
 
 enum ProcessFlags: uint32_t {

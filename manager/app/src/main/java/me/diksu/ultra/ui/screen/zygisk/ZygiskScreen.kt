@@ -397,6 +397,21 @@ private fun InjectionRows(status: ZygiskStatus) {
                     FeatureText(text = "原因：$reason", size = 11, muted = true)
                 }
             }
+            InjectionState.MODULES_FAILED -> {
+                FeatureText(
+                    text = "没有生效：库注入进去了，但模块一个都没加载起来。",
+                    size = 13,
+                    color = AccentWarn,
+                )
+                Spacer(Modifier.height(4.dp))
+                FeatureText(
+                    text = "这通常意味着 zygote 读不到模块库。越狱模式下模块目录是 " +
+                        "overlay 挂载的，zygote 的挂载命名空间里可能看不到它们，" +
+                        "于是 dlopen 失败。表现就是应用（比如 LSPosed）认为自己没被激活。",
+                    size = 11,
+                    muted = true,
+                )
+            }
             InjectionState.UNVERIFIED -> {
                 FeatureText(
                     text = "未验证：读不到可信的注入状态。",
@@ -425,8 +440,22 @@ private fun InjectionRows(status: ZygiskStatus) {
                     !detail.daemonRunning -> "守护进程未运行"
                     else -> "等待 zygote"
                 }
+                // 模块加载数比「已注入」有用得多：用户关心的是模块跑没跑起来。
+                val modules = if (detail.modulesRequested != null && detail.modulesLoaded != null) {
+                    val requested = detail.modulesRequested
+                    val loaded = detail.modulesLoaded
+                    if (requested == 0) {
+                        " · 无模块"
+                    } else if (loaded == requested) {
+                        " · 模块 $loaded/$requested 已加载"
+                    } else {
+                        " · 模块 $loaded/$requested（有失败）"
+                    }
+                } else {
+                    " · 模块加载结果未上报"
+                }
                 FeatureText(
-                    text = "· $label：$state",
+                    text = "· $label：$state$modules",
                     size = 11,
                     muted = true,
                 )

@@ -824,7 +824,18 @@ pub struct ProviderStatus {
     pub external_providers: Vec<String>,
     /// 注入状态：`injected` / `partial` / `starting` / `failed` / `unverified`。
     /// **`unverified` 不等于成功**，界面必须照实显示。
+    ///
+    /// ⚠️ 这里的 `injected` 只代表**引擎把自己的库注进了 zygote**（zygote 里
+    /// 的代码回了一个 ack）。它**不**代表模块被成功加载 —— 那是更晚一步的事
+    /// （`load_modules_only()` 在 `property_get` 钩子里才跑），失败时引擎
+    /// 只打一行日志，不会撤回 ack。所以界面必须同时看 [`Self::modules_state`]。
     pub injection_state: &'static str,
+    /// 模块加载状态：`loaded` / `none` / `unverified`。
+    ///
+    /// 两个值分开报的原因：用户真正关心的是「LSPosed 能不能用」，
+    /// 这取决于模块有没有被加载，而不是库有没有被注入。只看
+    /// `injection_state` 会把「注入了但一个模块都没加载」显示成成功。
+    pub modules_state: &'static str,
     pub reboot_required: Option<bool>,
     pub runtime: Option<RuntimeStatus>,
     pub engine: EngineStatus,
@@ -924,13 +935,18 @@ pub fn provider_status() -> Result<ProviderStatus> {
     let can_install = embedded_version.is_some()
         && ensure_engine_installable(&epoch, &guard, runtime.is_some()).is_ok();
     let blocked = guard.blocked();
+    // 模块加载状态。只有「库确实注入了」才有资格谈模块加载 ——
+    // 没注入就无从判断，如实报 unverified。
+    let injection = injection_state(runtime.as_ref());
+    let modules_state = modules_state(injection, runtime.as_ref(), modules.len());
     Ok(ProviderStatus {
         schema_version: 1,
         enabled,
         engine_available: engine,
         enable_blockers: enable_blockers(engine, blocked),
         external_providers: external,
-        injection_state: injection_state(runtime.as_ref()),
+        injection_state: injection,
+        modules_state,
         reboot_required: update_pending.then_some(true),
         runtime,
         engine: EngineStatus {
@@ -945,6 +961,62 @@ pub fn provider_status() -> Result<ProviderStatus> {
         startup_failure_detail: guard.last_issue.as_ref().map(|issue| issue.detail.clone()),
         startup_generation: epoch.generation,
     })
+}
+
+/// 模块加载状态。
+///
+/// 为什么要单独一个字段：引擎报的 `injected` 只说明「库进了 zygote」，
+/// 模块加载是更晚一步（`load_modules_only()` 在 `property_get` 钩子里才跑），
+/// 失败时引擎只打一行日志、不撤回 ack。所以存在一种真实状态：
+///
+/// > 注入成功、模块一个都没加载 → LSPosed 显示「未安装」
+///
+/// 这不是理论上的可能：越狱模式下模块目录是 overlay 挂载的，zygote 的
+/// 挂载命名空间里可能根本看不到那些库，`csoloader_load` 会失败。
+/// 界面如果只报 `injected`，用户看到的就是「说成功但没效果」。
+///
+/// 返回值只表示「按模块目录扫，该加载的有没有加载到」这一层：
+/// - `none`：一个该加载的模块都没有（没有装模块，或全被禁用）
+/// - `present`：有 N 个模块会被加载（**仍不代表加载成功**，见函数注释）
+/// - `unverified`：库都没注入，无从判断
+fn modules_state(injection: &str, runtime: Option<&RuntimeStatus>, scanned: usize) -> &'static str {
+    if injection != "injected" {
+        return "unverified";
+    }
+    let Some(runtime) = runtime else {
+        return "unverified";
+    };
+    // zygote 报上来的真实数字优先于「按目录扫到几个」。
+    let requested: u32 = runtime
+        .abis
+        .values()
+        .filter(|abi| abi.supported)
+        .filter_map(|abi| abi.modules_requested)
+        .sum();
+    let loaded: u32 = runtime
+        .abis
+        .values()
+        .filter(|abi| abi.supported)
+        .filter_map(|abi| abi.modules_loaded)
+        .sum();
+    let reported = runtime
+        .abis
+        .values()
+        .any(|abi| abi.modules_requested.is_some());
+    if !reported {
+        // zygote 没上报：只能说「目录里有几个」，不能说加载成功与否。
+        return if scanned == 0 { "none" } else { "unverified" };
+    }
+    if requested == 0 {
+        return "none";
+    }
+    if loaded == 0 {
+        return "failed";
+    }
+    if loaded < requested {
+        return "partial";
+    }
+    "loaded"
 }
 
 fn enable_blockers(engine: bool, blocked: bool) -> Vec<&'static str> {
@@ -967,6 +1039,12 @@ pub struct AbiStatus {
     zygote_pid: i32,
     zygote_start_ticks: u64,
     injected: bool,
+    /// 引擎在 zygote 里要求加载的模块数。`None` = zygote 还没上报。
+    ///
+    /// 和 `injected` 分开看：`injected` 只说明库进了 zygote，
+    /// 这两个数字才说明模块有没有真的加载起来。
+    modules_requested: Option<u32>,
+    modules_loaded: Option<u32>,
     reason: String,
 }
 
@@ -1069,6 +1147,20 @@ fn injection_state(runtime: Option<&RuntimeStatus>) -> &'static str {
         return "starting";
     }
     if supported.iter().all(|abi| abi.injected) {
+        // 库都注进去了。但「注入了」和「模块能跑」是两件事 ——
+        // 有模块要加载、却一个都没加载出来时，绝不能报成功。
+        // 这正是「界面说已注入、LSPosed 说未安装」的那种情况。
+        let expected: u32 = supported
+            .iter()
+            .filter_map(|abi| abi.modules_requested)
+            .sum();
+        let loaded: u32 = supported.iter().filter_map(|abi| abi.modules_loaded).sum();
+        // 只有当 zygote 明确报告过、且确实一个都没加载出来时，才降级。
+        // 没报告过（None）就保持 injected：不能因为「不知道」而报失败。
+        let reported = supported.iter().any(|abi| abi.modules_requested.is_some());
+        if reported && expected > 0 && loaded == 0 {
+            return "modules_failed";
+        }
         return "injected";
     }
     if supported.iter().any(|abi| abi.injected) {

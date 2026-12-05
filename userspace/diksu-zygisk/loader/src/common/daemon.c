@@ -343,6 +343,23 @@ bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_
   return true;
 }
 
+/* DikSU: report how many modules actually loaded. Without this the monitor
+ * can only say "the library reached zygote", which is a much weaker claim
+ * than "the modules are running" — and the difference is exactly what makes
+ * LSPosed report itself as not installed. */
+bool rezygiskd_report_modules_loaded(uint32_t requested, uint32_t loaded) {
+  int fd = rezygiskd_connect(4);
+  if (fd == -1) return false;
+
+  safe_write(write_uint8_t(fd, (uint8_t)ModulesLoaded), "ModulesLoaded action", return false);
+  safe_write(write_uint32_t(fd, requested), "requested count", return false);
+  safe_write(write_uint32_t(fd, loaded), "loaded count", return false);
+
+  close(fd);
+
+  return true;
+}
+
 bool rezygiskd_remove_module(size_t index) {
   int fd = rezygiskd_connect(1);
   if (fd == -1) return false;

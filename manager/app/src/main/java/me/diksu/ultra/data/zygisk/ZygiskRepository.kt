@@ -21,6 +21,9 @@ enum class InjectionState {
     /** 已确认：每个受支持的 ABI 都完成了注入，且进程身份核对通过。 */
     INJECTED,
 
+    /** 库注入成功，但模块一个都没加载起来 —— 对用户来说等于没生效。 */
+    MODULES_FAILED,
+
     /** 部分成功：只有一部分 ABI 注入了。 */
     PARTIAL,
 
@@ -34,12 +37,18 @@ enum class InjectionState {
     UNVERIFIED,
     ;
 
-    /** 是否可以对外说「注入成功」。只有这一种情况。 */
+    /**
+     * 是否可以对用户说「生效了」。
+     *
+     * 注意 [MODULES_FAILED] 不算：库注入进去了但模块没加载起来，
+     * 用户看到的效果就是「没作用」。这种情况必须显式说出来。
+     */
     val isConfirmed: Boolean get() = this == INJECTED
 
     companion object {
         fun parse(raw: String?): InjectionState = when (raw?.trim()?.lowercase()) {
             "injected" -> INJECTED
+            "modules_failed" -> MODULES_FAILED
             "partial" -> PARTIAL
             "starting" -> STARTING
             "failed" -> FAILED
@@ -55,6 +64,10 @@ data class AbiStatus(
     val daemonRunning: Boolean,
     val injected: Boolean,
     val reason: String,
+    /** zygote 要求的模块数；null = 还没上报（不是 0）。 */
+    val modulesRequested: Int?,
+    /** 真正 dlopen 成功的模块数；null = 还没上报。 */
+    val modulesLoaded: Int?,
 )
 
 /** 引擎运行时状态（`state.json` 校验过之后的结果）。 */
@@ -80,6 +93,19 @@ data class ZygiskRuntime(
                         daemonRunning = item.optBoolean("daemon_running", false),
                         injected = item.optBoolean("injected", false),
                         reason = item.optString("reason").orEmpty(),
+                        // 必须先判 isNull：optInt 对 null 返回 0，而 0 在这里
+                        // 是一个有意义的值（「要求加载 0 个」）。把「没上报」
+                        // 读成 0 会让界面把「不知道」显示成「加载失败」。
+                        modulesRequested = if (item.isNull("modules_requested")) {
+                            null
+                        } else {
+                            item.optInt("modules_requested")
+                        },
+                        modulesLoaded = if (item.isNull("modules_loaded")) {
+                            null
+                        } else {
+                            item.optInt("modules_loaded")
+                        },
                     )
                 }
             }
@@ -133,6 +159,8 @@ data class ZygiskStatus(
     val enableBlockers: List<String>,
     val externalProviders: List<String>,
     val injectionState: InjectionState,
+    /** 模块加载状态：loaded / partial / failed / none / unverified。 */
+    val modulesState: String,
     val rebootRequired: Boolean?,
     val runtime: ZygiskRuntime?,
     val engine: EngineStatus,
@@ -187,6 +215,7 @@ data class ZygiskStatus(
                 enableBlockers = readBlockers(),
                 externalProviders = readProviders(),
                 injectionState = InjectionState.parse(json.optString("injection_state")),
+                modulesState = json.optString("modules_state").ifBlank { "unverified" },
                 // 必须先判 isNull：optBoolean 对 JSON null 返回 false，
                 // 会把「不知道」读成「不需要重启」。同一个坑在
                 // EnvCheckResult.exposed 与 DynamicManagerState.kernelError

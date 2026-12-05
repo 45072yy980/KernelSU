@@ -69,5 +69,7 @@ void rezygiskd_zygote_restart();
 bool rezygiskd_update_mns(enum mount_namespace_state nms_state, char *buf, size_t buf_size);
 
 bool rezygiskd_remove_module(size_t index);
+/* DikSU: publish the real module-load outcome for the given zygote. */
+bool rezygiskd_report_modules_loaded(uint32_t requested, uint32_t loaded);
 
 #endif /* DAEMON_H */

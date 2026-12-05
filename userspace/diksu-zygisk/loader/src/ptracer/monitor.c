@@ -49,6 +49,11 @@ enum ptracer_tracing_state tracing_state = TRACING;
 struct rezygiskd_status {
   bool supported;
   bool zygote_injected;
+  /* DikSU: real module-load outcome, reported by zygote after it tried to
+   * load every module. modules_requested == -1 means "not reported yet",
+   * which the state file surfaces as null rather than a fake 0. */
+  int32_t modules_requested;
+  int32_t modules_loaded;
   bool daemon_running;
   pid_t daemon_pid;
   pid_t zygote_pid;
@@ -61,6 +66,8 @@ struct rezygiskd_status {
 struct rezygiskd_status status64 = {
   .supported = false,
   .zygote_injected = false,
+  .modules_requested = -1,
+  .modules_loaded = -1,
   .daemon_running = false,
   .daemon_pid = -1,
   .daemon_info = NULL,
@@ -69,6 +76,8 @@ struct rezygiskd_status status64 = {
 struct rezygiskd_status status32 = {
   .supported = false,
   .zygote_injected = false,
+  .modules_requested = -1,
+  .modules_loaded = -1,
   .daemon_running = false,
   .daemon_pid = -1,
   .daemon_info = NULL,
@@ -294,6 +303,40 @@ void rezygiskd_listener_callback() {
           break;
         }
         status->zygote_injected = true;
+
+        update_status(NULL);
+
+        break;
+      }
+      case ZYGOTE64_MODULES_LOADED:
+      case ZYGOTE32_MODULES_LOADED: {
+        struct rezygiskd_status *status =
+            msg->cmd == ZYGOTE64_MODULES_LOADED ? &status64 : &status32;
+        int32_t reported_pid = 0;
+        uint32_t requested = 0;
+        uint32_t loaded = 0;
+        const size_t expect = sizeof(reported_pid) + sizeof(requested) + sizeof(loaded);
+        if (msg->len < expect || (size_t)nread < sizeof(*msg) + expect) {
+          LOGE("truncated modules-loaded report");
+
+          break;
+        }
+        memcpy(&reported_pid, msg->data, sizeof(reported_pid));
+        memcpy(&requested, msg->data + sizeof(reported_pid), sizeof(requested));
+        memcpy(&loaded, msg->data + sizeof(reported_pid) + sizeof(requested), sizeof(loaded));
+        /* Only trust a report from the zygote we are actually tracing:
+         * a stale zygote from before a restart must not overwrite the new
+         * one's result. */
+        if (reported_pid <= 0 || reported_pid != status->zygote_pid) {
+          LOGW("Ignoring stale modules-loaded report from %d", reported_pid);
+
+          break;
+        }
+        status->modules_requested = (int32_t)requested;
+        status->modules_loaded = (int32_t)loaded;
+
+        LOGI("Zygote%s modules loaded: %u/%u",
+             msg->cmd == ZYGOTE64_MODULES_LOADED ? "64" : "32", loaded, requested);
 
         update_status(NULL);
 
@@ -899,12 +942,27 @@ static void json_string(FILE *file, const char *text) {
 static void write_abi_status(FILE *file, const struct rezygiskd_status *status) {
   fprintf(file, "{\"supported\":%s,\"daemon_running\":%s,\"daemon_pid\":%d,"
                 "\"daemon_start_ticks\":%llu,\"zygote_pid\":%d,"
-                "\"zygote_start_ticks\":%llu,\"injected\":%s,\"reason\":",
+                "\"zygote_start_ticks\":%llu,\"injected\":%s,"
+                "\"modules_requested\":",
           status->supported ? "true" : "false",
           status->daemon_running ? "true" : "false", status->daemon_pid,
           status->daemon_start_ticks, status->zygote_pid,
           status->zygote_start_ticks,
           status->zygote_injected ? "true" : "false");
+  /* -1 means "zygote never reported". Emit null, not 0: a fake 0 would read
+   * as "asked for no modules", which is a different (and wrong) story. */
+  if (status->modules_requested < 0) {
+    fputs("null", file);
+  } else {
+    fprintf(file, "%d", status->modules_requested);
+  }
+  fputs(",\"modules_loaded\":", file);
+  if (status->modules_loaded < 0) {
+    fputs("null", file);
+  } else {
+    fprintf(file, "%d", status->modules_loaded);
+  }
+  fputs(",\"reason\":", file);
   json_string(file, status->daemon_error_info);
   fputc('}', file);
 }
