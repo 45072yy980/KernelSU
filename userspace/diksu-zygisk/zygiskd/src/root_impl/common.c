@@ -90,7 +90,41 @@ bool uid_granted_root(uid_t uid) {
   }
 }
 
+/* DikSU: the manager's denylist policy gates this whole answer.
+ *
+ * Enforcement semantics, matching what the settings screen promises:
+ *   disabled     -> never treat anything as denylisted
+ *   unmount_only -> return false here (mounts still get reverted elsewhere,
+ *                   see the injector), so modules still inject
+ *   enforced     -> ask the root implementation's own denylist
+ *
+ * `nonroot_as_denylist` promotes every non-root app onto the list. That is the
+ * behaviour people want when an app checks for root and they only want it to
+ * see a clean system. */
 bool uid_should_umount(uid_t uid, const char *const process) {
+  extern struct di_zygisk_config di_config;
+
+  switch (di_config.denylist_policy) {
+    case DENYLIST_DISABLED: {
+      return false;
+    }
+    case DENYLIST_UNMOUNT_ONLY: {
+      /* Injection stays enabled; the injector reverts mounts on its own. */
+      return false;
+    }
+    case DENYLIST_ENFORCED: {
+      break;
+    }
+  }
+
+  if (di_config.nonroot_as_denylist && !uid_granted_root(uid)) {
+    /* Not granted root == the app must not see our mounts. This is separate
+     * from the root implementation's own list on purpose: KernelSU's profile
+     * list is empty by default, so without this flag nothing is hidden at all
+     * on a fresh install. */
+    return true;
+  }
+
   switch (impl.impl) {
     case KernelSU: {
       return ksu_uid_should_umount(uid);

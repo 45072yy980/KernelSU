@@ -19,8 +19,10 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.diksu.ultra.data.zygisk.DenylistPolicy
 import me.diksu.ultra.data.zygisk.InjectionState
 import me.diksu.ultra.data.zygisk.ZygiskRepository
+import me.diksu.ultra.data.zygisk.ZygiskSettings
 import me.diksu.ultra.data.zygisk.ZygiskStatus
 import me.diksu.ultra.ui.component.FeatureActionButton
 import me.diksu.ultra.ui.component.FeatureCard
@@ -28,6 +30,7 @@ import me.diksu.ultra.ui.component.FeatureMessage
 import me.diksu.ultra.ui.component.FeatureProgress
 import me.diksu.ultra.ui.component.FeatureScaffold
 import me.diksu.ultra.ui.component.FeatureSectionTitle
+import me.diksu.ultra.ui.component.FeatureRadioRow
 import me.diksu.ultra.ui.component.FeatureSwitchRow
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.component.FeatureValueRow
@@ -64,6 +67,7 @@ fun ZygiskScreen() {
     var loading by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<ZygiskStatus?>(null) }
+    var settings by remember { mutableStateOf<ZygiskSettings?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
 
@@ -75,6 +79,9 @@ fun ZygiskScreen() {
                 onSuccess = { status = it; error = null },
                 onFailure = { error = it.message ?: it::class.java.simpleName },
             )
+            // 设置读不到不该让整页失败：开关和状态仍然有价值。
+            withContext(Dispatchers.IO) { repository.readSettings() }
+                .onSuccess { settings = it }
             loading = false
         }
     }
@@ -264,6 +271,102 @@ fun ZygiskScreen() {
                 }
 
                 item {
+                    FeatureSectionTitle("隐藏环境")
+                    FeatureCard {
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            val current = settings
+                            if (current == null) {
+                                FeatureText(
+                                    text = "读不到设置。",
+                                    size = 11,
+                                    muted = true,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            } else {
+                                FeatureText(
+                                    text = "被勾选进「排除/不加载模块」的应用，Zygisk 会按下面的策略处理。" +
+                                        "这些改动下次开机生效。",
+                                    size = 11,
+                                    muted = true,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                                FeatureRadioRow(
+                                    title = "强制（推荐）",
+                                    summary = "既不注入、也回退挂载。检测最严的应用也看不到痕迹。",
+                                    selected = current.policy == DenylistPolicy.ENFORCED,
+                                    enabled = !busy,
+                                    onClick = {
+                                        mutate(
+                                            { repository.writeSettings(policy = DenylistPolicy.ENFORCED) },
+                                            { "已改为强制策略，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                                FeatureRadioRow(
+                                    title = "只回退挂载",
+                                    summary = "隐藏挂载，但仍然注入模块。适合需要模块又想过检测的应用。",
+                                    selected = current.policy == DenylistPolicy.UNMOUNT_ONLY,
+                                    enabled = !busy,
+                                    onClick = {
+                                        mutate(
+                                            { repository.writeSettings(policy = DenylistPolicy.UNMOUNT_ONLY) },
+                                            { "已改为只回退挂载，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                                FeatureRadioRow(
+                                    title = "关闭",
+                                    summary = "完全忽略列表。所有应用都能看到挂载和模块。",
+                                    selected = current.policy == DenylistPolicy.DISABLED,
+                                    enabled = !busy,
+                                    onClick = {
+                                        mutate(
+                                            { repository.writeSettings(policy = DenylistPolicy.DISABLED) },
+                                            { "已关闭 denylist，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    FeatureCard {
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                            val current = settings
+                            if (current != null) {
+                                FeatureSwitchRow(
+                                    title = "未授权应用一律视为排除",
+                                    summary = "没拿到 root 授权的应用全部按上面的策略处理。" +
+                                        "KernelSU 的排除列表默认是空的，不开这个等于不隐藏。",
+                                    checked = current.nonrootAsDenylist,
+                                    enabled = !busy,
+                                    onCheckedChange = { want ->
+                                        mutate(
+                                            { repository.writeSettings(nonrootAsDenylist = want) },
+                                            { "已保存，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                                FeatureSwitchRow(
+                                    title = "日志写入 dmesg",
+                                    summary = "排查问题时用；平时开着会更容易被发现。",
+                                    checked = current.logToKernel,
+                                    enabled = !busy,
+                                    onCheckedChange = { want ->
+                                        mutate(
+                                            { repository.writeSettings(logToKernel = want) },
+                                            { "已保存，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
                     FeatureSectionTitle("引擎")
                     FeatureCard {
                         Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
@@ -309,6 +412,32 @@ fun ZygiskScreen() {
                                     muted = true,
                                 )
                             }
+                        }
+                    }
+                }
+
+                item {
+                    FeatureSectionTitle("卸载")
+                    FeatureCard {
+                        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                            FeatureActionButton(
+                                text = "停止引擎并删除引擎文件",
+                                enabled = !busy,
+                                onClick = {
+                                    mutate(
+                                        { repository.uninstallEngine() },
+                                        { "已停止并删除。${it}".trim() },
+                                    )
+                                },
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            FeatureText(
+                                text = "会先停掉正在运行的监控进程，再删除 /data/adb/ksu/bin/diksu-zygisk*。" +
+                                    "不碰模块目录、也不碰别人的 Zygisk 实现。" +
+                                    "只想临时关掉的话用上面的开关就够了。",
+                                size = 11,
+                                muted = true,
+                            )
                         }
                     }
                 }

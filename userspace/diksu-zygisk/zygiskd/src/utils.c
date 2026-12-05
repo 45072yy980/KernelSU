@@ -863,3 +863,119 @@ int save_mns_fd(int pid, enum MountNamespaceState mns_state, struct root_impl im
 
   return ns_fd;
 }
+
+/* ---------------------------------------------------------------------------
+ * DikSU: engine settings
+ *
+ * Deliberately a hand-rolled reader: the daemon links no JSON library, and
+ * pulling one in for four flat keys is not worth the binary size. The format
+ * is fixed by ksud, so we only accept that exact shape.
+ *
+ * Safety rule: any problem (missing file, wrong types, unknown values) leaves
+ * the defaults in place. The engine must never end up with a half-applied
+ * config — that would make "hiding stopped working" impossible to explain.
+ * ------------------------------------------------------------------------- */
+
+void di_config_defaults(struct di_zygisk_config *out) {
+  /* Enforced is the safe default: a user who installed this wants apps to be
+   * hidden by default, and a broken config file must not silently turn hiding
+   * off. */
+  out->denylist_policy = DENYLIST_ENFORCED;
+  out->log_to_kernel = false;
+  out->nonroot_as_denylist = false;
+}
+
+/* Find `"key":` in the buffer and return a pointer past the colon, or NULL.
+ * Good enough for a flat object written by us; we are not parsing arbitrary
+ * JSON here. */
+static const char *di_find_key(const char *haystack, const char *key) {
+  size_t key_len = strlen(key);
+
+  for (const char *p = haystack; *p != '\0'; p++) {
+    if (*p != '"') continue;
+    const char *start = p + 1;
+    const char *end = strchr(start, '"');
+
+    if (end == NULL) return NULL;
+    if ((size_t)(end - start) != key_len || strncmp(start, key, key_len) != 0) {
+      p = end;
+
+      continue;
+    }
+    /* Skip whitespace, then the colon, then whitespace. */
+    const char *colon = end + 1;
+    while (*colon == ' ' || *colon == '\t') colon++;
+    if (*colon != ':') {
+      p = end;
+
+      continue;
+    }
+    colon++;
+    while (*colon == ' ' || *colon == '\t') colon++;
+
+    return colon;
+  }
+
+  return NULL;
+}
+
+static bool di_read_bool(const char *buffer, const char *key, bool fallback) {
+  const char *value = di_find_key(buffer, key);
+  if (value == NULL) return fallback;
+  if (strncmp(value, "true", 4) == 0) return true;
+  if (strncmp(value, "false", 5) == 0) return false;
+
+  LOGW("Config key %s is not a boolean; keeping default", key);
+
+  return fallback;
+}
+
+static enum DenylistPolicy di_read_policy(const char *buffer) {
+  const char *value = di_find_key(buffer, "denylist_policy");
+  if (value == NULL) return DENYLIST_ENFORCED;
+
+  if (strncmp(value, "\"enforced\"", 10) == 0) return DENYLIST_ENFORCED;
+  if (strncmp(value, "\"unmount_only\"", 14) == 0) return DENYLIST_UNMOUNT_ONLY;
+  if (strncmp(value, "\"disabled\"", 10) == 0) return DENYLIST_DISABLED;
+
+  /* An unrecognized policy is a bug or a downgrade. Fall back to the safe
+   * value instead of guessing: "disabled" here would silently disable hiding,
+   * which is the one outcome a user must never get by accident. */
+  LOGW("Unknown denylist_policy in config; falling back to enforced");
+
+  return DENYLIST_ENFORCED;
+}
+
+bool di_load_config(struct di_zygisk_config *out) {
+  di_config_defaults(out);
+
+  FILE *file = fopen(DIKSU_ZYGISK_CONFIG_PATH, "re");
+  if (file == NULL) {
+    /* Missing file is normal on a fresh install: the manager writes it on
+     * first enable. Defaults apply, and that is not an error worth shouting
+     * about on every boot. */
+    LOGI("No Zygisk config file; using defaults (denylist enforced)");
+
+    return false;
+  }
+
+  char buffer[4096];
+  size_t read_len = fread(buffer, 1, sizeof(buffer) - 1, file);
+  fclose(file);
+  buffer[read_len] = '\0';
+
+  if (read_len == 0) {
+    LOGW("Zygisk config is empty; using defaults");
+
+    return false;
+  }
+
+  out->denylist_policy = di_read_policy(buffer);
+  out->log_to_kernel = di_read_bool(buffer, "log_to_kernel", false);
+  out->nonroot_as_denylist = di_read_bool(buffer, "nonroot_as_denylist", false);
+
+  LOGI("Zygisk config: policy=%d log_to_kernel=%d nonroot_as_denylist=%d",
+       out->denylist_policy, out->log_to_kernel, out->nonroot_as_denylist);
+
+  return true;
+}

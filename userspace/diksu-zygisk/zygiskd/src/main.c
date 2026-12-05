@@ -57,6 +57,10 @@ int main(int argc, char *argv[]) {
     return 1;
   }
   root_impls_setup();
+  /* DikSU: load manager settings before anything consults them. The daemon
+   * answers denylist questions for every process it specializes, so a wrong
+   * or missing config here would make the settings screen a lie. */
+  di_load_config(&di_config);
   zygiskd_start(argv);
 
   return 0;

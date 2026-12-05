@@ -61,6 +61,15 @@ struct rzd_info_payload {
 #endif
 
 /* WARNING: Dynamic memory based */
+/* DikSU: engine settings, loaded once at daemon start. Declared extern so the
+ * root-impl helpers can consult it without threading a parameter through every
+ * call site. */
+struct di_zygisk_config di_config = {
+  .denylist_policy = DENYLIST_ENFORCED,
+  .log_to_kernel = false,
+  .nonroot_as_denylist = false
+};
+
 static void load_modules(struct Context *restrict context) {
   context->len = 0;
   context->modules = NULL;

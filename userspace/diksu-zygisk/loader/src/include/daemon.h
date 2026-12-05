@@ -14,7 +14,10 @@ enum rezygiskd_actions {
   GetModuleDir,
   ZygoteRestart,
   UpdateMountNamespace,
-  RemoveModule
+  RemoveModule,
+  /* DikSU: must stay last and keep value 9 — it has to match
+   * `enum DaemonSocketAction` in zygiskd/src/constants.h. */
+  ModulesLoaded
 };
 
 struct zygisk_modules {

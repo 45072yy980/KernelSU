@@ -9,6 +9,11 @@
 #include "constants.h"
 #include "root_impl/common.h"
 
+/* DikSU: load engine settings. Always fills `out` with something usable;
+ * a missing/corrupt file yields the defaults rather than leaving it
+ * uninitialized. Returns false when the file was unusable (still filled). */
+bool di_load_config(struct di_zygisk_config *out);
+
 #define CONCAT_(x,y) x##y
 #define CONCAT(x,y) CONCAT_(x,y)
 

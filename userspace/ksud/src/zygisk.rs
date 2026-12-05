@@ -518,6 +518,101 @@ fn wait_child_until(
     }
 }
 
+/// 删除所有已安装的引擎版本目录与软链，返回删掉的版本数。
+///
+/// 只动 `/data/adb/ksu/bin/diksu-zygisk*` 这一小块，不碰模块目录、
+/// 不碰别人的引擎。软链先删，避免删到一半留下一个指空的链接让
+/// `engine_available` 误判。
+fn remove_engine_files() -> Result<usize> {
+    let parent = Path::new(defs::ZYGISK_ENGINE_DIR)
+        .parent()
+        .context("引擎父目录")?;
+    let link = Path::new(defs::ZYGISK_ENGINE_DIR);
+    match fs::symlink_metadata(link) {
+        Ok(metadata) => {
+            ensure!(
+                metadata.file_type().is_symlink(),
+                "拒绝删除：{} 不是软链，可能是手工放的目录，请自行确认后处理",
+                link.display()
+            );
+            fs::remove_file(link).context("删除引擎软链失败")?;
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+
+    let versions = parent.join(defs::ZYGISK_ENGINE_VERSIONS);
+    let mut removed = 0;
+    match fs::read_dir(&versions) {
+        Ok(entries) => {
+            for entry in entries {
+                let entry = entry?;
+                let path = entry.path();
+                // 只删目录；出现文件说明目录被人动过，停下来让人看。
+                ensure!(
+                    entry.file_type()?.is_dir(),
+                    "引擎版本目录里有非目录条目：{}",
+                    path.display()
+                );
+                fs::remove_dir_all(&path)
+                    .with_context(|| format!("删除 {} 失败", path.display()))?;
+                removed += 1;
+            }
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    // 版本目录本身也一起清掉；失败不算错（可能有人正持着它）。
+    let _ = fs::remove_dir(&versions);
+    Ok(removed)
+}
+
+/// 停掉正在运行的引擎（如果有）。
+///
+/// 这是 `disable` / `uninstall-engine` 必须做的事，也是本模块最容易漏的一步：
+/// **只改配置不会让已经在跑的监控进程停下**。它继续 ptrace 着 zygote，
+/// 于是用户看到的是「关了但没关掉」，而且它还会挡着第三方 Zygisk 注入
+/// （两个实现同时抢 zygote 只有一个能成，通常是先来的那个占着）。
+///
+/// 分两步，都要做：
+/// 1. `ctl exit` 请监控自己退出 —— 它会释放 flock、删掉 socket；
+/// 2. 等 `state.json` 消失（监控退出时会清掉）。等不到就报错，
+///    不能假装成功 —— 用户需要知道「还在跑」。
+fn stop_engine_locked() -> Result<()> {
+    use std::process::{Command as ProcessCommand, Stdio};
+    use std::time::{Duration, Instant};
+
+    let runtime_path = Path::new(defs::ZYGISK_RUNTIME_DIR).join("state.json");
+    // 没有可信状态 = 没有在跑的引擎，直接成功。
+    let Some(_runtime) = read_runtime(&runtime_path, Path::new("/proc"))? else {
+        return Ok(());
+    };
+    let monitor = Path::new(defs::ZYGISK_ENGINE_DIR).join(monitor_executable());
+    if !monitor.exists() {
+        // 引擎二进制都没了，监控不可能还活着（它自己就是那个文件）。
+        return Ok(());
+    }
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let mut child = ProcessCommand::new(&monitor)
+        .args(["ctl", "exit"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .context("请求 Zygisk 监控进程退出失败")?;
+    let status = wait_child_until(&mut child, deadline, "Zygisk ctl exit")?;
+    ensure!(status.success(), "Zygisk 监控进程拒绝了退出请求");
+    while Instant::now() < deadline {
+        if read_runtime(&runtime_path, Path::new("/proc"))?.is_none() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // 走到这里说明 ctl 说成功了但状态文件还在。可能监控卡在退出流程里，
+    // 也可能状态文件被别的进程写回来了。无论哪种都不能报成功。
+    anyhow::bail!("Zygisk 监控进程没有释放运行时目录，仍在运行中")
+}
+
 /// 软重启（`stop` + 重新拉起 init）之前，把一个**已经失败**的监控进程收掉。
 ///
 /// 失败的监控会停止跟踪但继续活着，于是继续占着 `monitor.lock`，
@@ -807,12 +902,70 @@ pub enum Command {
     Recover,
     /// 只安装嵌入的引擎资产，不启用、也不启动注入
     InstallEngine,
+    /// 停止引擎并删除已安装的引擎文件（不碰其它模块）
+    UninstallEngine,
+    /// 读 / 改引擎设置（denylist 策略等）
+    Settings {
+        /// 输出 JSON（管理器用）
+        #[arg(long, default_value_t = false)]
+        json: bool,
+        /// denylist 策略：enforced / unmount_only / disabled
+        #[arg(long)]
+        denylist: Option<String>,
+        /// 把没有 root 授权的应用一并视为 denylist（true/false）
+        #[arg(long)]
+        nonroot_as_denylist: Option<bool>,
+        /// 日志写入 dmesg（开发用）
+        #[arg(long)]
+        log_to_kernel: Option<bool>,
+    },
 }
 
-#[derive(Default, Deserialize, Serialize)]
+#[derive(Deserialize, Serialize)]
 struct Config {
     #[serde(default)]
     enabled: bool,
+    /// denylist 策略：`enforced` / `unmount_only` / `disabled`。
+    #[serde(default = "default_policy")]
+    denylist_policy: String,
+    /// 把「没有 root 授权」的应用一并视为 denylist。
+    #[serde(default)]
+    nonroot_as_denylist: bool,
+    /// 日志写 dmesg（开发用）。
+    #[serde(default)]
+    log_to_kernel: bool,
+}
+
+fn default_policy() -> String {
+    // 与引擎的默认值一致：不是「关闭」。配置文件坏掉时不能悄悄失去隐藏能力。
+    "enforced".to_owned()
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            denylist_policy: default_policy(),
+            nonroot_as_denylist: false,
+            log_to_kernel: false,
+        }
+    }
+}
+
+impl Config {
+    const POLICIES: [&'static str; 3] = ["enforced", "unmount_only", "disabled"];
+
+    /// 校验策略名。写进配置文件的值必须是这三个之一 ——
+    /// 拼错了引擎会退回 enforced，用户会以为设置没生效。
+    fn validate(&self) -> Result<()> {
+        ensure!(
+            Self::POLICIES.contains(&self.denylist_policy.as_str()),
+            "denylist_policy 必须是 {} 之一，收到 {:?}",
+            Self::POLICIES.join(" / "),
+            self.denylist_policy
+        );
+        Ok(())
+    }
 }
 
 #[derive(Serialize)]
@@ -1299,6 +1452,15 @@ fn write_config(path: &Path, config: &Config) -> Result<()> {
         Err(error) => return Err(error).context("读取 Zygisk 配置失败"),
     };
     fields.insert("enabled".to_owned(), config.enabled.into());
+    fields.insert(
+        "denylist_policy".to_owned(),
+        config.denylist_policy.clone().into(),
+    );
+    fields.insert(
+        "nonroot_as_denylist".to_owned(),
+        config.nonroot_as_denylist.into(),
+    );
+    fields.insert("log_to_kernel".to_owned(), config.log_to_kernel.into());
     write_json(path, &fields)
 }
 
@@ -1404,16 +1566,26 @@ pub fn run(command: &Command) -> Result<()> {
             );
             write_config(
                 Path::new(defs::ZYGISK_CONFIG_PATH),
-                &Config { enabled: true },
+                &Config {
+                    enabled: true,
+                    ..read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?
+                },
             )?;
             print_enable_hint();
         }
         Command::Disable => {
+            // 顺序很重要：先停进程，再落配置。
+            // 反过来的话，停进程失败时配置已经写成「关闭」，用户看到的
+            // 是「已关闭」，而引擎其实还在跑 —— 这正是之前那个 bug。
+            stop_engine_locked().context("内置 Zygisk 已配置为关闭，但正在运行的引擎没能停下")?;
             write_config(
                 Path::new(defs::ZYGISK_CONFIG_PATH),
-                &Config { enabled: false },
+                &Config {
+                    enabled: false,
+                    ..read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?
+                },
             )?;
-            println!("已为下次开机关闭内置 Zygisk");
+            println!("已关闭内置 Zygisk，并停止正在运行的引擎");
         }
         Command::ResetFailures => {
             let epoch = crate::startup_epoch::current_or_create()?;
@@ -1446,7 +1618,10 @@ pub fn run(command: &Command) -> Result<()> {
                 .context("Zygisk 恢复无法占住本轮用户态启动")?;
             write_config(
                 Path::new(defs::ZYGISK_CONFIG_PATH),
-                &Config { enabled: true },
+                &Config {
+                    enabled: true,
+                    ..read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?
+                },
             )
             .context("Zygisk 启用失败；本轮用户态启动仍处于保护状态")?;
             guard.clear_failures(&epoch);
@@ -1459,6 +1634,70 @@ pub fn run(command: &Command) -> Result<()> {
                 println!("已恢复 Zygisk；需要重启");
             }
             print_enable_hint();
+        }
+        Command::Settings {
+            json,
+            denylist,
+            nonroot_as_denylist,
+            log_to_kernel,
+        } => {
+            let mut config = read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?;
+            // 一次调用里可能只改一个字段，所以逐个判断有没有传。
+            let changed =
+                denylist.is_some() || nonroot_as_denylist.is_some() || log_to_kernel.is_some();
+            if let Some(value) = denylist {
+                config.denylist_policy.clone_from(value);
+            }
+            if let Some(value) = nonroot_as_denylist {
+                config.nonroot_as_denylist = *value;
+            }
+            if let Some(value) = log_to_kernel {
+                config.log_to_kernel = *value;
+            }
+            if changed {
+                // 先校验再落盘：把拼错的策略名写进去，引擎会静默退回
+                // enforced，用户会以为设置没生效。
+                config.validate()?;
+                write_config(Path::new(defs::ZYGISK_CONFIG_PATH), &config)?;
+                // 引擎在 daemon 启动时读配置，所以改了要等下次开机。
+                // 明确说出来，别让用户以为立刻生效。
+                if !*json {
+                    println!("设置已保存；下次开机会由引擎读取生效");
+                }
+            }
+            if *json {
+                crate::jsoncmd::emit(&crate::jsoncmd::JsonOutcome::ok(serde_json::json!({
+                    "ok": true,
+                    "enabled": config.enabled,
+                    "denylist_policy": config.denylist_policy,
+                    "nonroot_as_denylist": config.nonroot_as_denylist,
+                    "log_to_kernel": config.log_to_kernel,
+                    "policies": Config::POLICIES,
+                })));
+            }
+            if !changed {
+                println!("denylist_policy = {}", config.denylist_policy);
+                println!("nonroot_as_denylist = {}", config.nonroot_as_denylist);
+                println!("log_to_kernel = {}", config.log_to_kernel);
+            }
+        }
+        Command::UninstallEngine => {
+            // 先停后删：删掉正在使用的文件会让监控进程的后续 dlopen 失败，
+            // 而那些 dlopen 失败不会有任何提示，只会表现为「莫名其妙不工作」。
+            stop_engine_locked().context("删除引擎前必须先停止它，但停止失败")?;
+            write_config(
+                Path::new(defs::ZYGISK_CONFIG_PATH),
+                &Config {
+                    enabled: false,
+                    ..read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?
+                },
+            )?;
+            let removed = remove_engine_files()?;
+            if removed == 0 {
+                println!("引擎本来就没有安装");
+            } else {
+                println!("已停止引擎并删除 {removed} 个版本目录；下次开机不会再注入");
+            }
         }
         Command::InstallEngine => {
             let epoch = crate::startup_epoch::current_or_create()?;
@@ -1815,7 +2054,13 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("zygisk.json");
         fs::write(&path, br#"{"enabled": false, "future_field": 7}"#)?;
-        write_config(&path, &Config { enabled: true })?;
+        write_config(
+            &path,
+            &Config {
+                enabled: true,
+                ..Config::default()
+            },
+        )?;
         let value: serde_json::Value = serde_json::from_slice(&fs::read(&path)?)?;
         assert_eq!(value["enabled"], serde_json::json!(true));
         // 别的版本写的字段必须留着

@@ -132,6 +132,42 @@ data class EngineStatus(
         }
 }
 
+/** denylist 策略，与引擎里的 `enum DenylistPolicy` 一一对应。 */
+enum class DenylistPolicy(val wire: String) {
+    /** 勾选的应用既不被注入、也回退挂载。最强的隐藏。 */
+    ENFORCED("enforced"),
+
+    /** 只回退挂载，仍然注入（模块还能作用于它）。 */
+    UNMOUNT_ONLY("unmount_only"),
+
+    /** 完全忽略 denylist。 */
+    DISABLED("disabled"),
+    ;
+
+    companion object {
+        fun parse(raw: String?): DenylistPolicy =
+            entries.firstOrNull { it.wire == raw } ?: ENFORCED
+    }
+}
+
+/** 引擎设置。改动都是下次开机生效（引擎在 daemon 启动时读配置）。 */
+data class ZygiskSettings(
+    val policy: DenylistPolicy,
+    val nonrootAsDenylist: Boolean,
+    val logToKernel: Boolean,
+) {
+    companion object {
+        fun parse(text: String): ZygiskSettings {
+            val json = JSONObject(text)
+            return ZygiskSettings(
+                policy = DenylistPolicy.parse(json.optString("denylist_policy")),
+                nonrootAsDenylist = json.optBoolean("nonroot_as_denylist", false),
+                logToKernel = json.optBoolean("log_to_kernel", false),
+            )
+        }
+    }
+}
+
 /** 引擎会加载的一个 Zygisk 模块。 */
 data class ZygiskModule(
     val id: String,
@@ -310,6 +346,45 @@ class ZygiskRepository {
     /** 只安装引擎，不改 provider 选择。 */
     suspend fun installEngine(): Result<String> = withContext(Dispatchers.IO) {
         runWithOutput("zygisk install-engine")
+    }
+
+    /** 停止引擎并删除已安装的引擎文件。 */
+    suspend fun uninstallEngine(): Result<String> = withContext(Dispatchers.IO) {
+        runWithOutput("zygisk uninstall-engine")
+    }
+
+    /** 读引擎设置。 */
+    suspend fun readSettings(): Result<ZygiskSettings> = withContext(Dispatchers.IO) {
+        val output = execute("zygisk settings --json")
+        val json = runCatching { JSONObject(output) }.getOrNull()
+            ?: return@withContext Result.failure(
+                IllegalStateException("输出不是 JSON：${output.take(160)}"),
+            )
+        if (!json.optBoolean("ok", false)) {
+            val message = if (json.isNull("error")) "读取设置失败" else json.optString("error")
+            return@withContext Result.failure(IllegalStateException(message))
+        }
+        runCatching { ZygiskSettings.parse(output) }.fold(
+            onSuccess = { Result.success(it) },
+            onFailure = { Result.failure(IllegalStateException("解析设置失败：${it.message}")) },
+        )
+    }
+
+    /**
+     * 改一项或多项设置。
+     *
+     * 每一项单独传，没传的保持原值 —— 界面上改一个开关不该把其它设置重置。
+     */
+    suspend fun writeSettings(
+        policy: DenylistPolicy? = null,
+        nonrootAsDenylist: Boolean? = null,
+        logToKernel: Boolean? = null,
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val parts = mutableListOf("zygisk", "settings")
+        policy?.let { parts.add("--denylist"); parts.add(it.wire) }
+        nonrootAsDenylist?.let { parts.add("--nonroot-as-denylist"); parts.add(it.toString()) }
+        logToKernel?.let { parts.add("--log-to-kernel"); parts.add(it.toString()) }
+        runWithOutput(parts.joinToString(" "))
     }
 
     /**

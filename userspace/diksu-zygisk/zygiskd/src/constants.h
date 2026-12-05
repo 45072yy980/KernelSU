@@ -4,11 +4,35 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+/* DikSU: engine settings, written by the manager (ksud `zygisk config`).
+ * Every value here maps to a real switch in the engine; nothing is a
+ * decorative option that does nothing. */
+/* The manager writes this file with ksud; the daemon only reads it.
+ * Absolute on purpose: zygiskd may run with any cwd. */
+#define DIKSU_ZYGISK_CONFIG_PATH "/data/adb/ksu/zygisk.json"
+
+/* Denylist policy. Order matters: the numeric values are what gets written
+ * to the config file, so they must stay stable across versions. */
+enum DenylistPolicy {
+  DENYLIST_DISABLED = 0,      /* ignore the denylist entirely */
+  DENYLIST_UNMOUNT_ONLY = 1,  /* revert mounts but still inject */
+  DENYLIST_ENFORCED = 2       /* revert mounts AND skip injection */
+};
+
+struct di_zygisk_config {
+  enum DenylistPolicy denylist_policy;
+  bool log_to_kernel;
+  bool nonroot_as_denylist;
+};
+
 #define PROCESS_NAME_MAX_LEN 256 + 1
 
 #define ZYGOTE_INJECTED LP_SELECT(5, 4)
 #define DAEMON_SET_INFO LP_SELECT(7, 6)
 #define DAEMON_SET_ERROR_INFO LP_SELECT(9, 8)
+/* DikSU: same LP_SELECT pattern as the others — the command id differs per
+ * ABI so the monitor can tell which zygote reported. */
+#define MODULES_LOADED LP_SELECT(11, 10)
 
 enum DaemonSocketAction {
   ZygoteInjected         = 0,
