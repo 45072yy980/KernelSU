@@ -24,9 +24,13 @@ struct di_zygisk_config {
   bool log_to_kernel;
   bool nonroot_as_denylist;
   /* Load modules from an anonymous memfd instead of their real path.
-   * Default on: without it every injected process advertises
-   * /data/adb/modules/<id>/zygisk/*.so in its maps. Off only for debugging,
-   * where seeing the real path in maps is useful. */
+   * Default on: without it every injected process advertises the module's
+   * path under /data/adb/modules in its maps. Off only for debugging, where
+   * seeing the real path in maps is useful.
+   *
+   * (Deliberately not writing the path with a wildcard here: a slash directly
+   * followed by an asterisk inside a block comment is a nested-comment
+   * warning, and this file builds with -Werror.) */
   bool anonymous_memory;
 };
 

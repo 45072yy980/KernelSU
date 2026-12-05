@@ -963,7 +963,7 @@ static bool load_modules_only(void) {
 
     /* DikSU: prefer an anonymous copy of the module over its real path.
      * csoloader mmaps segments from whatever file it is handed, so loading
-     * the real path would print "/data/adb/modules/<id>/zygisk/*.so" in
+     * the real path would print the module's location under /data/adb in
      * every injected process's maps — one line that reveals both Zygisk and
      * the module list. A memfd keeps the bytes and drops the path.
      *
