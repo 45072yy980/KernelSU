@@ -98,7 +98,10 @@ fn try_untrusted_context() -> (bool, String) {
             .unwrap_or_default()
             .trim()
             .to_string();
-        (written.is_ok() && current.contains("untrusted_app"), current)
+        // 先算成局部变量再组装：元组里塞长表达式 rustfmt 一定会拆行，
+        // 拆在哪一侧取决于行宽，不如自己写清楚。
+        let switched = written.is_ok() && current.contains("untrusted_app");
+        (switched, current)
     }
     #[cfg(not(target_os = "android"))]
     {
