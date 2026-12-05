@@ -193,8 +193,27 @@ CMD_HOOK_MODE          0xC0DEAD1A
 | 许可证 | ✅ | `a72b05352` —— 根 AGPL-3.0、`LICENSE.GPL-3.0`、`kernel/LICENSE.md`、`THIRD_PARTY.md` |
 | 引擎源码入库 | ✅ | `5fce37180` —— vendor 到 `userspace/diksu-zygisk`，91 个文件，上游许可原样 |
 | ksud 集成层 | ✅ | `5fce37180` + `fc05a2ee1` —— `zygisk.rs` / `zygisk_assets.rs`，27 个单测 |
-| 引擎 CI 构建 | 🔄 | CI 中验证（本地无 NDK，只能靠 CI） |
+| 引擎 CI 构建 | ✅ | `2763f2f9d` —— Build Manager #335 全绿；64/32 位两套 ABI 都编出来了 |
 | 管理器界面 | ⬜ | 未开始 |
+
+### 引擎构建已验证（2026-12-06）
+
+Build Manager #335（run `47542439129`，`abi=arm64-v8a`）全绿，产物
+`DiksuUltra_4.2.0-2763f2f9d_42112-release.apk` 里确认：
+
+- `libksud.so` 内嵌 12 个引擎资产路径全部存在（`diksu-zygisk/` 前缀）
+- CI 的完整性校验步骤逐文件 `test -s` 通过，许可证非空且署名未被改写
+- `install-engine` / `reset-failures` / `startup_protection` /
+  `injection_state` / `unverified` 等 CLI 与状态字符串都在二进制里
+- 引擎目录名 `diksu-zygisk-versions`、管理器包名 `me.diksu.ultra` 也在
+
+构建期踩到的两个坑（都已修）：
+
+1. **`-Wconversion -Werror`**：把 `enum kernelsu_variants` 传进 `uint8_t`
+   形参是硬错误。改成直接收 enum，内部转 `int` 再钳位。
+2. **上游测试硬编码 `/tmp/opencode`**：改成 `tempfile.gettempdir()`。
+
+> 引擎构建约 1 分钟，不构成 CI 时间压力。
 
 ### 已落地的实现要点
 
