@@ -155,6 +155,7 @@ data class ZygiskSettings(
     val policy: DenylistPolicy,
     val nonrootAsDenylist: Boolean,
     val logToKernel: Boolean,
+    val anonymousMemory: Boolean,
 ) {
     companion object {
         fun parse(text: String): ZygiskSettings {
@@ -163,6 +164,7 @@ data class ZygiskSettings(
                 policy = DenylistPolicy.parse(json.optString("denylist_policy")),
                 nonrootAsDenylist = json.optBoolean("nonroot_as_denylist", false),
                 logToKernel = json.optBoolean("log_to_kernel", false),
+                anonymousMemory = json.optBoolean("anonymous_memory", true),
             )
         }
     }
@@ -379,11 +381,13 @@ class ZygiskRepository {
         policy: DenylistPolicy? = null,
         nonrootAsDenylist: Boolean? = null,
         logToKernel: Boolean? = null,
+        anonymousMemory: Boolean? = null,
     ): Result<String> = withContext(Dispatchers.IO) {
         val parts = mutableListOf("zygisk", "settings")
         policy?.let { parts.add("--denylist"); parts.add(it.wire) }
         nonrootAsDenylist?.let { parts.add("--nonroot-as-denylist"); parts.add(it.toString()) }
         logToKernel?.let { parts.add("--log-to-kernel"); parts.add(it.toString()) }
+        anonymousMemory?.let { parts.add("--anonymous-memory"); parts.add(it.toString()) }
         runWithOutput(parts.joinToString(" "))
     }
 

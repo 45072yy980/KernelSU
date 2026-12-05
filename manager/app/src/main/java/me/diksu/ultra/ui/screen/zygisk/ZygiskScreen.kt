@@ -350,6 +350,20 @@ fun ZygiskScreen() {
                                     },
                                 )
                                 FeatureSwitchRow(
+                                    title = "模块加载进匿名内存",
+                                    summary = "模块被复制到匿名内存再加载，进程的 maps 里不会出现 " +
+                                        "/data/adb/modules/<id>/zygisk/*.so。关掉会暴露模块路径，" +
+                                        "只在排查问题时关。",
+                                    checked = current.anonymousMemory,
+                                    enabled = !busy,
+                                    onCheckedChange = { want ->
+                                        mutate(
+                                            { repository.writeSettings(anonymousMemory = want) },
+                                            { "已保存，下次开机生效。" },
+                                        )
+                                    },
+                                )
+                                FeatureSwitchRow(
                                     title = "日志写入 dmesg",
                                     summary = "排查问题时用；平时开着会更容易被发现。",
                                     checked = current.logToKernel,

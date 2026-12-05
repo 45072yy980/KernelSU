@@ -495,6 +495,11 @@ void zygiskd_start(char *restrict argv[]) {
           first_process = false;
         }
 
+        /* DikSU: hand the anonymity setting down to zygote. It has no way to
+         * read the config file itself (it runs as an app process by then), so
+         * this flag is the only channel. */
+        if (di_config.anonymous_memory) flags |= PROCESS_ANON_MEMORY;
+
         if (uid_is_manager(uid)) {
           flags |= PROCESS_IS_MANAGER;
         } else {

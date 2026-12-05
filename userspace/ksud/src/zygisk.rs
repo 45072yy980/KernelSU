@@ -918,9 +918,15 @@ pub enum Command {
         /// 日志写入 dmesg（开发用）
         #[arg(long)]
         log_to_kernel: Option<bool>,
+        /// 模块加载进匿名内存（默认开；关掉会暴露模块路径）
+        #[arg(long)]
+        anonymous_memory: Option<bool>,
     },
 }
 
+// 这个结构就是配置文件的形状，字段一一对应 serde 键。拆成小组件只会让
+// 「读写配置文件」这件事变得更绕，所以这里直接放行 struct_excessive_bools。
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Deserialize, Serialize)]
 struct Config {
     #[serde(default)]
@@ -934,6 +940,13 @@ struct Config {
     /// 日志写 dmesg（开发用）。
     #[serde(default)]
     log_to_kernel: bool,
+    /// 把模块加载进匿名内存，避免 maps 里暴露模块路径。默认开。
+    #[serde(default = "default_true")]
+    anonymous_memory: bool,
+}
+
+const fn default_true() -> bool {
+    true
 }
 
 fn default_policy() -> String {
@@ -948,6 +961,7 @@ impl Default for Config {
             denylist_policy: default_policy(),
             nonroot_as_denylist: false,
             log_to_kernel: false,
+            anonymous_memory: true,
         }
     }
 }
@@ -1461,6 +1475,10 @@ fn write_config(path: &Path, config: &Config) -> Result<()> {
         config.nonroot_as_denylist.into(),
     );
     fields.insert("log_to_kernel".to_owned(), config.log_to_kernel.into());
+    fields.insert(
+        "anonymous_memory".to_owned(),
+        config.anonymous_memory.into(),
+    );
     write_json(path, &fields)
 }
 
@@ -1640,11 +1658,14 @@ pub fn run(command: &Command) -> Result<()> {
             denylist,
             nonroot_as_denylist,
             log_to_kernel,
+            anonymous_memory,
         } => {
             let mut config = read_config(Path::new(defs::ZYGISK_CONFIG_PATH))?;
             // 一次调用里可能只改一个字段，所以逐个判断有没有传。
-            let changed =
-                denylist.is_some() || nonroot_as_denylist.is_some() || log_to_kernel.is_some();
+            let changed = denylist.is_some()
+                || nonroot_as_denylist.is_some()
+                || log_to_kernel.is_some()
+                || anonymous_memory.is_some();
             if let Some(value) = denylist {
                 config.denylist_policy.clone_from(value);
             }
@@ -1653,6 +1674,9 @@ pub fn run(command: &Command) -> Result<()> {
             }
             if let Some(value) = log_to_kernel {
                 config.log_to_kernel = *value;
+            }
+            if let Some(value) = anonymous_memory {
+                config.anonymous_memory = *value;
             }
             if changed {
                 // 先校验再落盘：把拼错的策略名写进去，引擎会静默退回
@@ -1672,6 +1696,7 @@ pub fn run(command: &Command) -> Result<()> {
                     "denylist_policy": config.denylist_policy,
                     "nonroot_as_denylist": config.nonroot_as_denylist,
                     "log_to_kernel": config.log_to_kernel,
+                    "anonymous_memory": config.anonymous_memory,
                     "policies": Config::POLICIES,
                 })));
             }
@@ -1679,6 +1704,7 @@ pub fn run(command: &Command) -> Result<()> {
                 println!("denylist_policy = {}", config.denylist_policy);
                 println!("nonroot_as_denylist = {}", config.nonroot_as_denylist);
                 println!("log_to_kernel = {}", config.log_to_kernel);
+                println!("anonymous_memory = {}", config.anonymous_memory);
             }
         }
         Command::UninstallEngine => {

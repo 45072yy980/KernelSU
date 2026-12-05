@@ -883,6 +883,9 @@ void di_config_defaults(struct di_zygisk_config *out) {
   out->denylist_policy = DENYLIST_ENFORCED;
   out->log_to_kernel = false;
   out->nonroot_as_denylist = false;
+  /* On by default: leaking the module path in maps is a detection vector we
+   * should not ship by default. */
+  out->anonymous_memory = true;
 }
 
 /* Find `"key":` in the buffer and return a pointer past the colon, or NULL.
@@ -973,9 +976,11 @@ bool di_load_config(struct di_zygisk_config *out) {
   out->denylist_policy = di_read_policy(buffer);
   out->log_to_kernel = di_read_bool(buffer, "log_to_kernel", false);
   out->nonroot_as_denylist = di_read_bool(buffer, "nonroot_as_denylist", false);
+  out->anonymous_memory = di_read_bool(buffer, "anonymous_memory", true);
 
-  LOGI("Zygisk config: policy=%d log_to_kernel=%d nonroot_as_denylist=%d",
-       out->denylist_policy, out->log_to_kernel, out->nonroot_as_denylist);
+  LOGI("Zygisk config: policy=%d log_to_kernel=%d nonroot_as_denylist=%d anon=%d",
+       out->denylist_policy, out->log_to_kernel, out->nonroot_as_denylist,
+       out->anonymous_memory);
 
   return true;
 }

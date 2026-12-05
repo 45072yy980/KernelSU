@@ -23,6 +23,11 @@ struct di_zygisk_config {
   enum DenylistPolicy denylist_policy;
   bool log_to_kernel;
   bool nonroot_as_denylist;
+  /* Load modules from an anonymous memfd instead of their real path.
+   * Default on: without it every injected process advertises
+   * /data/adb/modules/<id>/zygisk/*.so in its maps. Off only for debugging,
+   * where seeing the real path in maps is useful. */
+  bool anonymous_memory;
 };
 
 #define PROCESS_NAME_MAX_LEN 256 + 1
@@ -52,6 +57,8 @@ enum DaemonSocketAction {
 enum ProcessFlags: uint32_t {
   PROCESS_GRANTED_ROOT = (1u << 0),
   PROCESS_ON_DENYLIST = (1u << 1),
+  /* DikSU: must match loader/src/injector/module.h PROCESS_ANON_MEMORY. */
+  PROCESS_ANON_MEMORY = (1u << 2),
   PROCESS_KERNEL_OWNS_UMOUNT = (1u << 26),
   PROCESS_IS_MANAGER = (1u << 27),
   PROCESS_ROOT_IS_APATCH = (1u << 28),

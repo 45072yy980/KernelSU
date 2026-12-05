@@ -935,6 +935,11 @@ static void rz_fork_post(struct zygisk_context *ctx __attribute__((unused))) {
   g_ctx = NULL;
 }
 
+/* DikSU: whether modules get staged into an anonymous memfd. Set from the
+ * daemon's PROCESS_ANON_MEMORY flag during specialization; defaults to true so
+ * that a missing flag (older daemon) still hides the module paths. */
+static bool g_anonymous_memory = true;
+
 static bool load_modules_only(void) {
   struct zygisk_modules ms;
   if (!rezygiskd_read_modules(&ms)) {
@@ -955,7 +960,46 @@ static bool load_modules_only(void) {
   for (size_t i = 0; i < ms.modules_count; i++) {
     const char *lib_path = ms.modules[i];
 
-    if (!csoloader_load(&zygisk_modules[zygisk_module_length].lib, lib_path)) {
+    /* DikSU: prefer an anonymous copy of the module over its real path.
+     * csoloader mmaps segments from whatever file it is handed, so loading
+     * the real path would print "/data/adb/modules/<id>/zygisk/*.so" in
+     * every injected process's maps — one line that reveals both Zygisk and
+     * the module list. A memfd keeps the bytes and drops the path.
+     *
+     * Fall back to the real path if staging fails: a module that loads
+     * visibly is still far better than a module that does not load at all. */
+    int anon_fd = -1;
+    char *anon_path = NULL;
+    const char *load_path = lib_path;
+
+    int src_fd = g_anonymous_memory ? open(lib_path, O_RDONLY | O_CLOEXEC) : -1;
+    if (src_fd >= 0) {
+      anon_path = di_anon_lib_path(src_fd, "m", i, &anon_fd);
+      close(src_fd);
+
+      if (anon_path != NULL) {
+        load_path = anon_path;
+      } else {
+        LOGW("Could not stage %s anonymously; loading it from disk", lib_path);
+      }
+    } else if (g_anonymous_memory) {
+      LOGW("Could not open %s for staging: %s", lib_path, strerror(errno));
+    }
+
+    bool loaded = csoloader_load(&zygisk_modules[zygisk_module_length].lib, load_path);
+
+    /* The memfd must stay open while the library is mapped: the loader opened
+     * /proc/self/fd/N, and closing N would leave the mapping pointing at a
+     * gone inode. csoloader keeps its own reference to the path string, so we
+     * only free the copy we made. */
+    if (anon_path != NULL) free(anon_path);
+
+    if (anon_fd >= 0) {
+      /* Keep it open on success; close only when nothing got mapped. */
+      if (!loaded) close(anon_fd);
+    }
+
+    if (!loaded) {
       LOGE("Failed to load module [%s]", lib_path);
 
       /* INFO: In case a module failed to load, update the list of available modules
@@ -1096,6 +1140,8 @@ static void rz_app_specialize_pre(struct zygisk_context *ctx) {
              are going to execute it later, as the app will be in the
              denylist.
   */
+  g_anonymous_memory = (ctx->info_flags & PROCESS_ANON_MEMORY) != 0;
+
   bool kernel_owns_umount = (ctx->info_flags & PROCESS_KERNEL_OWNS_UMOUNT) != 0;
   if (!kernel_owns_umount &&
       (ctx->info_flags & PROCESS_IS_FIRST_STARTED) == PROCESS_IS_FIRST_STARTED &&

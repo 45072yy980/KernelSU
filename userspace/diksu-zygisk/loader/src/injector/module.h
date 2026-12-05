@@ -14,6 +14,9 @@
 enum rezygiskd_flags : uint32_t {
   PROCESS_GRANTED_ROOT = (1u << 0),
   PROCESS_ON_DENYLIST = (1u << 1),
+  /* DikSU: the daemon tells zygote whether to stage modules into an anonymous
+   * memfd. Bits 2..25 were unused, so this does not collide with anything. */
+  PROCESS_ANON_MEMORY = (1u << 2),
   PROCESS_KERNEL_OWNS_UMOUNT = (1u << 26),
 
   PROCESS_IS_MANAGER = (1u << 27),
@@ -22,7 +25,8 @@ enum rezygiskd_flags : uint32_t {
   PROCESS_ROOT_IS_MAGISK = (1u << 30),
   PROCESS_IS_FIRST_STARTED = (1u << 31),
 
-  PRIVATE_MASK = PROCESS_IS_FIRST_STARTED | PROCESS_KERNEL_OWNS_UMOUNT
+  PRIVATE_MASK = PROCESS_IS_FIRST_STARTED | PROCESS_KERNEL_OWNS_UMOUNT |
+                 PROCESS_ANON_MEMORY
 };
 
 struct app_specialize_args_v1 {
