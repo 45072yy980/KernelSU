@@ -415,9 +415,26 @@ fun ZygiskScreen() {
                                     },
                                 )
                                 Spacer(Modifier.height(6.dp))
+                                // 引擎缺失 + 开关关着，是卸载之后的典型状态。
+                                // 这时只给「安装」会让人以为装完就生效了，实际
+                                // 开关还是关的。所以再给一条一步到位的路。
+                                if (!current.engineAvailable && !current.enabled) {
+                                    FeatureActionButton(
+                                        text = "安装并启用（下次开机生效）",
+                                        enabled = !busy && current.engine.canInstall,
+                                        onClick = {
+                                            mutate(
+                                                { repository.recover() },
+                                                { "已装回引擎并启用，重启后生效。$it".trim() },
+                                            )
+                                        },
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                }
                                 FeatureText(
                                     text = if (current.engine.canInstall) {
-                                        "只装引擎，不改开关、不立刻注入。"
+                                        "「安装」只装引擎，不改开关、不立刻注入；" +
+                                            "「安装并启用」会一并把开关打开。"
                                     } else {
                                         "现在不能安装：引擎正在运行，或者本次启动已经处理过。" +
                                             "先软重启再试。"

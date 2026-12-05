@@ -730,7 +730,7 @@ pub fn post_fs_data(safe_mode: bool) -> Result<()> {
     let available = engine_available(Path::new(defs::ZYGISK_ENGINE_DIR));
     let update_pending = engine_update_required(Path::new(defs::ZYGISK_ENGINE_DIR))?;
     if !available || update_pending {
-        if let Err(error) = install_engine_locked(&epoch, &guard) {
+        if let Err(error) = install_engine_locked() {
             let code = if available {
                 StartupIssueCode::EngineUpdateFailed
             } else {
@@ -1099,8 +1099,8 @@ pub fn provider_status() -> Result<ProviderStatus> {
         .zip(embedded_version.as_ref())
         .map(|(installed, embedded)| installed == embedded);
     let update_pending = enabled && external.is_empty() && matches_embedded_assets == Some(false);
-    let can_install = embedded_version.is_some()
-        && ensure_engine_installable(&epoch, &guard, runtime.is_some()).is_ok();
+    let can_install =
+        embedded_version.is_some() && ensure_engine_installable(runtime.is_some()).is_ok();
     let blocked = guard.blocked();
     // 模块加载状态。只有「库确实注入了」才有资格谈模块加载 ——
     // 没注入就无从判断，如实报 unverified。
@@ -1496,16 +1496,13 @@ fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {
     Ok(())
 }
 
-fn install_engine_locked(
-    epoch: &crate::startup_epoch::StartupEpoch,
-    guard: &BootGuard,
-) -> Result<String> {
+fn install_engine_locked() -> Result<String> {
     let runtime_is_live = read_runtime(
         &Path::new(defs::ZYGISK_RUNTIME_DIR).join("state.json"),
         Path::new("/proc"),
     )?
     .is_some();
-    ensure_engine_installable(epoch, guard, runtime_is_live)?;
+    ensure_engine_installable(runtime_is_live)?;
     let files = embedded_engine_files()?;
     crate::zygisk_assets::install(
         Path::new(defs::ZYGISK_ENGINE_DIR)
@@ -1520,21 +1517,20 @@ fn install_engine_locked(
 
 /// 什么时候**不允许**换引擎。
 ///
-/// 两条都是「换了就会出事」：
-/// - 有监控进程活着：它的守护进程已经 mmap 了当前版本的库，换掉会让它崩；
-/// - 本轮启动已经处理过：新引擎要等下一次开机才可能被用上，现在换只是徒增风险。
-fn ensure_engine_installable(
-    epoch: &crate::startup_epoch::StartupEpoch,
-    guard: &BootGuard,
-    runtime_is_live: bool,
-) -> Result<()> {
+/// 只有一条：**有监控进程活着**。它的守护进程已经 mmap 了当前版本的库，
+/// 换掉会让它崩。这是真条件，必须拦住。
+///
+/// 这里曾经还有第二条「本轮用户态启动已经处理过 Zygisk 就拒绝安装」。
+/// 那是个死锁：开机启动完成后守卫就会记下「本轮已处理」，而这台设备在
+/// 越狱模式常驻、很少重启 —— 于是**一旦卸载过引擎，本轮就再也装不回来**，
+/// 只能等重启。用户遇到的就是这个。
+///
+/// 「装了也要等下次开机才生效」是真的，但那是个提示，不是拒绝的理由：
+/// 引擎文件本身可以在任何时候装好，只是这一轮的 zygote 已经走过去了。
+fn ensure_engine_installable(runtime_is_live: bool) -> Result<()> {
     ensure!(
         !runtime_is_live,
-        "不能在引擎运行时更新它；请先软重启或关闭 Zygisk"
-    );
-    ensure!(
-        !guard.handled_this_cycle(epoch),
-        "本轮用户态启动已经处理过 Zygisk；请先软重启再安装"
+        "引擎正在运行，不能就地替换它的文件；请先关闭 Zygisk 或软重启再安装"
     );
     Ok(())
 }
@@ -1624,7 +1620,7 @@ pub fn run(command: &Command) -> Result<()> {
                 None
             } else {
                 Some(
-                    install_engine_locked(&epoch, &guard)
+                    install_engine_locked()
                         .context("本轮用户态启动里无法安全地恢复缺失的 Zygisk 引擎")?,
                 )
             };
@@ -1729,7 +1725,7 @@ pub fn run(command: &Command) -> Result<()> {
             let epoch = crate::startup_epoch::current_or_create()?;
             let mut guard = load_guard(Path::new(defs::ZYGISK_BOOT_GUARD_PATH))?;
             guard.prepare_cycle(&epoch);
-            let version = install_engine_locked(&epoch, &guard)?;
+            let version = install_engine_locked()?;
             println!("已安装 Zygisk 引擎：{version}；provider 选择未变，未启动注入");
         }
     }

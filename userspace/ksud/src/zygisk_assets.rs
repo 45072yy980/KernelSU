@@ -233,6 +233,46 @@ mod tests {
         Ok(())
     }
 
+    /// 卸载之后再装回来必须能成。
+    ///
+    /// 这条是回归测试：曾经因为「本轮启动已处理」的守卫，用户卸载引擎后
+    /// 本轮再也装不回来，只能重启。安装这一层本身从来不该有状态残留问题，
+    /// 这里把「删干净 → 重新装」这个来回走一遍钉死。
+    #[test]
+    fn reinstall_after_uninstall_works() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let first = install(dir.path(), LINK, VERSIONS, &assets(1), |_| Ok(()))?;
+
+        // 模拟 remove_engine_files：先删软链，再删版本目录
+        fs::remove_file(dir.path().join(LINK))?;
+        for entry in fs::read_dir(dir.path().join(VERSIONS))? {
+            fs::remove_dir_all(entry?.path())?;
+        }
+        let _ = fs::remove_dir(dir.path().join(VERSIONS));
+        assert_eq!(installed_version(dir.path(), LINK, VERSIONS)?, None);
+        assert!(!dir.path().join(LINK).exists());
+
+        // 重新安装必须成功，且版本与第一次相同（内容没变）
+        let second = install(dir.path(), LINK, VERSIONS, &assets(1), |_| Ok(()))?;
+        assert_eq!(first, second);
+        assert_eq!(installed_version(dir.path(), LINK, VERSIONS)?, Some(second));
+        Ok(())
+    }
+
+    /// 版本目录里只剩半截（比如上次删到一半断了）也不能卡住重装。
+    #[test]
+    fn leftover_empty_versions_dir_does_not_block_install() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        // 软链和版本目录都不存在，但父目录里留了个空的版本目录
+        fs::create_dir_all(dir.path().join(VERSIONS))?;
+        let version = install(dir.path(), LINK, VERSIONS, &assets(1), |_| Ok(()))?;
+        assert_eq!(
+            installed_version(dir.path(), LINK, VERSIONS)?,
+            Some(version)
+        );
+        Ok(())
+    }
+
     #[test]
     fn preparation_failure_leaves_selection_unchanged() -> Result<()> {
         let dir = tempfile::tempdir()?;
