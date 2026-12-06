@@ -147,7 +147,6 @@ mod android {
     pub const MOUNT_GUARD_PATH: &str = concatcp!(WORKING_DIR, "mount_guard.json");
     pub const MOUNT_GUARD_DIR: &str = concatcp!(WORKING_DIR, "mount_guard/");
 
-
     pub const DEFAULT_PACKAGE_NAME: &str = env!("KSU_PACKAGE_NAME");
 }
 

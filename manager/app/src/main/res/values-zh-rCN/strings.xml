@@ -744,7 +744,8 @@
     <string name="dm_warning">⚠ 登记进来的签名会获得管理器的全部权力：读写 /data/adb、管理模块、下发 su 授权。只添加你自己签的 APK。编译期内置的那份不可删除，所以最坏情况也能救回来。</string>
     <string name="dm_registered">已登记（%1$d/%2$d）</string>
     <string name="dm_empty">还没有登记额外签名。</string>
-    <string name="dm_removed">已删除第 %1$d 条</string>
+    <!-- 供 String.format 使用的模板：格式化为 stringResource 之外的普通 lambda 里做。 -->
+    <string name="dm_removed_template">已删除第 %1$d 条</string>
     <string name="dm_added">已从 APK 登记签名</string>
     <string name="dm_kernel_state">内核状态</string>
     <string name="dm_add_section">添加</string>

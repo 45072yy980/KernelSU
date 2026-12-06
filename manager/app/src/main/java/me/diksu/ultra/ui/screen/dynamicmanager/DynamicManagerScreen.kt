@@ -208,15 +208,18 @@ fun DynamicManagerScreen() {
                                 modifier = Modifier.padding(16.dp),
                             )
                         } else {
+                            // stringResource 是 @Composable，只能在 Composable 上下文里调；
+                            // onRemove 是普通 lambda，所以要取**格式化模板**（不带参数），
+                            // 再在 lambda 里用 String.format 填值 —— 不能对已格式化好的
+                            // 字符串做 replace，文案里出现同样的数字就会替换错。
+                            val removedTemplate = stringResource(R.string.dm_removed_template)
                             current.configured.forEachIndexed { index, sign ->
                                 SignRow(
                                     sign = sign,
                                     enabled = !busy,
                                     onRemove = {
-                                        mutate(
-                                            { repository.remove(index) },
-                                            stringResource(R.string.dm_removed, index + 1),
-                                        )
+                                        val text = String.format(removedTemplate, index + 1)
+                                        mutate({ repository.remove(index) }, text)
                                     },
                                 )
                             }
@@ -251,12 +254,11 @@ fun DynamicManagerScreen() {
                 if (current.configured.isNotEmpty()) {
                     item {
                         FeatureCard {
+                            val clearedText = stringResource(R.string.dm_cleared)
                             FeatureActionButton(
                                 text = stringResource(R.string.dm_clear_all),
                                 enabled = !busy,
-                                onClick = {
-                                    mutate({ repository.clear() }, stringResource(R.string.dm_cleared))
-                                },
+                                onClick = { mutate({ repository.clear() }, clearedText) },
                             )
                         }
                         FeatureText(

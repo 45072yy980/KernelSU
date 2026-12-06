@@ -781,7 +781,8 @@
     <string name="dm_warning">⚠ A signature registered here gets the manager\'s full authority: read/write /data/adb, manage modules, hand out su grants. Only add APKs you signed yourself. The built-in signature cannot be removed, so you can always recover.</string>
     <string name="dm_registered">Registered (%1$d/%2$d)</string>
     <string name="dm_empty">No extra signatures registered yet.</string>
-    <string name="dm_removed">Removed entry %1$d</string>
+    <!-- Template for String.format inside a non-composable lambda. -->
+    <string name="dm_removed_template">Removed entry %1$d</string>
     <string name="dm_added">Signature registered from APK</string>
     <string name="dm_kernel_state">Kernel state</string>
     <string name="dm_add_section">Add</string>
