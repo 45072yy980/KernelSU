@@ -288,8 +288,21 @@ static __always_inline bool check_v2_signature(char *path, unsigned expected_siz
         if (id == 0x7109871au) {
             v2_signing_blocks++;
             v2_signing_valid = check_block(fp, &pos, pair_end, expected_size, expected_sha256);
-        } else if (id != 0x42726577u) { // APK verity padding
-            // https://cs.android.com/android/platform/superproject/+/android-latest-release:tools/apksig/src/main/java/com/android/apksig/internal/apk/ApkSigningBlockUtils.java;l=102;drc=ebe4dfd4fd6550c949a6c7c2427484bf5e96500b
+        } else if (id == 0xf05368c0u || id == 0x1b93ad61u || id == 0x42726577u) {
+            /*
+             * v3 (0xf05368c0) / v3.1 (0x1b93ad61) / APK verity padding
+             * (0x42726577).
+             *
+             * 这里**不能**因为见到它们就判整个 APK 无效。原来的写法是
+             * 「不是 v2 也不是 verity → goto invalid」，但现在的 APK 普遍
+             * 同时带 v2 和 v3 块：v3 先出现的话，整个校验会在读到 v2 之前
+             * 就被判死，表现为「动态签名表登记了也没用、第三方管理器认不出来」。
+             *
+             * 我们要的只是 v2 块里的第一张证书；其它块跳过即可。
+             * v2 块是否恰好只有一个，由下面的 v2_signing_blocks 检查兜底。
+             */
+        } else {
+            // 真正未知的块仍然拒绝：不能放宽到「什么都认」。
 #ifdef CONFIG_KSU_DEBUG
             pr_info("Unexpected signature block id: 0x%08x\n", id);
 #endif

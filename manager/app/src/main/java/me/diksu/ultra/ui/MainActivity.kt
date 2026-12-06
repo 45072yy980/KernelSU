@@ -469,14 +469,17 @@ private val EDGE_SHADOW = Color.Black.copy(alpha = 0.12f)
 private val PANEL_CORNER = 24.dp
 
 /**
- * 美化版（Miuix）会把状态栏收起来，此时 `safeDrawing` 的顶部 inset 变成 0，
- * `displayCutout` 在部分设备上给出的高度也不足以让标题避开挖孔 ——
- * 实测 Redmi Turbo 4 上标题仍会压在摄像头上。
+ * 美化版（Miuix）会把状态栏收起来。此时：
+ * - `safeDrawing` 的顶部 inset 变成 0
+ * - `displayCutout` 在部分设备上返回的高度也不够（实测 Redmi Turbo 4 上
+ *   摄像头中心距屏幕顶部约 23dp，但 inset 给的是 0）
  *
- * 所以再兜一个最小间距：大约是一个状态栏的高度。状态栏可见时 inset 通常
- * 比它大，maxOf 会取 inset，这里不会生效；只有状态栏被收起时才由它保底。
+ * 两者都指望不上，必须给一个固定兜底。取 48dp：比常见挖孔高度多留一截，
+ * 同时接近一个状态栏的高度，观感上不会显得空。
+ *
+ * 状态栏可见时 inset 通常大于 48dp，maxOf 会取 inset，这里不生效。
  */
-private val MIN_PANEL_TOP = 32.dp
+private val MIN_PANEL_TOP = 48.dp
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
