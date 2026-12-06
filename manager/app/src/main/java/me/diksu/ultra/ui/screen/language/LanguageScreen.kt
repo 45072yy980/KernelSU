@@ -136,7 +136,7 @@ fun LanguageScreen() {
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use {
                         it.write(body.toByteArray(Charsets.UTF_8))
-                    } ?: error("无法写入所选位置")
+                    } ?: error(context.getString(R.string.language_export_cannot_write))
                 }
             }
             // 报用户实际选中的文件名，不是我们建议的那个 —— 两者可能不同。
@@ -147,7 +147,7 @@ fun LanguageScreen() {
                     statusIsError = false
                 },
                 onFailure = {
-                    status = context.getString(R.string.language_export_failed, it.message ?: "未知错误")
+                    status = context.getString(R.string.language_export_failed, it.message ?: context.getString(R.string.language_export_unknown_error))
                     statusIsError = true
                 },
             )
@@ -255,7 +255,7 @@ fun LanguageScreen() {
                             }.getOrElse {
                                 status = context.getString(
                                     R.string.language_export_failed,
-                                    it.message ?: "未知错误",
+                                    it.message ?: context.getString(R.string.language_export_unknown_error),
                                 )
                                 statusIsError = true
                                 null

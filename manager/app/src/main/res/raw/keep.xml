@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  语言包示例导出（LanguagePackExporter）在运行期反射遍历 R.string 并调用
+  getString() 取当前译文。资源裁剪看不到这条引用链，会把「本应用没有直接
+  使用」的字符串删掉，导出的示例就会缺词条 —— 而用户完全看不出缺了什么。
+
+  这里把所有 string 标成保留。代价是资源体积，换来的是示例完整。
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/*" />

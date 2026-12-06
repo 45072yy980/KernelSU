@@ -28,3 +28,10 @@
 # ShizukuShell 通过反射调用 Shizuku.newProcess（13.1.5 里是 private）
 -keep class rikka.shizuku.Shizuku { *; }
 -keep class rikka.shizuku.ShizukuRemoteProcess { *; }
+
+# ===== 语言包示例导出 =====
+# LanguagePackExporter 反射枚举 R.string 的全部字段来生成示例语言包。
+# R8 会把「没有代码直接引用」的 R 字段删掉/内联，反射就遍历不到了，
+# 导出的示例会缺词条 —— 而缺词条在界面上完全看不出来。所以整个 R 都留着。
+-keep class **.R { *; }
+-keep class **.R$* { *; }

@@ -872,6 +872,8 @@
     <string name="language_import">导入语言包…</string>
     <string name="language_export_example">导出语言包示例</string>
     <string name="language_export_default_name">我的语言包</string>
+    <string name="language_export_cannot_write">无法写入所选位置</string>
+    <string name="language_export_unknown_error">未知错误</string>
     <string name="language_export_done">已导出 %1$s</string>
     <string name="language_export_failed">导出失败：%1$s</string>
     <string name="language_export_help">导出会把当前语言的全部词条写成一份 JSON。改右边的值（左边是资源名，别改），导入即可生效。</string>

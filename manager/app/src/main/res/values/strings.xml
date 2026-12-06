@@ -909,6 +909,8 @@
     <string name="language_import">Import a language pack…</string>
     <string name="language_export_example">Export a pack template</string>
     <string name="language_export_default_name">My language pack</string>
+    <string name="language_export_cannot_write">Cannot write to the selected location</string>
+    <string name="language_export_unknown_error">Unknown error</string>
     <string name="language_export_done">Exported %1$s</string>
     <string name="language_export_failed">Export failed: %1$s</string>
     <string name="language_export_help">Exports every string in the current language as JSON. Edit the values on the right (leave the resource names alone) and import it back.</string>
