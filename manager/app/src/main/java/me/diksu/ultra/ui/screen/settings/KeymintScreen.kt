@@ -98,6 +98,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.roundToLong
+import me.diksu.ultra.ksuApp
 
 /**
  * The Oh My Keymint panel that came over from DikSU, redone with this Manager's own components.
@@ -220,8 +221,9 @@ fun KeymintScreen() {
                 if (uri == null) return@rememberLauncherForActivityResult
                 act {
                     val text = withContext(Dispatchers.IO) {
-                        context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                            ?: throw IllegalStateException(context.getString(R.string.misc_cannot_read_file))
+                        context.contentResolver.openInputStream(uri)?.use {
+                            it.readBytes().toString(Charsets.UTF_8)
+                        } ?: error(context.getString(R.string.misc_cannot_read_file))
                     }
                     Keymint.applyKeyboxContent(text)
                     context.getString(R.string.misc_keybox_replaced)
@@ -1057,7 +1059,9 @@ private fun downloadKeybox(url: String): String {
         instanceFollowRedirects = true
     }
     try {
-        if (connection.responseCode !in 200..299) throw IllegalStateException(context.getString(R.string.misc_download_failed, connection.responseCode))
+        if (connection.responseCode !in 200..299) throw IllegalStateException(
+                ksuApp.getString(R.string.misc_download_failed, connection.responseCode),
+            )
         return connection.inputStream.use { stream -> stream.readBytes().toString(Charsets.UTF_8) }
     } finally {
         connection.disconnect()

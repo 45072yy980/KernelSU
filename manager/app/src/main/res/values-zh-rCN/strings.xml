@@ -870,6 +870,8 @@
     <string name="ec_conclusion">结论</string>
     <string name="ec_items">各项结果</string>
     <string name="misc_volume_plus">音量+</string>
+    <string name="ae_log_done_template">完成：%1$s</string>
+    <string name="ae_log_failed_template">失败：%1$s</string>
     <string name="ae_title">自动提权并越狱</string>
     <string name="ae_never_tried">尚未尝试过自动提权</string>
     <string name="ae_unknown_stage">未知阶段</string>

@@ -141,17 +141,26 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
         },
         onRun = {
             if (!running) {
+                // stringResource 是 @Composable，只能在 Composable 上下文里调；
+                // 下面 scope.launch 的协程体不是，所以文案先在这里取好再捕获。
+                val preparingText = stringResource(R.string.ae_preparing)
+                val doneTemplate = stringResource(R.string.ae_log_done_template)
+                val failedTemplate = stringResource(R.string.ae_log_failed_template)
                 scope.launch {
                     running = true
                     // 手动重试意味着用户认为链路应该能通：把开机自动尝试的失败计数清零。
                     AutoEscalation.resetFailStreak()
-                    log = listOf(stringResource(R.string.ae_preparing))
+                    log = listOf(preparingText)
                     val outcome = withContext(Dispatchers.IO) {
                         AutoEscalation.run(context) { line ->
                             log = log + line
                         }
                     }
-                    log = log + (if (outcome.success) stringResource(R.string.ae_log_done, outcome.message) else stringResource(R.string.ae_log_failed, outcome.message))
+                    log = log + (if (outcome.success) {
+                        String.format(doneTemplate, outcome.message)
+                    } else {
+                        String.format(failedTemplate, outcome.message)
+                    })
                     last = AutoEscalation.lastAttempt()
                     crash = AutoEscalation.lastCrash()
                     running = false
@@ -181,13 +190,17 @@ private class EscalationActions(
 private fun formatTime(millis: Long): String =
     runCatching { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(millis)) }.getOrDefault("")
 
-private fun lastAttemptText(last: AutoEscalation.LastAttempt?): String {
-    if (last == null) return stringResource(R.string.ae_never_tried)
+private fun lastAttemptText(context: android.content.Context, last: AutoEscalation.LastAttempt?): String {
+    if (last == null) return context.getString(R.string.ae_never_tried)
     val whenText = formatTime(last.atMillis)
     return if (last.success) {
-        stringResource(R.string.ae_last_success, last.method.ifEmpty { stringResource(R.string.ae_already_root) }, whenText)
+        context.getString(
+            R.string.ae_last_success,
+            last.method.ifEmpty { context.getString(R.string.ae_already_root) },
+            whenText,
+        )
     } else {
-        stringResource(R.string.ae_last_failed, whenText, last.detail)
+        context.getString(R.string.ae_last_failed, whenText, last.detail)
     }
 }
 
@@ -198,17 +211,18 @@ private fun lastAttemptText(last: AutoEscalation.LastAttempt?): String {
  * 所以崩溃是单独记的：开机时靠"动手前落盘的在途标记 + boot_id 变了"认出来。
  * 面板上要明确显示，否则用户只会觉得"莫名其妙重启"，不知道是哪一步干的。
  */
-private fun crashText(crash: AutoEscalation.CrashEvidence?): String? {
+private fun crashText(context: android.content.Context, crash: AutoEscalation.CrashEvidence?): String? {
     if (crash == null) return null
-    val stage = crash.stage.ifBlank { stringResource(R.string.ae_unknown_stage) }
+    val stage = crash.stage.ifBlank { context.getString(R.string.ae_unknown_stage) }
     val whenText = if (crash.atMillis > 0) " · ${formatTime(crash.atMillis)}" else ""
-    return stringResource(R.string.ae_crash_summary, crash.method, stage, whenText)
+    return context.getString(R.string.ae_crash_summary, crash.method, stage, whenText)
 }
 
 // ── Miuix 皮肤 ──────────────────────────────────────────────────────────────
 
 @Composable
 private fun AutoEscalationMiuix(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val (state, actions) = rememberEscalationState()
 
     MiuixScaffold(
@@ -335,7 +349,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                     text = stringResource(R.string.ae_run_now),
                     modifier = Modifier.padding(top = 12.dp),
                 )
-                crashText(state.crash)?.let { line ->
+                crashText(context, state.crash)?.let { line ->
                     MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -370,7 +384,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                                 color = colorScheme.onSurface,
                             )
                             MiuixText(
-                                text = lastAttemptText(state.last),
+                                text = lastAttemptText(context, state.last),
                                 fontSize = 11.sp,
                                 color = if (state.last?.success == false) AccentWarn else colorScheme.onSurfaceVariantSummary,
                             )
@@ -433,6 +447,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AutoEscalationMaterial(onBack: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val (state, actions) = rememberEscalationState()
     val scheme = MaterialTheme.colorScheme
 
@@ -542,7 +557,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
             }
 
             item {
-                crashText(state.crash)?.let { line ->
+                crashText(context, state.crash)?.let { line ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
@@ -573,7 +588,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(stringResource(R.string.ae_run_chain), style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    text = lastAttemptText(state.last),
+                                    text = lastAttemptText(context, state.last),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (state.last?.success == false) scheme.error else scheme.onSurfaceVariant,
                                 )

@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,8 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 @Composable
 fun EnvCheckScreen() {
     val navigator = LocalNavigator.current
+    // verdictText 是普通函数，不能用 stringResource，所以这里取 Context 传进去。
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { EnvCheckRepository() }
 
@@ -114,7 +117,7 @@ fun EnvCheckScreen() {
                     FeatureSectionTitle(stringResource(R.string.ec_conclusion))
                     FeatureCard {
                         FeatureText(
-                            text = verdictText(checked),
+                            text = verdictText(context, checked),
                             size = 15,
                             modifier = Modifier.padding(16.dp),
                         )
@@ -205,22 +208,22 @@ private val AccentGood = Color(0xFF2FA84F)
  * - 全未验证 / 部分未验证 → 说清楚未验证几项
  * - 全部验证且都干净 → 才可以说干净
  */
-private fun verdictText(result: EnvCheckResult): String {
+private fun verdictText(context: android.content.Context, result: EnvCheckResult): String {
     if (result.selinuxLimited) {
-        return stringResource(R.string.ec_no_selinux_domain)
+        return context.getString(R.string.ec_no_selinux_domain)
     }
-    if (result.items.isEmpty()) return stringResource(R.string.ec_no_results)
+    if (result.items.isEmpty()) return context.getString(R.string.ec_no_results)
     val exposed = result.items.count { it.exposed == true }
     val unverified = result.items.count { !it.verified }
     val clean = result.items.count { it.exposed == false }
     return buildString {
-        append(stringResource(R.string.ec_summary_count, result.items.size))
-        append(stringResource(R.string.ec_summary_detail, exposed, clean))
-        if (unverified > 0) append(stringResource(R.string.ec_summary_unverified, unverified))
+        append(context.getString(R.string.ec_summary_count, result.items.size))
+        append(context.getString(R.string.ec_summary_detail, exposed, clean))
+        if (unverified > 0) append(context.getString(R.string.ec_summary_unverified, unverified))
         when {
-            exposed > 0 -> append(stringResource(R.string.ec_summary_exposed_tail))
-            unverified > 0 -> append(stringResource(R.string.ec_summary_unverified_tail))
-            else -> append(stringResource(R.string.ec_summary_clean_tail))
+            exposed > 0 -> append(context.getString(R.string.ec_summary_exposed_tail))
+            unverified > 0 -> append(context.getString(R.string.ec_summary_unverified_tail))
+            else -> append(context.getString(R.string.ec_summary_clean_tail))
         }
     }
 }

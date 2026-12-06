@@ -907,6 +907,8 @@
     <string name="ec_conclusion">Conclusion</string>
     <string name="ec_items">Results</string>
     <string name="misc_volume_plus">Volume+</string>
+    <string name="ae_log_done_template">Done: %1$s</string>
+    <string name="ae_log_failed_template">Failed: %1$s</string>
     <string name="ae_title">Auto-escalate on boot</string>
     <string name="ae_never_tried">Auto-escalation has not run yet</string>
     <string name="ae_unknown_stage">unknown stage</string>
