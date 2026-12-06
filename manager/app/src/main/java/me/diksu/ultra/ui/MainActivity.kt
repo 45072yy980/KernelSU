@@ -777,8 +777,13 @@ fun MainScreen(
                                     // 顶出屏幕上方，正好压在挖孔摄像头上。所以这里必须夹到非负，
                                     // 并且把挖孔本身也算进顶部安全距离。
                                     .padding(
-                                        top = (panelInsets.calculateTopPadding() + 8.dp - 20.dp)
-                                            .coerceAtLeast(cutoutTopPadding),
+                                        // 用 maxOf 而不是 coerceAtLeast：Dp 在本项目里
+                                        // 没有 coerceAtLeast 的先例，而 maxOf 对
+                                        // Comparable 一定可用。
+                                        top = maxOf(
+                                            panelInsets.calculateTopPadding() + 8.dp - 20.dp,
+                                            cutoutTopPadding,
+                                        ),
                                         bottom = panelInsets.calculateBottomPadding() + 8.dp,
                                     )
                                     .clip(pagePanelShape)

@@ -16,12 +16,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.diksu.ultra.R
 import me.diksu.ultra.data.dynamicmanager.DynamicManagerRepository
 import me.diksu.ultra.ksuApp
 import me.diksu.ultra.data.dynamicmanager.DynamicManagerState
@@ -116,7 +118,9 @@ fun DynamicManagerScreen() {
                     val target = File(dir, "picked.apk")
                     ksuApp.contentResolver.openInputStream(uri)?.use { input ->
                         target.outputStream().use { output -> input.copyTo(output) }
-                    } ?: error("无法读取所选文件")
+                    } ?: throw IllegalStateException(
+                        ksuApp.getString(R.string.dynamic_manager_cannot_read_apk),
+                    )
                     target
                 }
             }
@@ -126,14 +130,19 @@ fun DynamicManagerScreen() {
                         repository.addFromApk(file.absolutePath)
                     }
                     outcome.fold(
-                        onSuccess = { notice = "已从 APK 登记签名" },
+                        onSuccess = { notice = ksuApp.getString(R.string.dm_added) },
                         onFailure = { error = it.message ?: it::class.java.simpleName },
                     )
                     // 复制出来的临时文件用完就删：除了省空间，
                     // 也避免用户在缓存里留下一个可被其它应用读到的 APK 副本。
                     file.delete()
                 },
-                onFailure = { error = "读取所选文件失败：${it.message}" },
+                onFailure = {
+                    error = ksuApp.getString(
+                        R.string.dynamic_manager_staged_failed,
+                        it.message ?: "",
+                    )
+                },
             )
             busy = false
             withContext(Dispatchers.IO) { repository.read() }.onSuccess { state = it }
@@ -143,7 +152,7 @@ fun DynamicManagerScreen() {
     LaunchedEffect(Unit) { refresh() }
 
     FeatureScaffold(
-        title = "动态管理器签名",
+        title = stringResource(R.string.dm_title),
         onBack = { navigator.pop() },
         onRefresh = { refresh() },
         refreshEnabled = !busy,
@@ -155,9 +164,7 @@ fun DynamicManagerScreen() {
             item {
                 FeatureCard {
                     FeatureText(
-                        text = "内核只认编译期内置的那一份管理器签名。你换密钥重签管理器之后，" +
-                            "内核就认不出来了 —— 表现是管理器拿不到 root、面板全空。" +
-                            "在这里登记新的签名即可。",
+                        text = stringResource(R.string.dm_intro),
                         size = 13,
                         muted = true,
                         modifier = Modifier.padding(16.dp),
@@ -168,9 +175,7 @@ fun DynamicManagerScreen() {
             item {
                 FeatureCard {
                     FeatureText(
-                        text = "⚠ 登记进来的签名会获得管理器的全部权力：读写 /data/adb、" +
-                            "管理模块、下发 su 授权。只添加你自己签的 APK。" +
-                            "编译期内置的那份不可删除，所以最坏情况也能救回来。",
+                        text = stringResource(R.string.dm_warning),
                         size = 12,
                         color = AccentWarn,
                         modifier = Modifier.padding(16.dp),
@@ -191,11 +196,13 @@ fun DynamicManagerScreen() {
 
             state?.let { current ->
                 item {
-                    FeatureSectionTitle("已登记（${current.configured.size}/${current.max}）")
+                    FeatureSectionTitle(
+                        stringResource(R.string.dm_registered, current.configured.size, current.max),
+                    )
                     FeatureCard {
                         if (current.configured.isEmpty()) {
                             FeatureText(
-                                text = "还没有登记额外签名。",
+                                text = stringResource(R.string.dm_empty),
                                 size = 13,
                                 muted = true,
                                 modifier = Modifier.padding(16.dp),
@@ -208,7 +215,7 @@ fun DynamicManagerScreen() {
                                     onRemove = {
                                         mutate(
                                             { repository.remove(index) },
-                                            "已删除第 ${index + 1} 条",
+                                            stringResource(R.string.dm_removed, index + 1),
                                         )
                                     },
                                 )
@@ -218,25 +225,23 @@ fun DynamicManagerScreen() {
                 }
 
                 item {
-                    FeatureSectionTitle("内核状态")
+                    FeatureSectionTitle(stringResource(R.string.dm_kernel_state))
                     FeatureCard {
                         KernelStateRows(current)
                     }
                 }
 
                 item {
-                    FeatureSectionTitle("添加")
+                    FeatureSectionTitle(stringResource(R.string.dm_add_section))
                     FeatureCard {
                         FeatureActionButton(
-                            text = "从 APK 文件登记",
+                            text = stringResource(R.string.dm_add_from_apk),
                             enabled = !busy && current.configured.size < current.max,
                             onClick = { picker.launch(arrayOf("application/vnd.android.package-archive", "*/*")) },
                         )
                     }
                     FeatureText(
-                        text = "选中的 APK 会由 ksud 以 root 身份读出 v2 签名。" +
-                            "如果管理器已经失联、连这个页面都进不来，" +
-                            "可以用命令行：ksud dynamic-manager add-manual <长度>:<sha256>",
+                        text = stringResource(R.string.dm_add_hint),
                         size = 11,
                         muted = true,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -247,15 +252,15 @@ fun DynamicManagerScreen() {
                     item {
                         FeatureCard {
                             FeatureActionButton(
-                                text = "清空所有额外签名",
+                                text = stringResource(R.string.dm_clear_all),
                                 enabled = !busy,
                                 onClick = {
-                                    mutate({ repository.clear() }, "已清空额外签名")
+                                    mutate({ repository.clear() }, stringResource(R.string.dm_cleared))
                                 },
                             )
                         }
                         FeatureText(
-                            text = "只清空你登记的额外签名；编译期内置的那份不受影响。",
+                            text = stringResource(R.string.dm_clear_hint),
                             size = 11,
                             muted = true,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -276,13 +281,17 @@ private fun SignRow(sign: ManagerSign, enabled: Boolean, onRemove: () -> Unit) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             // FeatureActionButton 内部会 fillMaxWidth，放进 Row 会抢满整行，
             // 所以标题与删除按钮上下排列，不做左右分栏。
-            FeatureText(text = "证书 ${sign.size} 字节", size = 14)
+            FeatureText(text = stringResource(R.string.dm_cert_size, sign.size), size = 14)
             Spacer(Modifier.height(4.dp))
             Spacer(Modifier.height(4.dp))
             // 缩短显示：完整 64 位十六进制在手机上没法核对，也没必要占满一行。
             FeatureText(text = sign.shortHash, size = 11, muted = true)
             Spacer(Modifier.height(8.dp))
-            FeatureActionButton(text = "删除这一条", enabled = enabled, onClick = onRemove)
+            FeatureActionButton(
+                text = stringResource(R.string.dm_delete_row),
+                enabled = enabled,
+                onClick = onRemove,
+            )
         }
     }
 }
@@ -301,34 +310,33 @@ private fun KernelStateRows(state: DynamicManagerState) {
         when {
             state.kernelUnsupported -> {
                 FeatureText(
-                    text = "内核不支持动态签名表：${state.kernelError}",
+                    text = stringResource(R.string.dm_kernel_unsupported, state.kernelError.orEmpty()),
                     size = 13,
                     color = AccentWarn,
                 )
                 Spacer(Modifier.height(4.dp))
                 FeatureText(
-                    text = "登记不会生效。通常是内核模块版本太旧，需要更新内嵌 LKM。",
+                    text = stringResource(R.string.dm_kernel_unsupported_hint),
                     size = 11,
                     muted = true,
                 )
             }
             state.inSync -> {
                 FeatureText(
-                    text = "已生效：内核里有 ${state.kernel.size} 条，与配置一致。",
+                    text = stringResource(R.string.dm_in_sync, state.kernel.size),
                     size = 13,
                     color = AccentGood,
                 )
             }
             else -> {
                 FeatureText(
-                    text = "不一致：配置 ${state.configured.size} 条，内核 ${state.kernel.size} 条。",
+                    text = stringResource(R.string.dm_out_of_sync, state.configured.size, state.kernel.size),
                     size = 13,
                     color = AccentWarn,
                 )
                 Spacer(Modifier.height(4.dp))
                 FeatureText(
-                    text = "配置写了但内核没生效。重启一次通常会重推；" +
-                        "若重启后仍不一致，说明内核侧拒绝了这份表。",
+                    text = stringResource(R.string.dm_out_of_sync_hint),
                     size = 11,
                     muted = true,
                 )
@@ -338,7 +346,7 @@ private fun KernelStateRows(state: DynamicManagerState) {
             Spacer(Modifier.height(8.dp))
             state.kernel.forEach { sign ->
                 FeatureText(
-                    text = "· ${sign.size} 字节 ${sign.shortHash}",
+                    text = stringResource(R.string.dm_kernel_entry, sign.size, sign.shortHash),
                     size = 11,
                     muted = true,
                 )
