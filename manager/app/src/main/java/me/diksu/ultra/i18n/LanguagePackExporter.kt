@@ -48,8 +48,9 @@ object LanguagePackExporter {
         // 用户才知道该补哪几条。
         // 当前语言本身就是英文时，「未翻译」没有意义 —— 整份都是英文，
         // 报出来只会是一张无用的长清单。这种情况跳过统计。
-        val currentIsEnglish = context.resources.configuration.locales
-            .getOrNull(0)?.language == "en"
+        // LocaleList 没有 getOrNull；空列表时 [0] 会抛，所以先判 size。
+        val locales = context.resources.configuration.locales
+        val currentIsEnglish = locales.size() > 0 && locales[0].language == "en"
         val untranslated: List<String> = if (currentIsEnglish) {
             emptyList()
         } else {
