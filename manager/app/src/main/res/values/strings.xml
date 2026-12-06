@@ -907,6 +907,11 @@
     <string name="language_packs">Language packs</string>
     <string name="language_packs_empty">No packs imported yet.</string>
     <string name="language_import">Import a language pack…</string>
+    <string name="language_export_example">Export a pack template</string>
+    <string name="language_export_default_name">My language pack</string>
+    <string name="language_export_done">Exported %1$s</string>
+    <string name="language_export_failed">Export failed: %1$s</string>
+    <string name="language_export_help">Exports every string in the current language as JSON. Edit the values on the right (leave the resource names alone) and import it back.</string>
     <string name="language_delete_pack">Delete “%1$s”</string>
     <string name="language_pack_entries">%1$d entries</string>
     <string name="language_pack_help">A pack is a JSON file: {"name": "…", "locale": "ja", "strings": {"resource_name": "text"}}. Keys are the names in strings.xml; entries you leave out keep the built-in text.</string>

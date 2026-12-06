@@ -18,10 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.data.dynamicmanager.DynamicManagerRepository
+import me.diksu.ultra.ksuApp
 import me.diksu.ultra.data.dynamicmanager.DynamicManagerState
 import me.diksu.ultra.data.dynamicmanager.ManagerSign
 import me.diksu.ultra.ui.component.FeatureActionButton
@@ -96,12 +98,46 @@ fun DynamicManagerScreen() {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        // ksud 以 root 身份读这个路径；用选择器给的路径而不是自己拼。
-        val path = uri.path ?: run {
-            error = "拿不到文件路径（可能是 content:// 形式的 URI）"
-            return@rememberLauncherForActivityResult
+        // 以前这里直接把 uri.path 交给 ksud。那是错的：文件选择器给的是
+        // content:// URI，uri.path 是 "/document/primary:Download/x.apk"
+        // 这种**文档 id**，不是文件系统路径，ksud 以 root 也打不开它。
+        // 表现就是「选完 APK 什么都没发生」。
+        //
+        // 正确做法：管理器用 contentResolver 把内容复制到自己的缓存目录，
+        // 再把那个真实路径交给 ksud。不直接 readBytes() 是因为 APK 可能
+        // 几百 MB，而签名只需要文件尾部 —— 落盘比塞进内存更稳。
+        scope.launch {
+            busy = true
+            error = null
+            notice = null
+            val staged = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dir = File(ksuApp.cacheDir, "apk_sign").apply { mkdirs() }
+                    val target = File(dir, "picked.apk")
+                    ksuApp.contentResolver.openInputStream(uri)?.use { input ->
+                        target.outputStream().use { output -> input.copyTo(output) }
+                    } ?: error("无法读取所选文件")
+                    target
+                }
+            }
+            staged.fold(
+                onSuccess = { file ->
+                    val outcome = withContext(Dispatchers.IO) {
+                        repository.addFromApk(file.absolutePath)
+                    }
+                    outcome.fold(
+                        onSuccess = { notice = "已从 APK 登记签名" },
+                        onFailure = { error = it.message ?: it::class.java.simpleName },
+                    )
+                    // 复制出来的临时文件用完就删：除了省空间，
+                    // 也避免用户在缓存里留下一个可被其它应用读到的 APK 副本。
+                    file.delete()
+                },
+                onFailure = { error = "读取所选文件失败：${it.message}" },
+            )
+            busy = false
+            withContext(Dispatchers.IO) { repository.read() }.onSuccess { state = it }
         }
-        mutate({ repository.addFromApk(path) }, "已从 APK 登记签名")
     }
 
     LaunchedEffect(Unit) { refresh() }

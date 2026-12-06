@@ -755,6 +755,11 @@ fun MainScreen(
                             // Rounded on the rail side only: the panel runs to the end of the screen,
                             // so the two corners out there would be a curve against the bezel for no
                             // reason — the page owns that area all the way over.
+                            // 挖孔/刘海的顶部高度：状态栏收起来后它是唯一的顶部安全距离。
+                            val cutoutTopPadding = WindowInsets.displayCutout
+                                .asPaddingValues()
+                                .calculateTopPadding()
+
                             val pagePanelShape = RoundedCornerShape(
                                 topStart = PANEL_CORNER,
                                 topEnd = 0.dp,
@@ -766,8 +771,14 @@ fun MainScreen(
                                     .fillMaxSize()
                                     // The top line sits just under the status-bar icons: left at the
                                     // raw inset it stood 165px off the top against 74px at the bottom.
+                                    //
+                                    // 但「减 20dp」只在状态栏可见时成立。美化版会把状态栏收起来，
+                                    // 此时 inset 变成 0，`0 + 8 - 20` 是**负 padding** —— 内容会被
+                                    // 顶出屏幕上方，正好压在挖孔摄像头上。所以这里必须夹到非负，
+                                    // 并且把挖孔本身也算进顶部安全距离。
                                     .padding(
-                                        top = panelInsets.calculateTopPadding() + 8.dp - 20.dp,
+                                        top = (panelInsets.calculateTopPadding() + 8.dp - 20.dp)
+                                            .coerceAtLeast(cutoutTopPadding),
                                         bottom = panelInsets.calculateBottomPadding() + 8.dp,
                                     )
                                     .clip(pagePanelShape)

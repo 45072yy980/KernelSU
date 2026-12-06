@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
 import me.diksu.ultra.i18n.AppLanguage
 import me.diksu.ultra.i18n.LanguagePack
+import me.diksu.ultra.i18n.LanguagePackExporter
 import me.diksu.ultra.i18n.LanguagePackStore
 import me.diksu.ultra.ui.component.FeatureCard
 import me.diksu.ultra.ui.component.FeatureMessage
@@ -33,6 +35,9 @@ import me.diksu.ultra.ui.component.FeatureScaffold
 import me.diksu.ultra.ui.component.FeatureSectionTitle
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.navigation3.LocalNavigator
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 内置语种：只列管理器真的带了资源的那些。
@@ -98,6 +103,8 @@ fun LanguageScreen() {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val store = remember { LanguagePackStore(context) }
+    // 导出要读全部资源再写文件，放主线程会卡顿。
+    val scope = rememberCoroutineScope()
 
     var choice by remember { mutableStateOf(AppLanguage.choice(context)) }
     var packs by remember { mutableStateOf(store.list()) }
@@ -113,6 +120,38 @@ fun LanguageScreen() {
         choice = newChoice
         status = null
         activity?.recreate()
+    }
+
+    // 导出示例：用 SAF 让用户自己选保存位置，不假设外部存储目录存在。
+    // 内容先生成好放进状态，等选完位置再写 —— CreateDocument 的回调是异步的。
+    var pendingExport by remember { mutableStateOf<String?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        val body = pendingExport
+        pendingExport = null
+        if (uri == null || body == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val outcome = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(body.toByteArray(Charsets.UTF_8))
+                    } ?: error("无法写入所选位置")
+                }
+            }
+            // 报用户实际选中的文件名，不是我们建议的那个 —— 两者可能不同。
+            val shownName = uri.lastPathSegment ?: LanguagePackExporter.suggestedFileName()
+            outcome.fold(
+                onSuccess = {
+                    status = context.getString(R.string.language_export_done, shownName)
+                    statusIsError = false
+                },
+                onFailure = {
+                    status = context.getString(R.string.language_export_failed, it.message ?: "未知错误")
+                    statusIsError = true
+                },
+            )
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(
@@ -205,6 +244,27 @@ fun LanguageScreen() {
                         text = stringResource(R.string.language_import),
                         onClick = { importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     )
+                    FeatureActionButtonInline(
+                        text = stringResource(R.string.language_export_example),
+                        onClick = {
+                            pendingExport = runCatching {
+                                LanguagePackExporter.build(
+                                    context,
+                                    context.getString(R.string.language_export_default_name),
+                                )
+                            }.getOrElse {
+                                status = context.getString(
+                                    R.string.language_export_failed,
+                                    it.message ?: "未知错误",
+                                )
+                                statusIsError = true
+                                null
+                            }
+                            if (pendingExport != null) {
+                                exportLauncher.launch(LanguagePackExporter.suggestedFileName())
+                            }
+                        },
+                    )
                     packs.forEach { pack ->
                         FeatureActionButtonInline(
                             text = stringResource(R.string.language_delete_pack, pack.name),
@@ -227,6 +287,12 @@ fun LanguageScreen() {
                     muted = true,
                     size = 13,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                )
+                FeatureText(
+                    text = stringResource(R.string.language_export_help),
+                    muted = true,
+                    size = 13,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )
             }
             item { Spacer(Modifier.height(24.dp)) }

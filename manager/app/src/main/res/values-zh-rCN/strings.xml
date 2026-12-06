@@ -870,6 +870,11 @@
     <string name="language_packs">语言包</string>
     <string name="language_packs_empty">还没有导入语言包。</string>
     <string name="language_import">导入语言包…</string>
+    <string name="language_export_example">导出语言包示例</string>
+    <string name="language_export_default_name">我的语言包</string>
+    <string name="language_export_done">已导出 %1$s</string>
+    <string name="language_export_failed">导出失败：%1$s</string>
+    <string name="language_export_help">导出会把当前语言的全部词条写成一份 JSON。改右边的值（左边是资源名，别改），导入即可生效。</string>
     <string name="language_delete_pack">删除「%1$s」</string>
     <string name="language_pack_entries">%1$d 条词条</string>
     <string name="language_pack_help">语言包是一个 JSON：{"name": "…", "locale": "ja", "strings": {"资源名": "译文"}}。键就是 strings.xml 里的名字；没写的词条沿用内置译文。</string>
