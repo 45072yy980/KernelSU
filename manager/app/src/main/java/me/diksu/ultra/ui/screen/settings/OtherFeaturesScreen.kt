@@ -423,7 +423,7 @@ private fun OtherFeaturesMaterial(
                         SegmentedListItem(
                             onClick = onOpenShizuku,
                             headlineContent = { Text("Shizuku") },
-                            supportingContent = { Text("内置 Shizuku 服务管理") },
+                            supportingContent = { Text(stringResource(R.string.misc_shizuku_service)) },
                             leadingContent = { Icon(Icons.Filled.WaterDrop, null) },
                         )
                     }
@@ -633,7 +633,7 @@ private fun OtherFeaturesMiuix(
                 Card(modifier = Modifier.padding(top = 12.dp)) {
                     ArrowPreference(
                         title = "Shizuku",
-                        summary = "内置 Shizuku 服务管理",
+                        summary = stringResource(R.string.misc_shizuku_service),
                         startAction = {
                             MiuixIcon(
                                 imageVector = Icons.Filled.WaterDrop,

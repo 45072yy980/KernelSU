@@ -14,11 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.diksu.ultra.R
 import me.diksu.ultra.data.envcheck.EnvCheckItem
 import me.diksu.ultra.data.envcheck.EnvCheckRepository
 import me.diksu.ultra.data.envcheck.EnvCheckResult
@@ -68,7 +70,7 @@ fun EnvCheckScreen() {
     }
 
     FeatureScaffold(
-        title = "环境检测",
+        title = stringResource(R.string.envcheck_title),
         onBack = { navigator.pop() },
     ) { padding ->
         LazyColumn(
@@ -78,8 +80,7 @@ fun EnvCheckScreen() {
             item {
                 FeatureCard {
                     FeatureText(
-                        text = "以未授权应用的视角，检查 root 痕迹实际暴露成什么样。" +
-                            "探针会先降权到普通应用 UID 再跑 —— 用 root 身份去扫是没有意义的。",
+                        text = stringResource(R.string.ec_intro),
                         size = 13,
                         muted = true,
                         modifier = Modifier.padding(16.dp),
@@ -90,7 +91,11 @@ fun EnvCheckScreen() {
             item {
                 FeatureCard {
                     FeatureActionButton(
-                        text = if (running) "检测中…" else if (result == null) "开始检测" else "重新检测",
+                        text = when {
+                running -> stringResource(R.string.ec_running)
+                result == null -> stringResource(R.string.ec_start)
+                else -> stringResource(R.string.ec_restart)
+            },
                         enabled = !running,
                         onClick = { runCheck() },
                     )
@@ -106,7 +111,7 @@ fun EnvCheckScreen() {
 
             result?.let { checked ->
                 item {
-                    FeatureSectionTitle("结论")
+                    FeatureSectionTitle(stringResource(R.string.ec_conclusion))
                     FeatureCard {
                         FeatureText(
                             text = verdictText(checked),
@@ -114,7 +119,7 @@ fun EnvCheckScreen() {
                             modifier = Modifier.padding(16.dp),
                         )
                         FeatureText(
-                            text = "探针 UID ${checked.uid} · ${checked.context}",
+                            text = stringResource(R.string.ec_probe_uid, checked.uid, checked.context),
                             size = 11,
                             muted = true,
                             modifier = Modifier.padding(horizontal = 16.dp),
@@ -124,7 +129,7 @@ fun EnvCheckScreen() {
                 }
 
                 item {
-                    FeatureSectionTitle("各项结果")
+                    FeatureSectionTitle(stringResource(R.string.ec_items))
                     FeatureCard {
                         checked.items.forEach { item ->
                             EnvCheckRow(item)
@@ -135,8 +140,7 @@ fun EnvCheckScreen() {
                 item {
                     FeatureCard {
                         FeatureText(
-                            text = "只覆盖本地静态痕迹，不保证通过 Play Integrity 或服务端风控。" +
-                                "「未验证」表示探针没能拿到可信结论，不等于安全。",
+                            text = stringResource(R.string.ec_disclaimer),
                             size = 12,
                             muted = true,
                             modifier = Modifier.padding(16.dp),
@@ -154,9 +158,9 @@ fun EnvCheckScreen() {
 @Composable
 private fun EnvCheckRow(item: EnvCheckItem) {
     val status = when (item.exposed) {
-        true -> "已暴露"
-        false -> "干净"
-        null -> "未验证"
+        true -> stringResource(R.string.ec_exposed)
+        false -> stringResource(R.string.ec_clean)
+        null -> stringResource(R.string.ec_unverified)
     }
     FeatureCard {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -203,20 +207,20 @@ private val AccentGood = Color(0xFF2FA84F)
  */
 private fun verdictText(result: EnvCheckResult): String {
     if (result.selinuxLimited) {
-        return "未能切到未授权应用的 SELinux 域，本次结果全部不可信（未验证）"
+        return stringResource(R.string.ec_no_selinux_domain)
     }
-    if (result.items.isEmpty()) return "没有拿到任何探测结果"
+    if (result.items.isEmpty()) return stringResource(R.string.ec_no_results)
     val exposed = result.items.count { it.exposed == true }
     val unverified = result.items.count { !it.verified }
     val clean = result.items.count { it.exposed == false }
     return buildString {
-        append("共 ${result.items.size} 项：")
-        append("已暴露 $exposed、干净 $clean")
-        if (unverified > 0) append("、未验证 $unverified")
+        append(stringResource(R.string.ec_summary_count, result.items.size))
+        append(stringResource(R.string.ec_summary_detail, exposed, clean))
+        if (unverified > 0) append(stringResource(R.string.ec_summary_unverified, unverified))
         when {
-            exposed > 0 -> append("。检测方能看到 root 痕迹。")
-            unverified > 0 -> append("。有未验证项，不能据此认为安全。")
-            else -> append("。当前未发现暴露面。")
+            exposed > 0 -> append(stringResource(R.string.ec_summary_exposed_tail))
+            unverified > 0 -> append(stringResource(R.string.ec_summary_unverified_tail))
+            else -> append(stringResource(R.string.ec_summary_clean_tail))
         }
     }
 }

@@ -2,6 +2,7 @@ package me.diksu.ultra.jailbreak
 
 import android.content.Context
 import android.util.Log
+import me.diksu.ultra.R
 import me.diksu.ultra.data.repository.SettingsRepositoryImpl
 import me.diksu.ultra.ksuApp
 import me.diksu.ultra.exploit.synopt.SynOptRunner
@@ -97,10 +98,10 @@ object AutoEscalation {
     }
 
     fun description(method: String): String = when (method) {
-        METHOD_GHOSTKEY -> "月虹的 GhostKey（CVE-2026-98260），需要 Shizuku 做 ftrace 校准"
-        METHOD_GHOSTLOCK -> "按内核构建号定制的 CVE 链，链条最短，成功率最高"
-        METHOD_DIRTYFRAG -> "页缓存写（IPsec ESP + splice），覆盖的内核版本更广"
-        METHOD_SYNOPT -> "SynOpt（CVE-2026-98432）：ireq_opt use-after-free，走 tun 投递伪造 SYN"
+        METHOD_GHOSTKEY -> ksuApp.getString(R.string.ae2_desc_ghostkey)
+        METHOD_GHOSTLOCK -> ksuApp.getString(R.string.ae2_desc_ghostlock)
+        METHOD_DIRTYFRAG -> ksuApp.getString(R.string.ae2_desc_dirtyfrag)
+        METHOD_SYNOPT -> ksuApp.getString(R.string.ae2_desc_synopt)
         else -> ""
     }
 
@@ -182,23 +183,28 @@ object AutoEscalation {
             if (streak >= MAX_CRASH_STREAK) {
                 // 直接关掉总开关：留着它下次开机还会再跑，用户不一定记得来关。
                 enabled = false
-                return "连续 $streak 次开机崩溃，已自动关闭自动提权" +
-                    "（上次停在：${pendingCrash.method}${pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" }}）"
+                return ksuApp.getString(
+                    R.string.ae2_crash_disabled,
+                    streak,
+                    pendingCrash.method + pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" },
+                )
             }
-            return "上次提权把设备搞崩了（停在 ${pendingCrash.method}" +
-                "${pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" }}），本次开机先不重试"
+            return ksuApp.getString(
+                R.string.ae2_crash_skip,
+                pendingCrash.method + pendingCrash.stage.let { if (it.isBlank()) "" else "/$it" },
+            )
         }
 
         val lastBoot = prefs().getString(KEY_LAST_BOOT_ID, "").orEmpty()
         if (bootId.isNotEmpty() && bootId == lastBoot) {
-            return "本次开机已经尝试过"
+            return ksuApp.getString(R.string.ae2_tried_this_boot)
         }
         val streak = prefs().getInt(KEY_FAIL_STREAK, 0)
         if (streak >= MAX_FAIL_STREAK) {
-            return "连续失败 $streak 次，已暂停自动尝试（可在面板里手动重试）"
+            return ksuApp.getString(R.string.ae2_fail_paused, streak)
         }
         if (runCatching { me.diksu.ultra.Natives.isSafeMode }.getOrDefault(false)) {
-            return "设备处于安全模式"
+            return ksuApp.getString(R.string.ae2_safe_mode)
         }
         return null
     }
@@ -330,23 +336,23 @@ object AutoEscalation {
     fun run(context: Context, onLog: (String) -> Unit = {}): Outcome {
         val methods = order.filter { isAvailable(context, it) }
         if (methods.isEmpty()) {
-            val message = "没有可用的提权方式（二进制未随包内置）"
+            val message = ksuApp.getString(R.string.ae2_no_methods)
             record(false, "", message)
             onLog(message)
             return Outcome(false, "", message)
         }
         if (runCatching { rootAvailable() }.getOrDefault(false)) {
-            val message = "已经有 root，跳过提权"
+            val message = ksuApp.getString(R.string.ae2_already_root)
             record(true, "", message)
             onLog(message)
             return Outcome(true, "", message)
         }
 
-        onLog("开始自动提权，顺序：${methods.joinToString(" → ") { label(it) }}")
+        onLog(ksuApp.getString(R.string.ae2_start_log, methods.joinToString(" → ") { label(it) }))
         var lastError = ""
         try {
             for ((index, method) in methods.withIndex()) {
-                onLog("== [${index + 1}/${methods.size}] 尝试 ${label(method)} ==")
+                onLog(ksuApp.getString(R.string.ae2_try_log, index + 1, methods.size, label(method)))
                 // 动手之前先落盘。提权链会写内核，写错就是 panic 重启 ——
                 // 那时这行之后的代码一行都跑不到，只能靠这笔标记让下次开机知道
                 // "上次是崩在这里的"。
@@ -365,7 +371,7 @@ object AutoEscalation {
                             // 临时 root / 别人的 KernelSU 都不算自动提权成功；
                             // 必须是这次用 DikSU 自带 ko 接管的才算。
                             if (r.foreignKsu) {
-                                onLog("内核里已有别的 KernelSU，需要重启后重跑")
+                                onLog(ksuApp.getString(R.string.ae2_foreign_ksu))
                             }
                             r.ok && !r.foreignKsu && r.ksuLoaded
                         }
@@ -380,7 +386,7 @@ object AutoEscalation {
 
                         METHOD_SYNOPT -> {
                             val r = SynOptRunner(context).run(SynOptRunner.Phase.LEAK, onLog = stagedLog)
-                            if (r.ok) onLog("SynOpt 只到泄露阶段；写原语需要手动在弹窗里选「允许写入」")
+                            if (r.ok) onLog(ksuApp.getString(R.string.ae2_synopt_partial))
                             // 泄露不等于提权；ROOT 段没有实机验证前不在这里报成功。
                             false
                         }
@@ -388,21 +394,21 @@ object AutoEscalation {
                     }
                 } catch (t: Throwable) {
                     Log.e(TAG, "method $method crashed", t)
-                    onLog("${label(method)} 异常：${t.message}")
+                    onLog(ksuApp.getString(R.string.ae2_exception, label(method), t.message.orEmpty()))
                     false
                 }
                 if (ok) {
-                    val message = "${label(method)} 成功"
+                    val message = ksuApp.getString(R.string.ae2_method_ok, label(method))
                     prefs().edit().putInt(KEY_FAIL_STREAK, 0)
                         .putInt(KEY_CRASH_STREAK, 0).apply()
                     record(true, method, message)
                     onLog(message)
                     return Outcome(true, method, message)
                 }
-                lastError = "${label(method)} 失败"
-                onLog("== ${label(method)} 失败，继续下一种 ==")
+                lastError = ksuApp.getString(R.string.ae2_method_failed, label(method))
+                onLog(ksuApp.getString(R.string.ae2_method_failed_log, label(method)))
             }
-            val message = "全部方式都失败：${methods.joinToString("、") { label(it) }}"
+            val message = ksuApp.getString(R.string.ae2_all_failed, methods.joinToString("、") { label(it) })
             val streak = prefs().getInt(KEY_FAIL_STREAK, 0) + 1
             prefs().edit().putInt(KEY_FAIL_STREAK, streak).apply()
             record(false, methods.last(), message)

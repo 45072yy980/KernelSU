@@ -15,8 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.screen.susfs.SusfsTextField
 import me.diksu.ultra.ui.util.clearManagerHidden
@@ -62,9 +64,9 @@ fun ManagerHiddenRecovery(content: @Composable () -> Unit) {
 
     if (asking) {
         AppAlertDialog(
-            title = "解除伪装",
+            title = stringResource(R.string.misc_unmask),
             onDismissRequest = { asking = false },
-            confirmText = "确定",
+            confirmText = stringResource(R.string.misc_ok),
             onConfirm = {
                 val entry = typed
                 // Off the main thread: this reads the trigger file and may run two root
@@ -77,19 +79,19 @@ fun ManagerHiddenRecovery(content: @Composable () -> Unit) {
                     Handler(Looper.getMainLooper()).post {
                         if (ok) {
                             asking = false
-                            Toast.makeText(context, "已解除", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.misc_unmask_ok), Toast.LENGTH_SHORT).show()
                         } else {
                             wrong = true
                         }
                     }
                 }.start()
             },
-            dismissText = "取消",
+            dismissText = stringResource(R.string.sk_cancel),
             confirmEnabled = typed.isNotEmpty(),
         ) {
             Column {
                 FeatureText(
-                    text = "输入解除码。忘了的话，在计算器里输入的也是同一个码。",
+                    text = stringResource(R.string.misc_unmask_hint),
                     size = 13,
                     muted = true,
                 )
@@ -99,14 +101,14 @@ fun ManagerHiddenRecovery(content: @Composable () -> Unit) {
                         typed = entry.filter { it.isDigit() }
                         wrong = false
                     },
-                    label = "解除码",
+                    label = stringResource(R.string.misc_unmask_code),
                     modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
                 )
                 if (wrong) {
                     // The old behaviour said nothing at all, which left "wrong code" and
                     // "nothing happened" looking identical. The code is still not revealed:
                     // this only says the entry was not it.
-                    FeatureText(text = "解除码不对", size = 13, modifier = Modifier.padding(top = 8.dp))
+                    FeatureText(text = stringResource(R.string.misc_unmask_code_wrong), size = 13, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }

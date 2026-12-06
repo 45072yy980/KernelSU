@@ -2,6 +2,8 @@ package me.diksu.ultra.ui.screen.susfs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import me.diksu.ultra.R
+import me.diksu.ultra.ksuApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,7 +100,7 @@ class SusfsViewModel : ViewModel() {
     fun addRule(rule: SusfsRule) {
         _state.update { state ->
             if (state.draft.rules.any { it.key == rule.key }) {
-                state.copy(message = "这条规则已经在列表里")
+                state.copy(message = ksuApp.getString(R.string.misc_rule_exists))
             } else {
                 state.copy(
                     draft = state.draft.copy(rules = state.draft.rules + rule),
@@ -124,7 +126,7 @@ class SusfsViewModel : ViewModel() {
         val current = _state.value
         if (current.busy) return
         if (!current.dirty) {
-            _state.update { it.copy(message = "没有待应用的改动") }
+            _state.update { it.copy(message = ksuApp.getString(R.string.misc_no_changes)) }
             return
         }
         viewModelScope.launch {
@@ -154,7 +156,7 @@ class SusfsViewModel : ViewModel() {
         val parsed = try {
             repository.preview(text)
         } catch (e: SusfsConfigException) {
-            _state.update { it.copy(message = "导入失败：${e.message}") }
+            _state.update { it.copy(message = ksuApp.getString(R.string.misc_import_failed_reason, e.message.orEmpty())) }
             return
         }
         val diff = parsed.diffFrom(_state.value.draft)
@@ -180,7 +182,7 @@ class SusfsViewModel : ViewModel() {
             val result = withContext(Dispatchers.IO) { SusfsCommands.exportJson() }
             _state.update { it.copy(busy = false) }
             if (!result.ok) {
-                reportMessage("读取内核配置失败：${result.output.take(120)}")
+                reportMessage(ksuApp.getString(R.string.misc_kernel_config_read_failed, result.output.take(120)))
                 return@launch
             }
             importConfig(result.output)
@@ -191,7 +193,7 @@ class SusfsViewModel : ViewModel() {
     fun requestResetDefaults() {
         val current = _state.value.draft
         if (current.rules.isEmpty() && current.enabled.values.none { it }) {
-            reportMessage("当前已经是默认配置")
+            reportMessage(ksuApp.getString(R.string.misc_already_default))
             return
         }
         _state.update { it.copy(pendingReset = true) }

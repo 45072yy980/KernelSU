@@ -457,8 +457,8 @@ fun HomeWallpaperPreference() {
             }
         }
         ArrowPreference(
-            title = "选择视频背景",
-            summary = "首页背景循环播放所选视频(静音),与静态壁纸互斥",
+            title = stringResource(R.string.misc_pick_video),
+            summary = stringResource(R.string.misc_pick_video_summary),
             startAction = {},
             onClick = {
                 videoPicker.launch(

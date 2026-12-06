@@ -154,7 +154,7 @@ fun KeymintScreen() {
             act {
                 val asset = context.assets.open("omk-fixprops.sh").use { it.readBytes().toString(Charsets.UTF_8) }
                 Keymint.setFixProps(enabled) { asset }
-                if (enabled) "已启用：开机时校正系统属性" else "已关闭并删除该脚本"
+                if (enabled) context.getString(R.string.misc_keymint_on) else context.getString(R.string.misc_keymint_off)
             }
         },
         onEditApps = { dialog = KeymintDialog.Apps },
@@ -163,7 +163,7 @@ fun KeymintScreen() {
         onRestart = { what ->
             act {
                 Keymint.restart(what)
-                if (what == "all") "已请求全部重启" else "已请求重启 $what"
+                if (what == "all") context.getString(R.string.misc_restart_all) else context.getString(R.string.misc_restart_target, what)
             }
         },
     )
@@ -184,7 +184,7 @@ fun KeymintScreen() {
                     dialog = KeymintDialog.None
                     act {
                         Keymint.saveScoop(packages)
-                        "已保存 ${packages.size} 个应用"
+                        context.getString(R.string.misc_saved_apps, packages.size)
                     }
                 },
             )
@@ -198,9 +198,9 @@ fun KeymintScreen() {
                     act {
                         Keymint.saveLogLevel(which, level)
                         if (which == "injector") {
-                            "injector 日志级别已设为 $level，立即生效"
+                            context.getString(R.string.misc_injector_log_level, level)
                         } else {
-                            "keymint 日志级别已设为 $level，重启 keymint 后完全生效"
+                            context.getString(R.string.misc_keymint_log_level, level)
                         }
                     }
                 },
@@ -221,10 +221,10 @@ fun KeymintScreen() {
                 act {
                     val text = withContext(Dispatchers.IO) {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
-                            ?: error("读不到这个文件")
+                            ?: throw IllegalStateException(context.getString(R.string.misc_cannot_read_file))
                     }
                     Keymint.applyKeyboxContent(text)
-                    "已替换 keybox"
+                    context.getString(R.string.misc_keybox_replaced)
                 }
             }
             LaunchedEffect(Unit) {
@@ -240,7 +240,7 @@ fun KeymintScreen() {
                     act {
                         val text = downloadKeybox(url)
                         Keymint.applyKeyboxContent(text)
-                        "远程密钥已更新"
+                        context.getString(R.string.misc_remote_key_updated)
                     }
                 },
             )
@@ -1057,7 +1057,7 @@ private fun downloadKeybox(url: String): String {
         instanceFollowRedirects = true
     }
     try {
-        if (connection.responseCode !in 200..299) error("下载失败：HTTP ${connection.responseCode}")
+        if (connection.responseCode !in 200..299) throw IllegalStateException(context.getString(R.string.misc_download_failed, connection.responseCode))
         return connection.inputStream.use { stream -> stream.readBytes().toString(Charsets.UTF_8) }
     } finally {
         connection.disconnect()

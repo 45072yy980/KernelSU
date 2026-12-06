@@ -121,7 +121,7 @@ fun SusfsScreen() {
                         context.contentResolver.openInputStream(uri)?.use { it.readBytes().decodeToString() }
                     }.getOrNull()
                 }
-                if (text == null) vm.reportMessage("读取文件失败") else vm.importConfig(text)
+                if (text == null) vm.reportMessage(context.getString(R.string.misc_import_failed)) else vm.importConfig(text)
             }
         }
     }
@@ -134,7 +134,7 @@ fun SusfsScreen() {
                 withContext(Dispatchers.IO) {
                     runCatching { context.contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray()) } }
                 }
-                vm.reportMessage("已导出配置")
+                vm.reportMessage(context.getString(R.string.misc_exported))
             }
         }
     }

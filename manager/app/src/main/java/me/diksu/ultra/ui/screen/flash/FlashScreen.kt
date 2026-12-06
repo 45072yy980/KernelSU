@@ -51,7 +51,7 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     // ksud prints "[音量+] 继续安装" only when the partition guard is asking the user
     // to decide, and it blocks there for up to 60 seconds. Reading it back from the
     // log keeps the plumbing to one line and needs no new callback.
-    val waitingForKeys = flashingStatus == FlashingStatus.FLASHING && text.contains("音量+")
+    val waitingForKeys = flashingStatus == FlashingStatus.FLASHING && text.contains(context.getString(R.string.misc_volume_plus))
 
     SideEffect { onBackEnabledChange(backEnabled) }
     NavigationBackHandler(
@@ -91,8 +91,8 @@ fun FlashScreen(flashIt: FlashIt, onBackEnabledChange: (Boolean) -> Unit) {
     ) { result ->
         vpnConsentReady = result.resultCode == android.app.Activity.RESULT_OK
         if (!vpnConsentReady) {
-            logContent.append("VPN 授权被拒绝，SynOpt 无法投递报文\n")
-            text = text + "VPN 授权被拒绝，SynOpt 无法投递报文\n"
+            logContent.append(context.getString(R.string.misc_vpn_denied) + "\n")
+            text = text + context.getString(R.string.misc_vpn_denied) + "\n"
             flashingStatus = FlashingStatus.FAILED
         }
     }

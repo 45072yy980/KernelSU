@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import me.diksu.ultra.R
 import me.diksu.ultra.jailbreak.AutoEscalation
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.isMiuixFamily
@@ -143,13 +145,13 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
                     running = true
                     // 手动重试意味着用户认为链路应该能通：把开机自动尝试的失败计数清零。
                     AutoEscalation.resetFailStreak()
-                    log = listOf("准备开始…")
+                    log = listOf(stringResource(R.string.ae_preparing))
                     val outcome = withContext(Dispatchers.IO) {
                         AutoEscalation.run(context) { line ->
                             log = log + line
                         }
                     }
-                    log = log + (if (outcome.success) "完成：${outcome.message}" else "失败：${outcome.message}")
+                    log = log + (if (outcome.success) stringResource(R.string.ae_log_done, outcome.message) else stringResource(R.string.ae_log_failed, outcome.message))
                     last = AutoEscalation.lastAttempt()
                     crash = AutoEscalation.lastCrash()
                     running = false
@@ -180,12 +182,12 @@ private fun formatTime(millis: Long): String =
     runCatching { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(millis)) }.getOrDefault("")
 
 private fun lastAttemptText(last: AutoEscalation.LastAttempt?): String {
-    if (last == null) return "尚未尝试过自动提权"
+    if (last == null) return stringResource(R.string.ae_never_tried)
     val whenText = formatTime(last.atMillis)
     return if (last.success) {
-        "上次成功 · ${last.method.ifEmpty { "已有 root" }} · $whenText"
+        stringResource(R.string.ae_last_success, last.method.ifEmpty { stringResource(R.string.ae_already_root) }, whenText)
     } else {
-        "上次失败 · $whenText\n${last.detail}"
+        stringResource(R.string.ae_last_failed, whenText, last.detail)
     }
 }
 
@@ -198,9 +200,9 @@ private fun lastAttemptText(last: AutoEscalation.LastAttempt?): String {
  */
 private fun crashText(crash: AutoEscalation.CrashEvidence?): String? {
     if (crash == null) return null
-    val stage = crash.stage.ifBlank { "未知阶段" }
+    val stage = crash.stage.ifBlank { stringResource(R.string.ae_unknown_stage) }
     val whenText = if (crash.atMillis > 0) " · ${formatTime(crash.atMillis)}" else ""
-    return "上次停在 ${crash.method} / $stage$whenText"
+    return stringResource(R.string.ae_crash_summary, crash.method, stage, whenText)
 }
 
 // ── Miuix 皮肤 ──────────────────────────────────────────────────────────────
@@ -212,7 +214,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
     MiuixScaffold(
         topBar = {
             MiuixTopAppBar(
-                title = "自动提权并越狱",
+                title = stringResource(R.string.ae_title),
                 navigationIcon = {
                     MiuixIconButton(onClick = onBack) {
                         MiuixIcon(
@@ -238,14 +240,14 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             MiuixText(
-                                text = "开机自动提权",
+                                text = stringResource(R.string.ae_boot_enable),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(2.dp))
                             MiuixText(
-                                text = "由普通开机自启权限触发，不需要预先有 root；拿到 root 后立即停止",
+                                text = stringResource(R.string.ae_boot_enable_summary),
                                 fontSize = 12.sp,
                                 color = colorScheme.onSurfaceVariantSummary,
                             )
@@ -256,11 +258,14 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
             }
 
             item {
-                SmallTitle(text = "提权方式与顺序", modifier = Modifier.padding(top = 12.dp))
+                SmallTitle(
+                    text = stringResource(R.string.ae_methods_title),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
                 MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         MiuixText(
-                            text = "第一个失败会自动尝试下一个；上下箭头调整优先级",
+                            text = stringResource(R.string.ae_methods_summary),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                         )
@@ -306,7 +311,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                             MiuixIconButton(onClick = { actions.onMove(method, -1) }) {
                                 MiuixIcon(
                                     imageVector = Icons.Filled.KeyboardArrowUp,
-                                    contentDescription = "上移",
+                                    contentDescription = stringResource(R.string.ae_move_up),
                                     tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -314,7 +319,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                             MiuixIconButton(onClick = { actions.onMove(method, 1) }) {
                                 MiuixIcon(
                                     imageVector = Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = "下移",
+                                    contentDescription = stringResource(R.string.ae_move_down),
                                     tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -326,7 +331,10 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
             }
 
             item {
-                SmallTitle(text = "立即尝试", modifier = Modifier.padding(top = 12.dp))
+                SmallTitle(
+                    text = stringResource(R.string.ae_run_now),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
                 crashText(state.crash)?.let { line ->
                     MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
                         Row(
@@ -335,13 +343,13 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 MiuixText(
-                                    text = "上次把设备搞崩了",
+                                    text = stringResource(R.string.ae_crashed_before),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = AccentWarn,
                                 )
                                 MiuixText(
-                                    text = "$line\n再跑之前先确认这条链在这台设备上是通的",
+                                    text = stringResource(R.string.ae_confirm_rerun, line),
                                     fontSize = 11.sp,
                                     color = colorScheme.onSurfaceVariantSummary,
                                 )
@@ -356,7 +364,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             MiuixText(
-                                text = "手动跑一次回退链",
+                                text = stringResource(R.string.ae_run_chain),
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium,
                                 color = colorScheme.onSurface,
@@ -368,7 +376,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                             )
                         }
                         MiuixTextButton(
-                            text = if (state.running) "执行中…" else "开始",
+                            text = if (state.running) stringResource(R.string.ae_running) else stringResource(R.string.ae_start),
                             onClick = { actions.onRun() },
                         )
                     }
@@ -402,15 +410,13 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                 MiuixCard(modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         MiuixText(
-                            text = "说明",
+                            text = stringResource(R.string.ae_notes_title),
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
                             color = colorScheme.onSurface,
                         )
                         MiuixText(
-                            text = "越狱模式每次完整重启后都没有 root，所以自动提权只能在开机时从应用进程发起：" +
-                                "不预先假设有 root，也不写系统分区。开机提权会延长开机时间，失败还可能留下痕迹，" +
-                                "因此默认关闭；连续失败 3 次会自动暂停，直到你手动重试。",
+                            text = stringResource(R.string.ae_notes),
                             fontSize = 11.sp,
                             color = colorScheme.onSurfaceVariantSummary,
                             modifier = Modifier.padding(top = 4.dp),
@@ -433,7 +439,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("自动提权并越狱") },
+                title = { Text(stringResource(R.string.ae_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(MiuixIcons.Back, contentDescription = null)
@@ -457,9 +463,9 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("开机自动提权", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.ae_boot_enable), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "由普通开机自启权限触发，不需要预先有 root；拿到 root 后立即停止",
+                                text = stringResource(R.string.ae_boot_enable_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -476,9 +482,9 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                 ) {
                     Column {
                         Column(modifier = Modifier.padding(16.dp)) {
-                            Text("提权方式与顺序", style = MaterialTheme.typography.titleSmall)
+                            Text(stringResource(R.string.ae_methods_title), style = MaterialTheme.typography.titleSmall)
                             Text(
-                                text = "第一个失败会自动尝试下一个；上下箭头调整优先级",
+                                text = stringResource(R.string.ae_methods_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -523,10 +529,10 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                                     )
                                 }
                                 IconButton(onClick = { actions.onMove(method, -1) }) {
-                                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "上移")
+                                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.ae_move_up))
                                 }
                                 IconButton(onClick = { actions.onMove(method, 1) }) {
-                                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "下移")
+                                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.ae_move_down))
                                 }
                                 Switch(checked = selected, onCheckedChange = { actions.onToggleMethod(method) })
                             }
@@ -543,12 +549,12 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                     ) {
                         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                             Text(
-                                "上次把设备搞崩了",
+                                stringResource(R.string.ae_crashed_before),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = scheme.error,
                             )
                             Text(
-                                text = "$line\n再跑之前先确认这条链在这台设备上是通的",
+                                text = stringResource(R.string.ae_confirm_rerun, line),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = scheme.onSurfaceVariant,
                             )
@@ -565,7 +571,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text("手动跑一次回退链", style = MaterialTheme.typography.titleSmall)
+                                Text(stringResource(R.string.ae_run_chain), style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     text = lastAttemptText(state.last),
                                     style = MaterialTheme.typography.bodySmall,
@@ -573,7 +579,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                                 )
                             }
                             TextButton(onClick = { actions.onRun() }) {
-                                Text(if (state.running) "执行中…" else "开始")
+                                Text(if (state.running) stringResource(R.string.ae_running) else stringResource(R.string.ae_start))
                             }
                         }
                         if (state.log.isNotEmpty()) {
@@ -609,11 +615,9 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                     colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
-                        Text("说明", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.ae_notes_title), style = MaterialTheme.typography.titleSmall)
                         Text(
-                            text = "越狱模式每次完整重启后都没有 root，所以自动提权只能在开机时从应用进程发起：" +
-                                "不预先假设有 root，也不写系统分区。开机提权会延长开机时间，失败还可能留下痕迹，" +
-                                "因此默认关闭；连续失败 3 次会自动暂停，直到你手动重试。",
+                            text = stringResource(R.string.ae_notes),
                             style = MaterialTheme.typography.bodySmall,
                             color = scheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),

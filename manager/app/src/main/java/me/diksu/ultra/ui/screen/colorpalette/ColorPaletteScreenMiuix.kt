@@ -190,8 +190,8 @@ fun ColorPaletteScreenMiuix(
                         val glassContext = LocalContext.current
                         var dimValue by remember { mutableFloatStateOf(BackgroundDim.value.floatValue) }
                         BasicComponent(
-                            title = "背景暗度",
-                            summary = "首页图片/视频背景的压暗程度",
+                            title = stringResource(R.string.misc_bg_dim),
+                            summary = stringResource(R.string.misc_bg_dim_summary),
                             endActions = {
                                 Text(
                                     text = "${(dimValue * 100).toInt()}%",

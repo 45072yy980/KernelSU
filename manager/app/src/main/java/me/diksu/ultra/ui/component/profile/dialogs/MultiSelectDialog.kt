@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.material.SegmentedCheckboxItem
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
@@ -148,7 +149,7 @@ fun <T> MultiSelectDialog(
             ) {
                 Text(
                     text = if (maxSelection == Int.MAX_VALUE) {
-                        "${draft.size} 项"
+                        stringResource(R.string.misc_selected_count, draft.size)
                     } else {
                         "${draft.size} / $maxSelection"
                     },
@@ -167,7 +168,7 @@ fun <T> MultiSelectDialog(
                     },
                     enabled = draft != selectedItems,
                 ) {
-                    Text("应用")
+                    Text(stringResource(R.string.misc_apps))
                 }
             }
         }

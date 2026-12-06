@@ -1,5 +1,7 @@
 package me.diksu.ultra.data.dynamicmanager
 
+import me.diksu.ultra.R
+import me.diksu.ultra.ksuApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.ui.util.getKsuDaemonPath
@@ -80,15 +82,21 @@ class DynamicManagerRepository {
         val output = execute("dynamic-manager list --json")
         val json = runCatching { JSONObject(output) }.getOrNull()
             ?: return@withContext Result.failure(
-                IllegalStateException("输出不是 JSON：${output.take(160)}"),
+                IllegalStateException(
+                    ksuApp.getString(R.string.misc_io_not_json, output.take(160)),
+                ),
             )
         if (!json.optBoolean("ok", false)) {
-            val message = json.optString("error").ifBlank { "读取失败" }
+            val message = json.optString("error").ifBlank { ksuApp.getString(R.string.misc_read_failed) }
             return@withContext Result.failure(IllegalStateException(message))
         }
         runCatching { DynamicManagerState.parse(output) }.fold(
             onSuccess = { Result.success(it) },
-            onFailure = { Result.failure(IllegalStateException("解析失败：${it.message}")) },
+            onFailure = { Result.failure(
+                    IllegalStateException(
+                        ksuApp.getString(R.string.misc_parse_failed, it.message.orEmpty()),
+                    ),
+                ) },
         )
     }
 
@@ -119,7 +127,7 @@ class DynamicManagerRepository {
         val output = execute(args)
         // 失败的命令可能没输出，此时把空当失败处理，不要假装成功。
         return if (output.isBlank()) {
-            Result.failure(IllegalStateException("命令没有输出，可能失败了"))
+            Result.failure(IllegalStateException(ksuApp.getString(R.string.misc_no_output)))
         } else {
             Result.success(Unit)
         }

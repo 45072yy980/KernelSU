@@ -749,7 +749,7 @@ private fun MiuixAppListEmpty(state: ShizukuUiState) {
                 state.appsError?.let { err ->
                     Spacer(Modifier.height(4.dp))
                     MiuixText(
-                        text = "server 返回失败：$err",
+                        text = stringResource(R.string.misc_server_failed, err),
                         fontSize = 11.sp,
                         color = colorScheme.error,
                     )

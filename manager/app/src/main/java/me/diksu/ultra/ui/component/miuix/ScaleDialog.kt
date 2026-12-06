@@ -65,7 +65,7 @@ fun ScaleDialog(
             val inRange = parsed != null && parsed in 80..110
             if (!inRange) {
                 Text(
-                    text = "请输入 80 到 110 之间的整数",
+                    text = stringResource(R.string.misc_integer_80_110),
                     modifier = Modifier.padding(bottom = 8.dp),
                     color = colorScheme.error,
                 )

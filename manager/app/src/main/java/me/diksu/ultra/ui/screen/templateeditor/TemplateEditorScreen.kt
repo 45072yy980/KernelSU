@@ -155,7 +155,10 @@ fun TemplateEditorScreen(template: TemplateViewModel.TemplateInfo, readOnly: Boo
             confirmDestructive = true,
         ) {
             FeatureText(
-                text = currentTemplate.name.ifBlank { currentTemplate.id } + " · 删除后无法恢复。",
+                text = stringResource(
+                                    R.string.misc_delete_irreversible,
+                                    currentTemplate.name.ifBlank { currentTemplate.id },
+                                ),
                 size = 14,
             )
         }

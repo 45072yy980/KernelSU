@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -248,7 +249,7 @@ private fun PermissionCardMiuix(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     MiuixText(
-                        text = "Shizuku 权限请求",
+                        text = stringResource(R.string.sk_perm_title),
                         fontSize = 14.sp,
                         color = colorScheme.onSurfaceVariantSummary,
                     )
@@ -265,24 +266,24 @@ private fun PermissionCardMiuix(
 
             PermissionOptionMiuix(
                 icon = Icons.Filled.Check,
-                title = "允许",
-                subtitle = "永久允许该应用使用 Shizuku",
+                title = stringResource(R.string.sk_allow),
+                subtitle = stringResource(R.string.sk_allow_always),
                 container = colorScheme.primaryContainer,
                 content = colorScheme.onPrimaryContainer,
                 onClick = onAllow,
             )
             PermissionOptionMiuix(
                 icon = Icons.Outlined.Timelapse,
-                title = "仅一次",
-                subtitle = "本次允许，下次重新询问",
+                title = stringResource(R.string.sk_allow_once),
+                subtitle = stringResource(R.string.sk_allow_once_sub),
                 container = colorScheme.surfaceVariant,
                 content = colorScheme.onSurface,
                 onClick = onAllowOnce,
             )
             PermissionOptionMiuix(
                 icon = Icons.Filled.Block,
-                title = "拒绝",
-                subtitle = "拒绝该应用使用 Shizuku",
+                title = stringResource(R.string.sk_deny),
+                subtitle = stringResource(R.string.sk_deny_sub),
                 container = colorScheme.surfaceVariant,
                 content = colorScheme.onSurface,
                 onClick = onDeny,
@@ -293,7 +294,7 @@ private fun PermissionCardMiuix(
                 horizontalArrangement = Arrangement.End,
             ) {
                 MiuixTextButton(
-                    text = "取消",
+                    text = stringResource(R.string.sk_cancel),
                     onClick = onDeny,
                 )
             }
@@ -390,7 +391,7 @@ private fun PermissionCardMaterial(
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Shizuku 权限请求",
+                        text = stringResource(R.string.sk_perm_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -407,24 +408,24 @@ private fun PermissionCardMaterial(
 
             PermissionOptionMaterial(
                 icon = Icons.Filled.Check,
-                title = "允许",
-                subtitle = "永久允许该应用使用 Shizuku",
+                title = stringResource(R.string.sk_allow),
+                subtitle = stringResource(R.string.sk_allow_always),
                 container = MaterialTheme.colorScheme.primaryContainer,
                 content = MaterialTheme.colorScheme.onPrimaryContainer,
                 onClick = onAllow,
             )
             PermissionOptionMaterial(
                 icon = Icons.Outlined.Timelapse,
-                title = "仅一次",
-                subtitle = "本次允许，下次重新询问",
+                title = stringResource(R.string.sk_allow_once),
+                subtitle = stringResource(R.string.sk_allow_once_sub),
                 container = MaterialTheme.colorScheme.surfaceContainer,
                 content = MaterialTheme.colorScheme.onSurface,
                 onClick = onAllowOnce,
             )
             PermissionOptionMaterial(
                 icon = Icons.Filled.Block,
-                title = "拒绝",
-                subtitle = "拒绝该应用使用 Shizuku",
+                title = stringResource(R.string.sk_deny),
+                subtitle = stringResource(R.string.sk_deny_sub),
                 container = MaterialTheme.colorScheme.surfaceContainer,
                 content = MaterialTheme.colorScheme.onSurface,
                 onClick = onDeny,
@@ -435,7 +436,7 @@ private fun PermissionCardMaterial(
                 horizontalArrangement = Arrangement.End,
             ) {
                 TextButton(onClick = onDeny) {
-                    Text("取消")
+                    Text(stringResource(R.string.sk_cancel))
                 }
             }
         }

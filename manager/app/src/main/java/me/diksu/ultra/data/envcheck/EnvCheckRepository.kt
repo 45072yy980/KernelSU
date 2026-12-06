@@ -1,5 +1,7 @@
 package me.diksu.ultra.data.envcheck
 
+import me.diksu.ultra.R
+import me.diksu.ultra.ksuApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.ui.util.getKsuDaemonPath
@@ -92,19 +94,27 @@ class EnvCheckRepository {
 
     suspend fun run(): Result<EnvCheckResult> = withContext(Dispatchers.IO) {
         val output = runCatching { execute() }.getOrNull()
-            ?: return@withContext Result.failure(IllegalStateException("命令执行失败"))
+            ?: return@withContext Result.failure(
+                IllegalStateException(ksuApp.getString(R.string.misc_exec_failed)),
+            )
         val json = runCatching { JSONObject(output) }.getOrNull()
             ?: return@withContext Result.failure(
-                IllegalStateException("输出不是 JSON：${output.take(160)}"),
+                IllegalStateException(
+                    ksuApp.getString(R.string.misc_io_not_json, output.take(160)),
+                ),
             )
         if (!json.optBoolean("ok", false)) {
-            val message = json.optString("error").ifBlank { "检测失败" }
+            val message = json.optString("error").ifBlank { ksuApp.getString(R.string.misc_check_failed) }
             return@withContext Result.failure(IllegalStateException(message))
         }
         runCatching { EnvCheckResult.parse(output) }
             .fold(
                 onSuccess = { Result.success(it) },
-                onFailure = { Result.failure(IllegalStateException("解析结果失败：${it.message}")) },
+                onFailure = { Result.failure(
+                    IllegalStateException(
+                        ksuApp.getString(R.string.misc_parse_result_failed, it.message.orEmpty()),
+                    ),
+                ) },
             )
     }
 

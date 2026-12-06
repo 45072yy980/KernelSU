@@ -143,7 +143,7 @@ private fun UidGidPanel(
                     label = "UID",
                     isError = uidText.isEmpty(),
                     supportingContent = if (uidText.isEmpty()) {
-                        { Text("留空会沿用上一个值") }
+                        { Text(stringResource(R.string.misc_blank_keeps_previous)) }
                     } else {
                         null
                     },
@@ -161,7 +161,7 @@ private fun UidGidPanel(
                     label = "GID",
                     isError = gidText.isEmpty(),
                     supportingContent = if (gidText.isEmpty()) {
-                        { Text("留空会沿用上一个值") }
+                        { Text(stringResource(R.string.misc_blank_keeps_previous)) }
                     } else {
                         null
                     },
