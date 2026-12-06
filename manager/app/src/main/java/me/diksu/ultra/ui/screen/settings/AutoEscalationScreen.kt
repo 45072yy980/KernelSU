@@ -117,6 +117,13 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    // stringResource 只能在 @Composable 上下文里调。下面 onRun 是普通 lambda、
+    // 里面还有 scope.launch 协程，都不是 Composable 上下文，所以文案在这里
+    // （函数体顶层，本函数是 @Composable）取好，再由 lambda 捕获。
+    val preparingText = stringResource(R.string.ae_preparing)
+    val doneTemplate = stringResource(R.string.ae_log_done_template)
+    val failedTemplate = stringResource(R.string.ae_log_failed_template)
+
     val actions = EscalationActions(
         onEnabledChange = { value ->
             enabled = value
@@ -141,11 +148,6 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
         },
         onRun = {
             if (!running) {
-                // stringResource 是 @Composable，只能在 Composable 上下文里调；
-                // 下面 scope.launch 的协程体不是，所以文案先在这里取好再捕获。
-                val preparingText = stringResource(R.string.ae_preparing)
-                val doneTemplate = stringResource(R.string.ae_log_done_template)
-                val failedTemplate = stringResource(R.string.ae_log_failed_template)
                 scope.launch {
                     running = true
                     // 手动重试意味着用户认为链路应该能通：把开机自动尝试的失败计数清零。
