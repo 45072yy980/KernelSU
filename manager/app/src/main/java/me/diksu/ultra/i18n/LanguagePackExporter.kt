@@ -39,12 +39,64 @@ object LanguagePackExporter {
         val strings = JSONObject()
         // 排序让生成的文件稳定：同样的内容每次导出的顺序一致，便于 diff。
         entries.toSortedMap().forEach { (key, value) -> strings.put(key, value) }
+
+        // 标出「当前语言下仍是英文基准」的条目。
+        //
+        // 为什么需要：中文界面上有 28 条其实没翻译、直接显示英文（SUSFS 的
+        // stat 字段、sulog 过滤器等）。用户导出一份模板想补齐，却看不出
+        // 哪些是缺的 —— 英文文本本身不说明任何问题。把这些 key 单独列出来，
+        // 用户才知道该补哪几条。
+        // 当前语言本身就是英文时，「未翻译」没有意义 —— 整份都是英文，
+        // 报出来只会是一张无用的长清单。这种情况跳过统计。
+        val currentIsEnglish = context.resources.configuration.locales
+            .getOrNull(0)?.language == "en"
+        val untranslated: List<String> = if (currentIsEnglish) {
+            emptyList()
+        } else {
+            entries
+                .filter { (name, value) ->
+                    // 值里没有中日韩字符，且与英文基准完全相同 → 没翻译。
+                    !value.any { it.code in 0x4E00..0x9FFF } &&
+                        enBaseline(context, name) == value
+                }
+                .keys
+                .sorted()
+        }
+
         return JSONObject().apply {
             put("name", packName)
             put("version", 1)
+            // 写清条目数，用户一眼能看出这份模板覆盖了多少。
+            // 之前没有这个字段，导出的条目数又少于 strings.xml 的总数
+            // （有些资源被 R8 裁掉、有些取值为空被跳过），
+            // 用户会以为导出不全。
+            put("entry_count", entries.size)
+            put(
+                "note",
+                "Exported from the current UI language. Edit only the values; " +
+                    "the keys are resource names. Entries you leave out keep the " +
+                    "built-in text, so a partial pack is fine.",
+            )
+            // 未翻译项清单：值为英文基准的条目，供补齐时对照。
+            put("untranslated", org.json.JSONArray(untranslated))
             put("strings", strings)
         }.toString(2)
     }
+
+    /**
+     * 取英文基准（`values/strings.xml`）里同名的值，用于判断某条目是不是
+     * 根本没翻译、直接沿用了英文。
+     *
+     * 做法是把资源配置切到英文再取一次。切不回去就算了 —— 这里失败只影响
+     * 「未翻译」清单的准确度，不能让它拖垮整个导出。
+     */
+    private fun enBaseline(context: Context, name: String): String? = runCatching {
+        val id = R.string::class.java.getField(name).getInt(null)
+        val config = android.content.res.Configuration(context.resources.configuration)
+        config.setLocale(java.util.Locale.ENGLISH)
+        val localized = context.createConfigurationContext(config)
+        localized.getString(id)
+    }.getOrNull()
 
     /** 建议的文件名：带时间戳，多次导出不会互相覆盖。 */
     fun suggestedFileName(): String {
