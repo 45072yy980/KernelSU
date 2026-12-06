@@ -35,6 +35,12 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 
 /**
  * 本构建链接的第三方库及其许可证。
@@ -71,6 +77,11 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
     val title = stringResource(R.string.open_source_license)
     val count = stringResource(R.string.open_source_license_count, libraries.size)
     MiuixScaffold(
+            // 外层面板已 consume 垂直 inset，这里只留水平方向，
+            // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
         topBar = {
             SmallTopAppBar(
                 title = title,

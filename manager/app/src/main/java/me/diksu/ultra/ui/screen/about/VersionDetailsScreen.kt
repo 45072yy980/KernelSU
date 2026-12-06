@@ -51,6 +51,12 @@ import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 
 /**
  * 三份版本 + 越狱运行自检。
@@ -195,6 +201,11 @@ private fun VersionDetailsScreenMiuix(
     val navigator = LocalNavigator.current
     val rows = versionRows(details)
     MiuixScaffold(
+            // 外层面板已 consume 垂直 inset，这里只留水平方向，
+            // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
         topBar = {
             SmallTopAppBar(
                 title = stringResource(id = R.string.version_details_title),

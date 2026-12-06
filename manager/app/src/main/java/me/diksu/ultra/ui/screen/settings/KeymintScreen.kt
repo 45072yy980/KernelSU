@@ -99,6 +99,12 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.math.roundToLong
 import me.diksu.ultra.ksuApp
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 
 /**
  * The Oh My Keymint panel that came over from DikSU, redone with this Manager's own components.
@@ -436,6 +442,11 @@ private fun keymintGroups(
 @Composable
 private fun KeymintMiuix(groups: List<KeymintGroup>, onBack: () -> Unit) {
     MiuixScaffold(
+            // 外层面板已 consume 垂直 inset，这里只留水平方向，
+            // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
         topBar = {
             MiuixTopAppBar(
                 title = stringResource(R.string.settings_keymint_config),

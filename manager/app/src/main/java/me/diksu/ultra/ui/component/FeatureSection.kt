@@ -1,5 +1,11 @@
 package me.diksu.ultra.ui.component
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -56,6 +62,14 @@ fun FeatureScaffold(
 ) {
     if (LocalUiMode.current.isMiuixFamily) {
         MiuixScaffold(
+            // 外层面板（MainActivity 的圆角面板）已经把垂直方向的 inset
+            // consume 掉了，Scaffold 再用默认的 safeDrawing 会拿到 0 ——
+            // 顶栏因此贴着屏幕最上沿，标题被挖孔摄像头切开。
+            // 与 AboutMiuix / AppProfileMiuix 的既有做法保持一致：
+            // 只保留水平方向，垂直间距交给外层面板。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
             topBar = {
                 MiuixTopAppBar(
                     title = title,

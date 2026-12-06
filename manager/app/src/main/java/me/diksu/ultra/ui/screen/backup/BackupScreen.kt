@@ -53,6 +53,12 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 
 /**
  * 备份与恢复：授权规则和模块各一份，都打成 zip 放在 App 私有目录（`Android/data/.../backups`）。
@@ -162,6 +168,11 @@ private fun BackupScreenMiuix(
 ) {
     val navigator = LocalNavigator.current
     MiuixScaffold(
+            // 外层面板已 consume 垂直 inset，这里只留水平方向，
+            // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
         topBar = {
             SmallTopAppBar(
                 title = stringResource(id = R.string.backup_title),

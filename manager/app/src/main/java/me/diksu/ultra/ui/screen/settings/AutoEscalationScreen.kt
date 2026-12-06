@@ -71,6 +71,12 @@ import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.displayCutout
 
 /**
  * 自动提权并越狱。
@@ -228,6 +234,11 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
     val (state, actions) = rememberEscalationState()
 
     MiuixScaffold(
+            // 外层面板已 consume 垂直 inset，这里只留水平方向，
+            // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
+            contentWindowInsets = WindowInsets.systemBars
+                .add(WindowInsets.displayCutout)
+                .only(WindowInsetsSides.Horizontal),
         topBar = {
             MiuixTopAppBar(
                 title = stringResource(R.string.ae_title),
