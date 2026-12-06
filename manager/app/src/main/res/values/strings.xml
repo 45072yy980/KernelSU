@@ -542,7 +542,7 @@
     <string name="susfs_avc">AVC log spoofing</string>
     <string name="susfs_avc_summary">Rewrite AVC denial records in the log so they point elsewhere</string>
     <string name="susfs_hide_mnts">Hide SUSFS mounts</string>
-    <string name="susfs_hide_mnts_summary">Hide the module's own mount points from non-root processes</string>
+    <string name="susfs_hide_mnts_summary">Hide the module\'s own mount points from non-root processes</string>
     <string name="susfs_add_path">Hide a path</string>
     <string name="susfs_add_path_summary">Add the path to the hide list</string>
     <string name="susfs_add_path_loop">Hide a path (follow mounts)</string>
@@ -601,7 +601,7 @@
 
     <!-- SUSFS static kstat -->
     <string name="susfs_add_kstat_static">Manual stat spoofing</string>
-    <string name="susfs_add_kstat_static_summary">Specify all 13 fields by hand instead of re-stat'ing the target file</string>
+    <string name="susfs_add_kstat_static_summary">Specify all 13 fields by hand instead of re-stat\'ing the target file</string>
 
     <!-- SUSFS uid_scheme -->
     <string name="susfs_uid_scheme_title">Applies to (uid_scheme)</string>
