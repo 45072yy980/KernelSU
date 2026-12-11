@@ -142,7 +142,9 @@ import me.diksu.ultra.ui.component.material.SearchAppBar
 import me.diksu.ultra.ui.component.material.SnackBarHost
 import me.diksu.ultra.ui.component.material.TonalCard
 import me.diksu.ultra.ui.component.statustag.StatusTag
+import me.diksu.ultra.ui.theme.LocalShowMoreModuleInfo
 import me.diksu.ultra.ui.theme.LocalModuleDescriptionMaxLines
+import me.diksu.ultra.ui.util.formatByteSize
 import me.diksu.ultra.ui.util.reboot
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
