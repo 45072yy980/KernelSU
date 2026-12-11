@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -41,7 +42,6 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -52,6 +52,60 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme as miuixColors
 
 /** 特性页共用的顶栏与页面骨架。 */
+/** 自绘顶栏的高度。固定值，不依赖 inset —— 挖孔设备上也不会被压。 */
+private val FeatureTopBarHeight = 56.dp
+
+/**
+ * 左对齐的自绘顶栏。
+ *
+ * 为什么不用 Miuix 的 TopAppBar：它的标题**居中**。美化版会隐藏状态栏，
+ * 顶部 inset 随之变成 0，居中标题正好落在挖孔摄像头上 —— 而挖孔位置因
+ * 设备而异，靠调 padding 治不干净（32dp、48dp 都试过，仍被切）。
+ *
+ * 改成左对齐后，标题天然避开屏幕中央的挖孔，且高度固定、不依赖任何
+ * inset。所有页面共用这一个，观感也统一。
+ */
+@Composable
+fun FeatureTopBar(
+    title: String,
+    onBack: () -> Unit,
+    onRefresh: (() -> Unit)? = null,
+    refreshEnabled: Boolean = true,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(FeatureTopBarHeight)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MiuixIconButton(onClick = onBack) {
+            MiuixIcon(
+                imageVector = MiuixIcons.Back,
+                contentDescription = null,
+                tint = miuixColors.onBackground,
+            )
+        }
+        MiuixText(
+            text = title,
+            fontSize = 20.sp,
+            color = miuixColors.onBackground,
+            modifier = Modifier.weight(1f).padding(start = 4.dp),
+        )
+        if (onRefresh != null) {
+            MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
+                MiuixIcon(
+                    imageVector = Icons.Filled.Refresh,
+                    contentDescription = null,
+                    tint = miuixColors.onBackground.copy(
+                        alpha = if (refreshEnabled) 1f else 0.38f,
+                    ),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 fun FeatureScaffold(
     title: String,
@@ -63,38 +117,17 @@ fun FeatureScaffold(
     if (LocalUiMode.current.isMiuixFamily) {
         MiuixScaffold(
             // 外层面板（MainActivity 的圆角面板）已经把垂直方向的 inset
-            // consume 掉了，Scaffold 再用默认的 safeDrawing 会拿到 0 ——
-            // 顶栏因此贴着屏幕最上沿，标题被挖孔摄像头切开。
-            // 与 AboutMiuix / AppProfileMiuix 的既有做法保持一致：
-            // 只保留水平方向，垂直间距交给外层面板。
+            // consume 掉了，Scaffold 再用默认的 safeDrawing 会拿到 0。
+            // 与 AboutMiuix / AppProfileMiuix 的既有做法保持一致。
             contentWindowInsets = WindowInsets.systemBars
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
             topBar = {
-                MiuixTopAppBar(
+                FeatureTopBar(
                     title = title,
-                    navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = miuixColors.onBackground,
-                            )
-                        }
-                    },
-                    actions = {
-                        if (onRefresh != null) {
-                            MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
-                                MiuixIcon(
-                                    imageVector = Icons.Filled.Refresh,
-                                    contentDescription = null,
-                                    tint = miuixColors.onBackground.copy(
-                                        alpha = if (refreshEnabled) 1f else 0.38f,
-                                    ),
-                                )
-                            }
-                        }
-                    },
+                    onBack = onBack,
+                    onRefresh = onRefresh,
+                    refreshEnabled = refreshEnabled,
                 )
             },
         ) { padding -> content(padding) }

@@ -898,6 +898,8 @@
     <string name="dm_add_section">添加</string>
     <string name="dm_add_from_apk">从 APK 文件登记</string>
     <string name="dm_add_hint">选中的 APK 会由 ksud 以 root 身份读出 v2 签名。如果管理器已经失联、连这个页面都进不来，可以用命令行：ksud dynamic-manager add-manual &lt;长度&gt;:&lt;sha256&gt;</string>
+    <string name="dm_v3_limit">注意：内核只校验 v2 签名块。如果这个 APK 同时带有 v3 签名块，它会被判定为签名无效 —— 这是上游 KernelSU 的刻意设计（防止用 v3 块绕过校验），不是本功能的限制。遇到这种情况只能重新签名那个 APK，只签 v2。</string>
+    <string name="dm_v3_limit_short">带 v3 签名块的 APK 不会被接受</string>
     <string name="dm_clear_all">清空所有额外签名</string>
     <string name="dm_cleared">已清空额外签名</string>
     <string name="dm_clear_hint">只清空你登记的额外签名；编译期内置的那份不受影响。</string>

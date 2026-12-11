@@ -935,6 +935,8 @@
     <string name="dm_add_section">Add</string>
     <string name="dm_add_from_apk">Register from an APK file</string>
     <string name="dm_add_hint">ksud reads the v2 signature from the selected APK as root. If the manager has already lost contact and you cannot reach this page, use the command line: ksud dynamic-manager add-manual &lt;size&gt;:&lt;sha256&gt;</string>
+    <string name="dm_v3_limit">Note: the kernel only verifies the v2 signature block. If this APK also carries a v3 block it is judged invalid — that is deliberate in upstream KernelSU (it stops a v3 block from bypassing the check), not a limitation of this feature. The only workaround is to re-sign that APK with v2 only.</string>
+    <string name="dm_v3_limit_short">APKs with a v3 signature block are not accepted</string>
     <string name="dm_clear_all">Clear all extra signatures</string>
     <string name="dm_cleared">Extra signatures cleared</string>
     <string name="dm_clear_hint">Only clears the signatures you registered; the built-in one is unaffected.</string>
