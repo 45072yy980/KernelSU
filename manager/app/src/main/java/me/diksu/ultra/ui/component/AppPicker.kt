@@ -18,7 +18,8 @@ import me.diksu.ultra.ui.isMiuixFamily
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.Search
+import top.yukonga.miuix.kmp.icon.symbol.Search as MiuixSearch
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
@@ -91,7 +92,7 @@ fun AppSearchField(
             label = label,
             leadingIcon = {
                 MiuixIcon(
-                    imageVector = MiuixIcons.Basic.Search,
+                    imageVector = MiuixIcons.Symbol.Search.toImageVector(),
                     contentDescription = null,
                     tint = colorScheme.onSurfaceContainerHigh,
                     modifier = Modifier.padding(start = 16.dp, end = 8.dp).size(22.dp),
