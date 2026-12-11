@@ -113,9 +113,10 @@ fun RootProfileConfigMaterial(
     }
 }
 
-private val DigitsOnlyTransformation = InputTransformation.byValue { _, proposed ->
+// byValue 的返回值不能为空：拒绝一次输入的做法是原样返回旧值。
+private val DigitsOnlyTransformation = InputTransformation.byValue { old, proposed ->
     val text = proposed.toString()
-    if (text.all { it.isDigit() } && text.length <= 10) proposed else null
+    if (text.all { it.isDigit() } && text.length <= 10) proposed else old
 }
 
 @Composable
