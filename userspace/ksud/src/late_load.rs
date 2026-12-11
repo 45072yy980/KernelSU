@@ -139,6 +139,17 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
     // will be blocked by SELinux because its fsec->sid is still u:r:su:s0 instead of u:r:ksu:s0.
     utils::reset_std()?;
 
+    /*
+     * late-load 是从**用户已有的 shell/应用进程**里被调起来的，所以它继承的
+     * 是调用者那一层的 mount namespace —— 那里面可能已经带着模块 overlay、
+     * 或者被某些工具改过。后续要 insmod、要遍历 /data/adb/modules、要写
+     * /metadata，都必须看到**真实的** init 命名空间，否则会看到一份被改动
+     * 过的视图（比如模块目录里多出/少掉东西），行为无法预期。
+     *
+     * 上游 #4032 补的就是这一步。pid 1 是 init，它的命名空间就是基准。
+     */
+    utils::switch_mnt_ns(1).context("Failed to switch to init mount namespace")?;
+
     utils::umask(0);
 
     if let Err(e) = crate::module_config::clear_all_temp_configs() {

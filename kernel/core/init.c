@@ -14,6 +14,7 @@
 #include "manager/dynamic_manager.h"
 #include "manager/manager_observer.h"
 #include "manager/throne_tracker.h"
+#include "hook/syscall_event_bridge.h"
 #include "hook/syscall_hook_manager.h"
 #include "hook/lsm_hook.h"
 #include "runtime/ksud.h"
@@ -200,6 +201,17 @@ int __init kernelsu_init(void)
         }
 
     } else {
+        /*
+         * late-load：ksud 不是由内核在开机早期拉起的，而是被用户在系统跑起来
+         * 之后手动执行。此时 ksud_execve_key 仍然开着（它的默认值是 enabled，
+         * 正常启动路径靠第一次 Zygote exec 把它关掉），于是每次 execve 都会
+         * 走一遍 ksud 的 hook 逻辑 —— 在 late-load 下这既没有意义，还会让
+         * 用户态每次启动进程都多一层开销，也更容易被检测。
+         *
+         * 上游 #4048 修的就是这个：late-load 模式下一进来就关掉。
+         */
+        ksu_stop_ksud_execve_hook();
+
         ksu_syscall_hook_manager_init();
 
         ksu_allowlist_init();
