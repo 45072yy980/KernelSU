@@ -59,7 +59,6 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
@@ -67,6 +66,7 @@ import androidx.compose.material3.CheckableDropdownMenuItem
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -109,7 +109,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.FixedScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -123,8 +123,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -143,8 +143,6 @@ import me.diksu.ultra.ui.component.material.SnackBarHost
 import me.diksu.ultra.ui.component.material.TonalCard
 import me.diksu.ultra.ui.component.statustag.StatusTag
 import me.diksu.ultra.ui.theme.LocalModuleDescriptionMaxLines
-import me.diksu.ultra.ui.theme.LocalShowMoreModuleInfo
-import me.diksu.ultra.ui.util.formatByteSize
 import me.diksu.ultra.ui.util.reboot
 import top.yukonga.miuix.kmp.nav.gesture.WindowNavigationEventBridge
 
@@ -344,6 +342,7 @@ fun ModulePagerMaterial(
                 },
                 scrollBehavior = scrollBehavior,
                 searchContent = { bottomPadding, closeSearch ->
+                    if (uiState.magiskInstalled) return@SearchAppBar
                     val latestSearchResults = rememberUpdatedState(uiState.searchResults)
                     ScrollToTopOnChange(
                         searchListState,
@@ -491,7 +490,7 @@ private fun ModuleList(
     updateInfoMap: Map<String, ModuleUpdateInfo>,
     actions: ModuleActions,
     onModuleAddShortcut: (Module, ShortcutType) -> Unit,
-    closeSearch: () -> Unit? = {},
+    closeSearch: () -> Unit = {},
 ) {
     val loadingDialog = rememberLoadingDialog()
     LazyColumn(
@@ -535,7 +534,7 @@ private fun ModuleList(
                     }
                 },
                 onExecuteAction = { actions.onExecuteModuleAction(module) },
-                closeSearch = { closeSearch() }
+                closeSearch = closeSearch
             )
         }
     }
@@ -604,7 +603,7 @@ private fun ModuleShortcutSheet(
                     Image(
                         painter = painterResource(id = R.drawable.ic_launcher_logo),
                         contentDescription = null,
-                        contentScale = ContentScale.Fit
+                        contentScale = FixedScale(1.5f)
                     )
                 }
             }
@@ -642,8 +641,7 @@ private fun ModuleShortcutSheet(
                 }
             }
             OutlinedTextField(
-                value = shortcutState.name,
-                onValueChange = shortcutState::updateName,
+                state = shortcutState.nameField,
                 label = { Text(stringResource(id = R.string.module_shortcut_name_label)) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -766,51 +764,6 @@ private fun ModuleItem(
                         style = MaterialTheme.typography.bodySmall,
                         textDecoration = textDecoration
                     )
-                    // Extra rows, off by default: the id and the update manifest.
-                    if (LocalShowMoreModuleInfo.current) {
-                        val moreTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
-                        Text(
-                            text = "ID: ${module.id}",
-                            color = moreTint,
-                            style = MaterialTheme.typography.labelSmall,
-                            textDecoration = textDecoration
-                        )
-                        if (module.updateJson.isNotBlank()) {
-                            Text(
-                                text = "Update: ${module.updateJson}",
-                                color = moreTint,
-                                style = MaterialTheme.typography.labelSmall,
-                                textDecoration = textDecoration
-                            )
-                        }
-                    }
-                    // 大小：ksud 在 root 侧算好随列表返回，和 Miuix 皮肤用同样的小胶囊。
-                    if (module.size > 0) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .padding(top = 4.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Storage,
-                                contentDescription = null,
-                                modifier = Modifier.size(11.dp),
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
-                            )
-                            Spacer(Modifier.width(3.dp))
-                            Text(
-                                text = formatByteSize(module.size),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
-                                style = MaterialTheme.typography.labelSmall,
-                                textDecoration = textDecoration
-                            )
-                        }
-                    }
                 }
 
                 Spacer(modifier = Modifier.weight(1f))
@@ -878,6 +831,51 @@ private fun ModuleItem(
                         modifier = Modifier.padding(bottom = 4.dp),
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         backgroundColor = MaterialTheme.colorScheme.errorContainer
+                    )
+                }
+            }
+
+            // Extra rows, off by default: the id and the update manifest.
+            if (LocalShowMoreModuleInfo.current) {
+                val moreTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+                Text(
+                    text = "ID: ${module.id}",
+                    color = moreTint,
+                    style = MaterialTheme.typography.labelSmall,
+                    textDecoration = textDecoration
+                )
+                if (module.updateJson.isNotBlank()) {
+                    Text(
+                        text = "Update: ${module.updateJson}",
+                        color = moreTint,
+                        style = MaterialTheme.typography.labelSmall,
+                        textDecoration = textDecoration
+                    )
+                }
+            }
+            // 大小：ksud 在 root 侧算好随列表返回，做成一个低调的信息胶囊。
+            if (module.size > 0) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f))
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Storage,
+                        contentDescription = null,
+                        modifier = Modifier.size(12.dp),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f)
+                    )
+                    Spacer(Modifier.width(3.dp))
+                    Text(
+                        text = formatByteSize(module.size),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
+                        textDecoration = textDecoration
                     )
                 }
             }
