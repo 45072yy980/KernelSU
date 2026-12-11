@@ -50,7 +50,6 @@ import kotlinx.coroutines.withContext
 import me.diksu.ultra.BuildConfig
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.UiMode
-import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.KsuIsValid
 import me.diksu.ultra.ui.component.dialog.rememberLoadingDialog
 import me.diksu.ultra.ui.component.miuix.VersionBadge
@@ -64,6 +63,7 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
+import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
@@ -94,8 +94,10 @@ fun SettingPagerMiuixStock(
     Scaffold(
         topBar = {
             BlurredBar(backdrop) {
-                FeatureTopBar(
+                TopAppBar(
+                    color = barColor,
                     title = stringResource(R.string.settings),
+                    scrollBehavior = scrollBehavior
                 )
             }
         },
