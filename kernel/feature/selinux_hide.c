@@ -28,6 +28,7 @@
 #include "objsec.h"
 #include "hook/patch_memory.h"
 #include "ksu.h"
+#include "util.h"
 #include "policy/feature.h"
 #include "hook/lsm_hook.h"
 
