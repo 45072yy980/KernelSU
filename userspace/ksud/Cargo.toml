@@ -33,7 +33,7 @@ android-bootimg = { git = "https://github.com/5ec1cff/android_bootimg", rev = "1
 # those jobs fail with "cannot find crate `zip`".
 libc = "0.2"
 encoding_rs = "0.8"
-zip = { version = "8",  features = [
+zip = { version = "9",  features = [
     "deflate",
     "deflate64",
     "time",
@@ -61,7 +61,7 @@ derive-new = "0.7"
 getopts = "0.2"
 ksuinit = { path = "../ksuinit" }
 adb_client = { git = "https://github.com/KernelSU2/adb_client" }
-prop-rs-android = { git = "https://github.com/KernelSU2/ksu_props", rev = "ddb6ee7294467f7f25bad2118e9e24eee104144b" }
+prop-rs-android = { git = "https://github.com/KernelSU2/ksu_props", rev = "f5c0e7385634e417092aee53611d9447033045de" }
 
 # 只在非 Android 的 CLI 里用（cli_non_android.rs 是 cfg(not(target_os = "android"))）。
 # 放在公共依赖里会让 Android 目标报 unused_dependencies。

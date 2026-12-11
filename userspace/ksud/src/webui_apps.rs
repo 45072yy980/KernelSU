@@ -108,7 +108,7 @@ pub fn signature_schemes(apk: &Path) -> Result<SignatureSchemes> {
             .with_context(|| format!("不是可读的 APK：{}", apk.display()))?;
         for index in 0..archive.len() {
             let entry = archive.by_index(index)?;
-            let name = entry.name().to_ascii_uppercase();
+            let name = entry.name()?.to_ascii_uppercase();
             if name.starts_with("META-INF/")
                 && (name.ends_with(".SF")
                     || name.ends_with(".RSA")
@@ -591,7 +591,13 @@ Packages:
         let file = fs::File::open(&out).expect("open");
         let mut zip = zip::ZipArchive::new(file).expect("read zip");
         let mut names: Vec<String> = (0..zip.len())
-            .map(|index| zip.by_index(index).expect("entry").name().to_string())
+            .map(|index| {
+                zip.by_index(index)
+                    .expect("entry")
+                    .name()
+                    .expect("name")
+                    .to_string()
+            })
             .collect();
         names.sort();
         assert_eq!(
