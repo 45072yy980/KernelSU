@@ -383,7 +383,6 @@ private fun ShizukuScreenMiuix(onBack: () -> Unit, onOpenLog: () -> Unit) {
             FeatureTopBar(
                 title = "Shizuku",
                 onBack = onBack,
-                onRefresh = onRefresh,
             )
         },
     ) { innerPadding ->

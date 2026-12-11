@@ -170,8 +170,21 @@ private fun TopBar(
 ) {
     BlurredBar(backdrop) {
         FeatureTopBar(
-                title = stringResource(,
-                onBack = onBack,
-            )
+            title = stringResource(
+                if (isJailbreak) {
+                    when (status) {
+                        FlashingStatus.FLASHING -> R.string.jailbreaking
+                        FlashingStatus.SUCCESS -> R.string.jailbreak_success
+                        FlashingStatus.FAILED -> R.string.jailbreak_failed
+                    }
+                } else when (status) {
+                    FlashingStatus.FLASHING ->
+                        if (waitingForKeys) R.string.flash_waiting_volume_keys else R.string.flashing
+                    FlashingStatus.SUCCESS -> R.string.flash_success
+                    FlashingStatus.FAILED -> R.string.flash_failed
+                }
+            ),
+            onBack = onBack,
+        )
     }
 }

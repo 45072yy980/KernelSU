@@ -85,7 +85,7 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
         topBar = {
             FeatureTopBar(
                 title = title,
-                onBack = onBack,
+                onBack = { navigator.pop() },
             )
         },
     ) { innerPadding ->

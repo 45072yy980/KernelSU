@@ -294,7 +294,6 @@ private fun ShizukuLogScreenMiuix(onBack: () -> Unit) {
             FeatureTopBar(
                 title = if (isSearchActive) "" else stringResource(R.string.shizuku_log_title),
                 onBack = onBack,
-                onRefresh = onRefresh,
             )
         },
     ) { padding ->

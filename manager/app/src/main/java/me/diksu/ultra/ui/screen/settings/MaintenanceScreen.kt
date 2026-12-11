@@ -140,7 +140,7 @@ fun MaintenanceScreen() {
             topBar = {
                 FeatureTopBar(
                 title = title,
-                onBack = onBack,
+                onBack = { navigator.pop() },
             )
             },
         ) { padding -> body(padding) }

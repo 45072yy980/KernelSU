@@ -176,7 +176,7 @@ private fun BackupScreenMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(id = R.string.backup_title),
-                onBack = onBack,
+                onBack = { navigator.pop() },
             )
         },
     ) { padding ->

@@ -122,7 +122,7 @@ fun AboutScreenMiuix(
             BlurredBar(backdrop = barBlurBackdrop, blurActive = blurActive) {
                 FeatureTopBar(
                 title = state.title,
-                onBack = onBack,
+                onBack = actions.onBack,
             )
             }
         },

@@ -209,7 +209,7 @@ private fun VersionDetailsScreenMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(id = R.string.version_details_title),
-                onBack = onBack,
+                onBack = { navigator.pop() },
             )
         },
     ) { innerPadding ->
