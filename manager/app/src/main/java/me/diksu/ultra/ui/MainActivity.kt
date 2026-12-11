@@ -350,6 +350,9 @@ open class MainActivity : ComponentActivity() {
                         )
                     }
 
+                    // 模块仓库页要把「已安装的模块」与仓库列表对照，所以这个
+                    // ViewModel 得在导航作用域外先取出来，再传进两个 entry。
+                    val repoModuleViewModel = viewModel<ModuleViewModel>()
                     val navDisplay = @Composable {
                         NavDisplay(
                             backStack = navigator.backStack,
@@ -388,8 +391,10 @@ open class MainActivity : ComponentActivity() {
                             entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { AppProfileTemplateScreen() }
                             entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> TemplateEditorScreen(key.template, key.readOnly) }
                             entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> AppProfileScreen(key.uid) }
-                            entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { ModuleRepoScreen() }
-                            entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key -> ModuleRepoDetailScreen(key.module) }
+                            entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { ModuleRepoScreen(repoModuleViewModel) }
+                            entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key ->
+                                ModuleRepoDetailScreen(key.module, repoModuleViewModel)
+                            }
                             entry<Route.Install>(swipeDismiss = swipeDismiss) { InstallScreen() }
                             entry<Route.Flash>(swipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None) { key ->
                                 FlashScreen(
