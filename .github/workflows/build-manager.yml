@@ -211,6 +211,16 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # miuix 0.9.5-rc06 要求 compileSdk 37.2。runner 预装的 SDK 不一定有这个小版本，
+      # 缺了会在 checkReleaseAarMetadata 阶段报 "requires compileSdk 37.2"。
+      - name: Install Android SDK 37.2
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-37.2" \
+            "build-tools;37.0.0"
+
       - name: Build with Gradle
         env:
           ABI_INPUT: ${{ inputs.abi }}
