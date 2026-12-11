@@ -73,7 +73,7 @@ fun ModuleRepoScreen(installedVm: ModuleViewModel) {
             viewModel.refresh()
         }
         if (!installedUiState.hasLoaded && !installedUiState.isRefreshing) {
-            installedVm.fetchModuleList(updateCheck = ModuleViewModel.UpdateCheck.Skip)
+            installedVm.fetchModuleList(checkUpdate = false)
         }
     }
 
@@ -121,7 +121,7 @@ fun ModuleRepoDetailScreen(module: RepoModuleArg, installedVm: ModuleViewModel) 
 
     LaunchedEffect(module.moduleId) {
         if (!installedUiState.hasLoaded && !installedUiState.isRefreshing) {
-            installedVm.fetchModuleList(updateCheck = ModuleViewModel.UpdateCheck.Skip)
+            installedVm.fetchModuleList(checkUpdate = false)
         }
         detailVm.load(module.moduleId)
     }
