@@ -15,7 +15,9 @@ parcelablelist = "2.0.1"
 shizuku = "13.1.5"
 hiddenApi = "4.4.0"
 refine = "4.4.0"
-material3 = "1.5.0-alpha28"
+# 上游已迁到 1.5.0 稳定版。我们之前停在 alpha28，升级只含 bug 修复、
+# 无 API 破坏（alpha → stable 阶段只做修复不做破坏性改动）。
+material3 = "1.5.0"
 materialKolor = "5.0.1"
 ndk = "29.0.14206865"
 libsu = "6.0.0"
