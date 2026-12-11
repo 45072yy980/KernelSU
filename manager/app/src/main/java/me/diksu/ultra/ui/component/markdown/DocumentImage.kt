@@ -116,7 +116,7 @@ internal class DocumentImage internal constructor(
                 null -> if (alt.isNotBlank()) {
                     val color = when (LocalUiMode.current) {
                         UiMode.Material -> MaterialTheme.colorScheme.onSurface
-                        UiMode.Miuix -> MiuixTheme.colorScheme.onBackground
+                        UiMode.Miuix, UiMode.MiuixStock -> MiuixTheme.colorScheme.onBackground
                     }
                     BasicText(
                         text = alt,

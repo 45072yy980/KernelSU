@@ -306,7 +306,8 @@ private fun documentPalette(): DocumentPalette {
                 onSurfaceVariant, primary, outlineVariant, surfaceContainerHigh, surfaceContainerLow, dark,
             )
         }
-        UiMode.Miuix -> MiuixTheme.colorScheme.run {
+        // 美化版与原版用的是同一套 miuix 配色；Material 分支单独走。
+        UiMode.Miuix, UiMode.MiuixStock -> MiuixTheme.colorScheme.run {
             DocumentPalette(
                 TextStyle(color = onSurface, fontSize = 15.sp, lineHeight = 23.sp),
                 onSurfaceVariantSummary, primary, outline.copy(alpha = 0.5f),
