@@ -586,15 +586,14 @@ fun MainScreen(
     }
     val blurBackdrop = rememberBlurBackdrop(enableBlur)
 
-    val backdrop = rememberLayerBackdrop {
-        drawRect(surfaceColor)
-        drawContent()
-    }
+    // 0.9.5 起 rememberLayerBackdrop 只收底色，不再跑绘制 lambda：
+    // 原来 drawRect(surfaceColor) + drawContent() 的写法等价于 backgroundColor。
+    val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
 
     // 页面壁纸那一层的记录。卡片上的磨砂直接取这一层，位置交给 backdrop 自己换算，
     // 不再靠「面板坐标 − 卡片坐标」去猜，显示缩放和应用内留白都不会再让它错位。
     val glassCards = LocalHomeCardBlur.current
-    val pageBackdrop = rememberLayerBackdrop { drawContent() }
+    val pageBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
     SideEffect { PageBackdrop.layer.value = if (glassCards) pageBackdrop else null }
 
     val settledPage = mainPagerState.pagerState.settledPage
@@ -711,10 +710,7 @@ fun MainScreen(
                     // The rail's pill refracts this frame, so the frame needs a layer of its own:
                     // the pager's backdrop stops at the panel, which is exactly where the rail is not.
                     // This rail glass is independent from the app-wide blur preference.
-                    val railBackdrop = rememberLayerBackdrop {
-                        drawRect(surfaceColor)
-                        drawContent()
-                    }
+                    val railBackdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
                     // The frame around the page, built the way Aster builds its scene: a backdrop
                     // that is blurred and darkened, a plate under the rail so the icons keep their
                     // contrast, and the page panel on top of all of it — blurred outside, sharp in.
