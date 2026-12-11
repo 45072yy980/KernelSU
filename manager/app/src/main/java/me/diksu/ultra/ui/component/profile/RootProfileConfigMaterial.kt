@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.byValue
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -33,7 +36,6 @@ import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.SegmentedTextField
 import me.diksu.ultra.ui.component.profile.dialogs.MultiSelectDialog
 import me.diksu.ultra.ui.component.profile.dialogs.SingleSelectDialog
-import me.diksu.ultra.ui.util.isSepolicyValid
 
 @Composable
 fun RootProfileConfigMaterial(
@@ -104,14 +106,16 @@ fun RootProfileConfigMaterial(
             enabled = enabled,
             context = profile.context,
             rules = profile.rules,
-            onContextChange = { domain ->
-                onProfileChange(profile.copy(context = domain, rootUseDefault = false))
-            },
-            onRulesChange = { rules ->
-                onProfileChange(profile.copy(rules = rules, rootUseDefault = false))
+            onSELinuxChange = { domain, rules ->
+                onProfileChange(profile.copy(context = domain, rules = rules, rootUseDefault = false))
             }
         )
     }
+}
+
+private val DigitsOnlyTransformation = InputTransformation.byValue { _, proposed ->
+    val text = proposed.toString()
+    if (text.all { it.isDigit() } && text.length <= 10) proposed else null
 }
 
 @Composable
@@ -138,16 +142,18 @@ private fun UidGidPanel(
                     value = uidText,
                     onValueChange = { raw ->
                         uidText = raw.filter { it.isDigit() }.take(10)
+                        // 输入为空（清空、或只打到一半）时不提交，否则 UID 会被写成 0。
                         uidText.toIntOrNull()?.let(onUidChange)
                     },
                     label = "UID",
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = DigitsOnlyTransformation,
                     isError = uidText.isEmpty(),
                     supportingContent = if (uidText.isEmpty()) {
                         { Text(stringResource(R.string.misc_blank_keeps_previous)) }
                     } else {
                         null
                     },
-                    singleLine = true
                 )
             },
             {
@@ -159,13 +165,14 @@ private fun UidGidPanel(
                         gidText.toIntOrNull()?.let(onGidChange)
                     },
                     label = "GID",
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    inputTransformation = DigitsOnlyTransformation,
                     isError = gidText.isEmpty(),
                     supportingContent = if (gidText.isEmpty()) {
                         { Text(stringResource(R.string.misc_blank_keeps_previous)) }
                     } else {
                         null
                     },
-                    singleLine = true
                 )
             }
         )
@@ -197,6 +204,7 @@ private fun GroupsPanel(
     if (showDialog.value) {
         MultiSelectDialog(
             title = "Groups",
+            subtitle = "${selected.size} / 32",
             items = groups,
             selectedItems = selected.toSet(),
             itemTitle = { it.display },
@@ -305,6 +313,7 @@ private fun RootProfileFlagPanel(
     if (showDialog.value) {
         MultiSelectDialog(
             title = stringResource(R.string.profile_flags),
+            subtitle = "${selectedFlags.size} / ${Natives.Profile.RootProfileFlag.entries.size}",
             items = flags,
             selectedItems = selectedFlags.toSet(),
             itemTitle = { it.display },
@@ -358,6 +367,7 @@ private fun CapsPanel(
     if (showDialog.value) {
         MultiSelectDialog(
             title = "Capabilities",
+            subtitle = "${selectedCaps.size} / ${Capabilities.entries.size}",
             items = capabilities,
             selectedItems = selectedCaps.toSet(),
             itemTitle = { it.display },
@@ -395,8 +405,7 @@ private fun SELinuxPanel(
     enabled: Boolean,
     context: String,
     rules: String,
-    onContextChange: (String) -> Unit,
-    onRulesChange: (String) -> Unit
+    onSELinuxChange: (domain: String, rules: String) -> Unit,
 ) {
     val showDialog = remember { mutableStateOf(false) }
 
@@ -404,9 +413,8 @@ private fun SELinuxPanel(
         SELinuxDialog(
             domain = context,
             rules = rules,
-            onConfirm = { domain, r ->
-                onContextChange(domain)
-                onRulesChange(r)
+            onConfirm = { domain, rules ->
+                onSELinuxChange(domain, rules)
                 showDialog.value = false
             },
             onDismiss = { showDialog.value = false }
@@ -437,11 +445,10 @@ private fun SELinuxDialog(
     var currentDomain by remember { mutableStateOf(domain) }
     var currentRules by remember { mutableStateOf(rules) }
 
-    val isDomainValid = remember(currentDomain) {
-        val regex = Regex("^[a-z_]+:[a-z0-9_]+:[a-z0-9_]+(:[a-z0-9_]+)?$")
-        currentDomain.matches(regex)
-    }
-    val isRulesValid = remember(currentRules) { isSepolicyValid(currentRules) }
+    val draftDomain = currentDomain
+    val draftRules = currentRules
+    val isDomainValid = remember(draftDomain) { SELinuxDomainRegex.matches(draftDomain) }
+    val rulesValidity = rememberSepolicyValidity(draftRules)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -465,7 +472,7 @@ private fun SELinuxDialog(
                     value = currentRules,
                     onValueChange = { currentRules = it },
                     label = { Text(stringResource(R.string.profile_selinux_rules)) },
-                    isError = !isRulesValid,
+                    isError = rulesValidity == false,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Ascii
@@ -477,8 +484,12 @@ private fun SELinuxDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onConfirm(currentDomain, currentRules) },
-                enabled = isDomainValid && isRulesValid
+                onClick = {
+                    if (draftDomain == currentDomain && draftRules == currentRules) {
+                        onConfirm(draftDomain, draftRules)
+                    }
+                },
+                enabled = isDomainValid && rulesValidity == true,
             ) {
                 Text(stringResource(R.string.confirm))
             }
