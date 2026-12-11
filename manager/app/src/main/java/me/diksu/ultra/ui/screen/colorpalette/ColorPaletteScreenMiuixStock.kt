@@ -73,6 +73,7 @@ import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.rememberDynamicColorScheme
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail
 import me.diksu.ultra.ui.component.miuix.ScaleDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
@@ -89,7 +90,6 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.TabRow
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -117,25 +117,9 @@ fun ColorPaletteScreenMiuixStock(
     Scaffold(
         topBar = {
             BlurredBar(backdrop) {
-                TopAppBar(
-                    color = barColor,
+                FeatureTopBar(
                     title = stringResource(R.string.settings_theme),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = actions.onBack
-                        ) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            Icon(
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground
-                            )
-                        }
-                    },
-                    scrollBehavior = scrollBehavior,
+                    onBack = actions.onBack,
                 )
             }
         },

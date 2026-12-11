@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
-import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.KeyEventBlocker
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.BlurredBar
@@ -47,6 +46,7 @@ import top.yukonga.miuix.kmp.basic.FloatingActionButton
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -169,7 +169,7 @@ private fun TopBar(
     waitingForKeys: Boolean = false,
 ) {
     BlurredBar(backdrop) {
-        FeatureTopBar(
+        SmallTopAppBar(
             title = stringResource(
                 if (isJailbreak) {
                     when (status) {
@@ -184,7 +184,33 @@ private fun TopBar(
                     FlashingStatus.FAILED -> R.string.flash_failed
                 }
             ),
-            onBack = onBack,
+            color = barColor,
+            navigationIcon = {
+                IconButton(
+                    onClick = onBack
+                ) {
+                    val layoutDirection = LocalLayoutDirection.current
+                    Icon(
+                        modifier = Modifier.graphicsLayer {
+                            if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                        },
+                        imageVector = MiuixIcons.Back,
+                        contentDescription = null,
+                        tint = colorScheme.onBackground
+                    )
+                }
+            },
+            actions = {
+                IconButton(
+                    onClick = onSave
+                ) {
+                    Icon(
+                        imageVector = MiuixIcons.Share,
+                        contentDescription = stringResource(id = R.string.save_log),
+                        tint = colorScheme.onBackground
+                    )
+                }
+            },
         )
     }
 }

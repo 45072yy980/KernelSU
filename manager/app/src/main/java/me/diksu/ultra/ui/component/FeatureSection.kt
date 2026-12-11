@@ -11,8 +11,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -68,9 +70,11 @@ private val FeatureTopBarHeight = 56.dp
 @Composable
 fun FeatureTopBar(
     title: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
+    // 额外动作槽位（比如主页的重启按钮）。放在刷新按钮之前。
+    actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
         modifier = Modifier
@@ -79,12 +83,18 @@ fun FeatureTopBar(
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiuixIconButton(onClick = onBack) {
-            MiuixIcon(
-                imageVector = MiuixIcons.Back,
-                contentDescription = null,
-                tint = miuixColors.onBackground,
-            )
+        if (onBack != null) {
+            MiuixIconButton(onClick = onBack) {
+                MiuixIcon(
+                    imageVector = MiuixIcons.Back,
+                    contentDescription = null,
+                    tint = miuixColors.onBackground,
+                )
+            }
+        } else {
+            // 没有返回按钮的 tab 页（设置/主页）：左侧留一点内边距，
+            // 标题不要贴到屏幕边缘。
+            Spacer(Modifier.width(12.dp))
         }
         MiuixText(
             text = title,
@@ -92,6 +102,7 @@ fun FeatureTopBar(
             color = miuixColors.onBackground,
             modifier = Modifier.weight(1f).padding(start = 4.dp),
         )
+        actions()
         if (onRefresh != null) {
             MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
                 MiuixIcon(

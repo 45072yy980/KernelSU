@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import me.diksu.ultra.KernelVersion
 import me.diksu.ultra.Natives
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.ManagerHiddenRecovery
 import me.diksu.ultra.ui.component.WarningLevel
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
@@ -85,7 +86,6 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -241,16 +241,13 @@ private fun TopBar(
     showReboot: Boolean,
 ) {
     BlurredBar(backdrop) {
-        TopAppBar(
-            color = barColor,
+        FeatureTopBar(
             title = stringResource(R.string.app_name),
             actions = {
-                // Taken from HomeUiState instead of a fresh check: the disguise switch lives in a
-                // root-only file, and asking the shell again during composition is slow and can
-                // answer before su is up on a cold start.
+                // 用 HomeUiState 里的 showReboot 而不是现查：伪装开关在 root-only
+                // 文件里，在组合期去问 shell 既慢、冷启动时 su 可能还没起来。
                 if (showReboot) RebootListPopupMiuix()
             },
-            scrollBehavior = scrollBehavior
         )
     }
 }
