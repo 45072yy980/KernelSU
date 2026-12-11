@@ -517,7 +517,7 @@ fun MainScreen(
     val pagerMode = PagerInterceptionMode.entries.getOrElse(pagerInterceptionMode) {
         PagerInterceptionMode.Native
     }
-    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxisInterceptor
+    val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
     // The "disable pager swipe" switch: read it here and fold it into the pager's
     // scroll flag, otherwise the setting is stored and provided but never acted on.
     // 4.2：内核是否 full-featured 不再连带关闭翻页——不可用入口在导航层拦截，而不是禁用整个 Pager。
