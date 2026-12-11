@@ -20,6 +20,8 @@ import me.diksu.ultra.Natives
 import me.diksu.ultra.data.registry.DownloadVerificationException
 import me.diksu.ultra.data.registry.RegistryDownloadStore
 import me.diksu.ultra.data.registry.copyForInstall
+import me.diksu.ultra.data.script.ScriptRepository.released
+import me.diksu.ultra.data.script.ScriptRepository.root
 import me.diksu.ultra.ksuApp
 import me.diksu.ultra.ui.util.removeAsRoot
 import java.io.File

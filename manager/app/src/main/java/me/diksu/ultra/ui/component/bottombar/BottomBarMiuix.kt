@@ -7,25 +7,22 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cottage
-import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.diksu.ultra.Natives
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.capability.NavEntry
 import me.diksu.ultra.ui.capability.NavGate
@@ -34,17 +31,23 @@ import me.diksu.ultra.ui.LocalMainPagerState
 import me.diksu.ultra.ui.component.FloatingBottomBar
 import me.diksu.ultra.ui.component.FloatingBottomBarItem
 import me.diksu.ultra.ui.theme.LocalEnableFloatingBottomBar
-import me.diksu.ultra.ui.theme.LocalEnableFloatingBottomBarBlur
-import me.diksu.ultra.ui.util.BlurredBar
 import top.yukonga.miuix.kmp.basic.Badge
 import top.yukonga.miuix.kmp.basic.BadgedBox
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.NavigationBar
-import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassNavigationBar
+import top.yukonga.miuix.kmp.glass.GlassNavigationItem
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.symbol.AppSettings
+import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
+import top.yukonga.miuix.kmp.icon.symbol.OuterScreenApps
+import top.yukonga.miuix.kmp.icon.symbol.PrivacySecurity
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.symbol.SymbolWeights
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -54,6 +57,9 @@ fun BottomBarMiuix(
     navigationBadge: NavigationBadgeState,
     modifier: Modifier,
 ) {
+    val fullFeatured = Natives.isFullFeatured()
+    if (!fullFeatured) return
+
     val mainState = LocalMainPagerState.current
     // 4.2：逐入口判定。不可用的条目只置灰自己，其余条目照常点击；整条导航不再降级。
     val gates = rememberNavGates()
@@ -61,7 +67,6 @@ fun BottomBarMiuix(
     val destinations = BottomBarDestination.entries
 
     val enableFloatingBottomBar = LocalEnableFloatingBottomBar.current
-    val enableFloatingBottomBarBlur = LocalEnableFloatingBottomBarBlur.current
 
     val items = destinations.map { destination ->
         NavigationItem(
@@ -69,42 +74,37 @@ fun BottomBarMiuix(
             icon = destination.icon,
         )
     }
+    val guardedModifier = modifier.pointerInput(Unit) {
+        detectTapGestures { }
+    }
     if (!enableFloatingBottomBar) {
-        BlurredBar(blurBackdrop) {
-            NavigationBar(
-                modifier = modifier,
-                color = if (blurBackdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface,
-                content = {
-                    items.forEachIndexed { index, item ->
-                        val gate = gates[destinations[index].navEntry] ?: NavGate.Open
-                        NavigationBarItem(
-                            modifier = Modifier
-                                .weight(1f)
-                                .alpha(if (gate.available) 1f else NavGateDisabledAlpha),
-                            icon = item.icon,
-                            label = item.label,
-                            selected = mainState.selectedPage == index,
-                            onClick = {
-                                if (gate.available) {
-                                    mainState.animateToPage(index)
-                                } else {
-                                    pendingGate = gate
-                                }
-                            },
-                            badge = navigationBadgeFor(index, navigationBadge),
-                        )
-                    }
+        GlassNavigationBar(
+            items = items.mapIndexed { index, item ->
+                GlassNavigationItem(
+                    icon = item.icon,
+                    label = item.label,
+                    badge = rememberNavigationBadge(index, navigationBadge),
+                )
+            },
+            selectedIndex = mainState.selectedPage,
+            // The glass bar has one onSelect for the whole row, so gate it here: an
+            // unavailable entry must not be reachable by tapping it either.
+            onSelect = { index ->
+                val gate = gates[destinations[index].navEntry] ?: NavGate.Open
+                if (gate.available) {
+                    mainState.animateToPage(index)
+                } else {
+                    pendingGate = gate
                 }
-            )
-        }
+            },
+            backdrop = blurBackdrop.takeIf { isRuntimeShaderSupported() },
+            modifier = guardedModifier.padding(horizontal = 24.dp).widthIn(max = 400.dp),
+        )
     } else {
         val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             .let { inset -> if (inset != 0.dp) 8.dp + inset else 28.dp }
         FloatingBottomBar(
-            modifier = modifier
-                .pointerInput(Unit) {
-                    detectTapGestures { }
-                }
+            modifier = guardedModifier
                 .padding(start = 28.dp, end = 28.dp, bottom = bottomPadding),
             selectedIndex = mainState.selectedPage,
             // 悬浮栏支持横向拖动切换，拖动结束会直接回调这里；逐项判定不能只挂在 onClick 上。
@@ -118,7 +118,7 @@ fun BottomBarMiuix(
             },
             backdrop = backdrop,
             tabsCount = items.size,
-            isBlurEnabled = enableFloatingBottomBarBlur,
+            isBlurEnabled = isRuntimeShaderSupported(),
         ) { activateTab ->
             items.forEachIndexed { index, item ->
                 val gate = gates[destinations[index].navEntry] ?: NavGate.Open
@@ -133,7 +133,7 @@ fun BottomBarMiuix(
                     },
                     modifier = Modifier
                         .defaultMinSize(minWidth = 76.dp)
-                        .alpha(if (gate.available) 1f else NavGateDisabledAlpha),
+                        .alpha(if (gate.available) 1f else NavGateDisabledAlpha)
                 ) {
                     // Icon and label take LocalContentColor so the FloatingBottomBar backdrop copy
                     // can recolor them to the accent tone inside the indicator pill.
@@ -176,10 +176,10 @@ enum class BottomBarDestination(
     @get:StringRes val label: Int,
     val icon: ImageVector,
 ) {
-    Home(R.string.home, Icons.Rounded.Cottage),
-    SuperUser(R.string.superuser, Icons.Rounded.Security),
-    Module(R.string.module, Icons.Rounded.Extension),
-    Setting(R.string.settings, Icons.Rounded.Settings)
+    Home(R.string.home, MiuixIcons.Symbol.HomeScreen.toImageVector()),
+    SuperUser(R.string.superuser, MiuixIcons.Symbol.PrivacySecurity.toImageVector()),
+    Module(R.string.module, MiuixIcons.Symbol.OuterScreenApps.toImageVector(weight = SymbolWeights.Max)),
+    Setting(R.string.settings, MiuixIcons.Symbol.AppSettings.toImageVector())
 }
 
 /** 底栏入口与导航门禁入口一一对应；两者顺序都与 Pager 页序一致。 */
@@ -190,6 +190,13 @@ internal val BottomBarDestination.navEntry: NavEntry
         BottomBarDestination.Module -> NavEntry.Module
         BottomBarDestination.Setting -> NavEntry.Setting
     }
+
+@Composable
+internal fun rememberNavigationBadge(index: Int, state: NavigationBadgeState): (@Composable () -> Unit)? {
+    if (index != BottomBarDestination.SuperUser.ordinal && index != BottomBarDestination.Module.ordinal) return null
+    val currentState by rememberUpdatedState(state)
+    return remember(index) { { navigationBadgeFor(index, currentState)?.invoke() } }
+}
 
 internal fun navigationBadgeFor(
     index: Int,

@@ -31,7 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -43,9 +43,11 @@ import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
-import me.diksu.ultra.ui.util.BlurredBar
 import me.diksu.ultra.ui.util.LkmSelection
+import me.diksu.ultra.ui.util.LocalPageBackdrop
+import me.diksu.ultra.ui.util.overScrollTopAppBar
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
+import me.diksu.ultra.ui.util.shouldShowSplitPane
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
@@ -57,21 +59,22 @@ import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.basic.ArrowRight
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Close
-import top.yukonga.miuix.kmp.icon.extended.ConvertFile
-import top.yukonga.miuix.kmp.icon.extended.ExpandLess
-import top.yukonga.miuix.kmp.icon.extended.ExpandMore
-import top.yukonga.miuix.kmp.icon.extended.MoveFile
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Close1
+import top.yukonga.miuix.kmp.icon.symbol.ConvertFile
+import top.yukonga.miuix.kmp.icon.symbol.ExpandLess
+import top.yukonga.miuix.kmp.icon.symbol.ExpandMore1
+import top.yukonga.miuix.kmp.icon.symbol.MoveFile
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
-import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 
 /**
@@ -87,8 +90,6 @@ internal fun InstallScreenMiuix(
     val enableBlur = LocalEnableBlur.current
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(enableBlur)
-    val blurActive = backdrop != null
-    val barColor = if (blurActive) Color.Transparent else colorScheme.surface
 
     Scaffold(
         topBar = {
@@ -96,7 +97,6 @@ internal fun InstallScreenMiuix(
                 onBack = actions.onBack,
                 scrollBehavior = scrollBehavior,
                 backdrop = backdrop,
-                barColor = barColor,
             )
         },
         popupHost = { },
@@ -111,9 +111,10 @@ internal fun InstallScreenMiuix(
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
                 modifier = Modifier
+                    .focusRestorer()
                     .fillMaxHeight()
                     .scrollEndHaptic()
-                    .overScrollVertical()
+                    .overScrollTopAppBar(scrollBehavior)
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(top = 12.dp)
                     .padding(horizontal = 16.dp),
@@ -152,7 +153,8 @@ internal fun InstallScreenMiuix(
                                 .fillMaxWidth()
                                 .padding(top = 12.dp),
                         ) {
-                            OverlayDropdownPreference(
+                            GlassDropdownPreference(
+                                backdrop = LocalPageBackdrop.current,
                                 items = partitionItems,
                                 selectedIndex = partitionIndex,
                                 title = if (isDownload) {
@@ -163,7 +165,7 @@ internal fun InstallScreenMiuix(
                                 onSelectedIndexChange = actions.onSelectPartition,
                                 startAction = {
                                     Icon(
-                                        MiuixIcons.ConvertFile,
+                                        MiuixIcons.Symbol.ConvertFile.toImageVector(),
                                         tint = colorScheme.onSurface,
                                         modifier = Modifier.padding(end = 12.dp),
                                         contentDescription = null
@@ -203,7 +205,7 @@ internal fun InstallScreenMiuix(
                             onClick = actions.onUploadLkm,
                             startAction = {
                                 Icon(
-                                    MiuixIcons.MoveFile,
+                                    MiuixIcons.Symbol.MoveFile.toImageVector(),
                                     tint = colorScheme.onSurface,
                                     modifier = Modifier.padding(end = 12.dp),
                                     contentDescription = null
@@ -213,7 +215,7 @@ internal fun InstallScreenMiuix(
                                 if (uiState.lkmSelection is LkmSelection.LkmUri) {
                                     IconButton(onClick = actions.onClearLkm) {
                                         Icon(
-                                            MiuixIcons.Close,
+                                            MiuixIcons.Symbol.Close1.toImageVector(),
                                             modifier = Modifier.size(16.dp),
                                             contentDescription = stringResource(android.R.string.cancel),
                                             tint = colorScheme.onSurfaceVariantActions
@@ -228,7 +230,7 @@ internal fun InstallScreenMiuix(
                                                 scaleX = if (layoutDirection == LayoutDirection.Rtl) -1f else 1f
                                             }
                                             .align(Alignment.CenterVertically),
-                                        imageVector = MiuixIcons.Basic.ArrowRight,
+                                        imageVector = MiuixIcons.Symbol.ChevronForward.toImageVector(),
                                         contentDescription = null,
                                         tint = colorScheme.onSurfaceVariantActions,
                                     )
@@ -246,7 +248,7 @@ internal fun InstallScreenMiuix(
                             onClick = actions.onAdvancedOptionsClicked,
                             endActions = {
                                 Icon(
-                                    if (uiState.advancedOptionsShown) MiuixIcons.ExpandLess else MiuixIcons.ExpandMore,
+                                    if (uiState.advancedOptionsShown) MiuixIcons.Symbol.ExpandLess.toImageVector() else MiuixIcons.Symbol.ExpandMore1.toImageVector(),
                                     modifier = Modifier.size(16.dp),
                                     tint = colorScheme.onSurfaceVariantActions,
                                     contentDescription = stringResource(R.string.expand),
@@ -350,28 +352,27 @@ private fun TopBar(
     onBack: () -> Unit = {},
     scrollBehavior: ScrollBehavior,
     backdrop: LayerBackdrop?,
-    barColor: Color,
 ) {
-    BlurredBar(backdrop) {
-        TopAppBar(
-            color = barColor,
-            title = stringResource(R.string.install),
-            navigationIcon = {
-                IconButton(
-                    onClick = onBack
-                ) {
-                    val layoutDirection = LocalLayoutDirection.current
-                    Icon(
-                        modifier = Modifier.graphicsLayer {
-                            if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                        },
-                        imageVector = MiuixIcons.Back,
-                        tint = colorScheme.onSurface,
-                        contentDescription = null,
-                    )
-                }
-            },
-            scrollBehavior = scrollBehavior
-        )
-    }
+    GlassTopAppBar(
+        expandable = !shouldShowSplitPane(),
+        backdrop = backdrop,
+        progressiveBlur = true,
+        title = stringResource(R.string.install),
+        navigationIcon = {
+            GlassIconButton(
+                onClick = onBack
+            ) {
+                val layoutDirection = LocalLayoutDirection.current
+                Icon(
+                    modifier = Modifier.size(28.dp).graphicsLayer {
+                        if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
+                    },
+                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                    tint = colorScheme.onSurface,
+                    contentDescription = null,
+                )
+            }
+        },
+        scrollBehavior = scrollBehavior
+    )
 }
