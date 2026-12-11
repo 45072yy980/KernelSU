@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.onEach
 import androidx.compose.ui.res.stringResource
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.miuix.effect.BgEffectBackground
 import me.diksu.ultra.ui.component.miuix.effect.ColorBlendToken
 import me.diksu.ultra.ui.theme.LocalEnableBlur
@@ -70,7 +71,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
@@ -120,29 +120,10 @@ fun AboutScreenMiuix(
     Scaffold(
         topBar = {
             BlurredBar(backdrop = barBlurBackdrop, blurActive = blurActive) {
-                SmallTopAppBar(
-                    title = state.title,
-                    scrollBehavior = topAppBarScrollBehavior,
-                    color = barColor,
-                    titleColor = colorScheme.onSurface.copy(
-                        alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f),
-                    ),
-                    navigationIcon = {
-                        IconButton(
-                            onClick = actions.onBack
-                        ) {
-                            val layoutDirection = LocalLayoutDirection.current
-                            Icon(
-                                modifier = Modifier.graphicsLayer {
-                                    if (layoutDirection == LayoutDirection.Rtl) scaleX = -1f
-                                },
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground
-                            )
-                        }
-                    },
-                )
+                FeatureTopBar(
+                title = state.title,
+                onBack = onBack,
+            )
             }
         },
         popupHost = { },

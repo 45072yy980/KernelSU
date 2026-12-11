@@ -34,6 +34,7 @@ import me.diksu.ultra.data.backup.BackupKind
 import me.diksu.ultra.data.backup.BackupRepository
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import me.diksu.ultra.ui.component.material.SegmentedListItem
@@ -44,7 +45,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -174,17 +174,9 @@ private fun BackupScreenMiuix(
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
         topBar = {
-            SmallTopAppBar(
+            FeatureTopBar(
                 title = stringResource(id = R.string.backup_title),
-                navigationIcon = {
-                    MiuixIconButton(onClick = { navigator.pop() }) {
-                        MiuixIcon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = null,
-                            tint = colorScheme.onBackground,
-                        )
-                    }
-                },
+                onBack = onBack,
             )
         },
     ) { padding ->

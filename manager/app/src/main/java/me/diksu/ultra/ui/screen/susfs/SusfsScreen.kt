@@ -64,6 +64,7 @@ import me.diksu.ultra.data.susfs.SusfsRepository
 import me.diksu.ultra.data.susfs.SusfsRule
 import me.diksu.ultra.data.susfs.display
 import me.diksu.ultra.ui.LocalUiMode
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
@@ -71,7 +72,6 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -208,18 +208,10 @@ fun SusfsScreen() {
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
             topBar = {
-                SmallTopAppBar(
-                    title = title,
-                    navigationIcon = {
-                        MiuixIconButton(onClick = onBack) {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                            )
-                        }
-                    },
-                )
+                FeatureTopBar(
+                title = title,
+                onBack = onBack,
+            )
             },
         ) { padding -> body(padding) }
     } else {

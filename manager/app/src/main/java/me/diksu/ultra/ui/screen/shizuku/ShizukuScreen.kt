@@ -80,7 +80,6 @@ import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -90,6 +89,7 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
+import me.diksu.ultra.ui.component.FeatureTopBar
 
 /**
  * 内置 Shizuku 服务管理面板（4.0 重写）。
@@ -380,33 +380,10 @@ private fun ShizukuScreenMiuix(onBack: () -> Unit, onOpenLog: () -> Unit) {
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
         topBar = {
-            MiuixTopAppBar(
+            FeatureTopBar(
                 title = "Shizuku",
-                navigationIcon = {
-                    MiuixIconButton(onClick = onBack) {
-                        MiuixIcon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = null,
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                },
-                actions = {
-                    MiuixIconButton(onClick = onOpenLog) {
-                        MiuixIcon(
-                            imageVector = Icons.Filled.Article,
-                            contentDescription = stringResource(R.string.shizuku_log_content_desc),
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                    MiuixIconButton(onClick = actions.onRefresh) {
-                        MiuixIcon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = stringResource(R.string.shizuku_refresh),
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                },
+                onBack = onBack,
+                onRefresh = onRefresh,
             )
         },
     ) { innerPadding ->

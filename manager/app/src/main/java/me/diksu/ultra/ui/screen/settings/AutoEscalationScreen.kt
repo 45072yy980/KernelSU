@@ -67,7 +67,6 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -77,6 +76,7 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
+import me.diksu.ultra.ui.component.FeatureTopBar
 
 /**
  * 自动提权并越狱。
@@ -240,17 +240,9 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
         topBar = {
-            MiuixTopAppBar(
+            FeatureTopBar(
                 title = stringResource(R.string.ae_title),
-                navigationIcon = {
-                    MiuixIconButton(onClick = onBack) {
-                        MiuixIcon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = null,
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                },
+                onBack = onBack,
             )
         },
     ) { innerPadding ->

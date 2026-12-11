@@ -244,6 +244,12 @@ fun DynamicManagerScreen() {
                         )
                     }
                     FeatureText(
+                        text = stringResource(R.string.dm_v3_limit),
+                        size = 11,
+                        color = AccentWarn,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                    FeatureText(
                         text = stringResource(R.string.dm_add_hint),
                         size = 11,
                         muted = true,

@@ -45,6 +45,7 @@ import me.diksu.ultra.Natives
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.SegmentedColumn
@@ -65,7 +66,6 @@ import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -525,17 +525,9 @@ private fun OtherFeaturesMiuix(
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
         topBar = {
-            MiuixTopAppBar(
+            FeatureTopBar(
                 title = stringResource(R.string.settings_other),
-                navigationIcon = {
-                    MiuixIconButton(onClick = onBack) {
-                        MiuixIcon(
-                            imageVector = MiuixIcons.Back,
-                            contentDescription = null,
-                            tint = colorScheme.onSurface,
-                        )
-                    }
-                },
+                onBack = onBack,
             )
         },
     ) { innerPadding ->

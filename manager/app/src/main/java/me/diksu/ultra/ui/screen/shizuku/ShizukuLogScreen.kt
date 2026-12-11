@@ -69,6 +69,7 @@ import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.shizuku.ShizukuServiceManager
 import me.diksu.ultra.ui.LocalUiMode
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.navigation3.LocalNavigator
@@ -78,7 +79,6 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.basic.TopAppBar as MiuixTopAppBar
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
@@ -291,60 +291,10 @@ private fun ShizukuLogScreenMiuix(onBack: () -> Unit) {
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
         topBar = {
-            MiuixTopAppBar(
+            FeatureTopBar(
                 title = if (isSearchActive) "" else stringResource(R.string.shizuku_log_title),
-                navigationIcon = {
-                    MiuixIconButton(onClick = {
-                        if (isSearchActive) {
-                            isSearchActive = false
-                            actions.onQueryChange("")
-                        } else {
-                            onBack()
-                        }
-                    }) {
-                        MiuixIcon(MiuixIcons.Back, contentDescription = null, tint = colorScheme.onSurface)
-                    }
-                },
-                actions = {
-                    if (isSearchActive) {
-                        if (state.query.isNotEmpty()) {
-                            MiuixIconButton(onClick = { actions.onQueryChange("") }) {
-                                MiuixIcon(Icons.Filled.Close, contentDescription = null, tint = colorScheme.onSurface)
-                            }
-                        }
-                    } else {
-                        MiuixIconButton(onClick = { isSearchActive = true }) {
-                            MiuixIcon(Icons.Filled.Search, contentDescription = null, tint = colorScheme.onSurface)
-                        }
-                    }
-                    Box {
-                        MiuixIconButton(onClick = { showMenu = !showMenu }) {
-                            MiuixIcon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.shizuku_more), tint = colorScheme.onSurface)
-                        }
-                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.shizuku_refresh)) },
-                                onClick = { showMenu = false; actions.onRefresh() },
-                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.shizuku_copy_all)) },
-                                onClick = { showMenu = false; actions.onCopy() },
-                                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.shizuku_export_log)) },
-                                onClick = { showMenu = false; actions.onExport() },
-                                leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
-                            )
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.shizuku_clear_log)) },
-                                onClick = { showMenu = false; confirmClear = true },
-                                leadingIcon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
-                            )
-                        }
-                    }
-                },
+                onBack = onBack,
+                onRefresh = onRefresh,
             )
         },
     ) { padding ->

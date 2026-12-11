@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
+import me.diksu.ultra.ui.component.FeatureTopBar
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
@@ -47,7 +48,6 @@ import me.diksu.ultra.ui.util.setStealthEnabled
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Back
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -138,18 +138,10 @@ fun MaintenanceScreen() {
                 .add(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Horizontal),
             topBar = {
-                SmallTopAppBar(
-                    title = title,
-                    navigationIcon = {
-                        MiuixIconButton(onClick = { navigator.pop() }) {
-                            MiuixIcon(
-                                imageVector = MiuixIcons.Back,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                            )
-                        }
-                    },
-                )
+                FeatureTopBar(
+                title = title,
+                onBack = onBack,
+            )
             },
         ) { padding -> body(padding) }
     } else {
