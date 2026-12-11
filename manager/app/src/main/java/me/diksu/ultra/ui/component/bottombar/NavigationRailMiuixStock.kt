@@ -9,6 +9,12 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,10 +107,35 @@ internal fun miuixSafeInsets(): WindowInsets =
     WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout)
 
 @Composable
-internal fun miuixPageHorizontalInsets(): WindowInsets =
-    miuixSafeInsets().only(WindowInsetsSides.Horizontal)
+internal fun miuixPageHorizontalInsets(): WindowInsets {
+    val safeInsets = miuixSafeInsets().only(WindowInsetsSides.Horizontal)
+    return LocalRailInsets.current?.let { safeInsets.add(it) } ?: safeInsets
+}
 
 @Composable
 internal fun Modifier.miuixPageTopBarInsets(): Modifier =
     windowInsetsPadding(miuixPageHorizontalInsets())
         .windowInsetsPadding(miuixSafeInsets().only(WindowInsetsSides.Top))
+
+/**
+ * 页面与侧边导航栏共用的几个局部状态。
+ *
+ * 上游 0.9.5 把导航栏改成「容器包内容」的形态，页面通过这几个
+ * CompositionLocal 感知侧栏的宽度与标题透明度。我们的底栏仍是并列布局，
+ * rail 不覆盖内容，所以 [LocalRailInsets] 永远为 null —— 这里保留完整的
+ * 类型定义，让上游同步过来的页面代码能原样编译，行为上退化成纯系统安全区。
+ */
+internal val LocalRailTitleAlpha = compositionLocalOf<() -> Float> { { 1f } }
+internal val LocalRailCenterObstructionStart = compositionLocalOf<() -> Dp> { { Dp.Unspecified } }
+private val LocalRailInsets = compositionLocalOf<RailInsets?> { null }
+
+private class RailInsets(private val start: () -> Dp) : WindowInsets {
+    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int =
+        if (layoutDirection == LayoutDirection.Ltr) with(density) { start().roundToPx() } else 0
+
+    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int =
+        if (layoutDirection == LayoutDirection.Rtl) with(density) { start().roundToPx() } else 0
+
+    override fun getTop(density: Density) = 0
+    override fun getBottom(density: Density) = 0
+}
