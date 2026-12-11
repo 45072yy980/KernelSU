@@ -416,6 +416,28 @@ fun saveLog(
 
 private const val JAILBREAK_WARNING_COUNTDOWN = 10
 
+/**
+ * 越狱警告的倒计时秒数。
+ *
+ * 上游把它抽成独立函数供 Material/Miuix 两套对话框共用；我们的两套皮肤
+ * 都走同一个 OverlayDialog，但进度页顶栏也要显示同一个倒计时，所以这个
+ * 抽取同样有用。
+ */
+@Composable
+internal fun rememberJailbreakWarningCountdown(show: Boolean): Int {
+    var countdown by remember { mutableIntStateOf(JAILBREAK_WARNING_COUNTDOWN) }
+    LaunchedEffect(show) {
+        if (show) {
+            countdown = JAILBREAK_WARNING_COUNTDOWN
+            while (countdown > 0) {
+                delay(1000.milliseconds)
+                countdown--
+            }
+        }
+    }
+    return countdown
+}
+
 @Composable
 fun JailbreakFlashWarningDialog(
     onConfirm: () -> Unit,
