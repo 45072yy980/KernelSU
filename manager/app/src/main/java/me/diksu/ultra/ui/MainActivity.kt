@@ -612,12 +612,19 @@ fun MainScreen(
         LocalMainPagerState provides mainPagerState
     ) {
         val contentReady = rememberContentReady()
+        // 新版 pagerGestureOverride 要求显式传入 flingBehavior（自己接管翻页时用它
+        // 决定松手后的吸附动画），这里用 miuix 提供的弹簧曲线。
+        val pagerFlingBehavior = flingBehavior(
+            state = mainPagerState.pagerState,
+            snapAnimationSpec = PagerNavigationSpringSpec,
+        )
         val pagerContent = @Composable { bottomInnerPadding: Dp ->
             Box(modifier = if (blurBackdrop != null) Modifier.layerBackdrop(blurBackdrop) else Modifier) {
                 HorizontalPager(
                     modifier = Modifier
                         .pagerGestureOverride(
                             pagerState = mainPagerState.pagerState,
+                            flingBehavior = pagerFlingBehavior,
                             mode = pagerMode,
                             enabled = userScrollEnabled,
                         )
@@ -634,10 +641,7 @@ fun MainScreen(
                             orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
                         )
                     },
-                    flingBehavior = flingBehavior(
-                        state = mainPagerState.pagerState,
-                        snapAnimationSpec = PagerNavigationSpringSpec,
-                    ),
+                    flingBehavior = pagerFlingBehavior,
                 ) { page ->
                     val isCurrentPage = page == settledPage
                     when (page) {
