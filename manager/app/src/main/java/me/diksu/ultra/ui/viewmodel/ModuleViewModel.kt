@@ -4,6 +4,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -234,24 +235,37 @@ class ModuleViewModel(
         ).thenBy(Collator.getInstance(Locale.getDefault()), Module::id)
     }
 
-    suspend fun loadModuleList(resort: Boolean = true) {
+    /**
+     * 读一次模块列表。返回是否**成功**。
+     *
+     * 返回值和 hasLoaded 都是必要的：读失败时不能把 hasLoaded 置 true，
+     * 否则界面会把「读失败的空列表」当成「确实没有模块」，再也不会重试。
+     * 调用方也靠这个返回值决定要不要继续等。
+     */
+    private suspend fun loadModuleList(resort: Boolean = true): Boolean {
         val parsedModules = withContext(Dispatchers.IO) {
-            repo.getModules().getOrElse {
-                Log.e(TAG, "fetchModuleList: ", it)
-                emptyList()
-            }
+            repo.getModules()
+        }.getOrElse {
+            // 协程取消要原样抛出，不能吞成「读取失败」，否则取消会被当成
+            // 一次失败，界面进入不该有的错误态。
+            if (it is CancellationException) throw it
+            Log.e(TAG, "fetchModuleList: ", it)
+            return false
         }
 
         withContext(Dispatchers.Main) {
             _uiState.update {
                 it.copy(
                     modules = parsedModules,
+                    // 读到空列表也算加载成功：那是一个有效的「没有模块」。
+                    hasLoaded = true,
                 )
             }
             // Trigger recalculation of moduleList
             updateModuleList(resort)
             isNeedRefresh = false
         }
+        return true
     }
 
     fun fetchModuleList(checkUpdate: Boolean = false, resort: Boolean = true) {

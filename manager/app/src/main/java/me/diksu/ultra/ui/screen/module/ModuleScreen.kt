@@ -62,20 +62,22 @@ fun ModulePager(
     val latestIsCurrentPage by rememberUpdatedState(isCurrentPage)
     val initialResumeHandled = rememberSaveable { mutableStateOf(false) }
 
-    var hasActivated by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(isCurrentPage) {
+    // 通知权限只请求一次，这个标记跨进程保存是合理的（系统不会再问第二次）。
+    var notificationPermissionRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isCurrentPage, viewModel) {
         if (isCurrentPage) {
-            if (!hasActivated) {
-                hasActivated = true
-                viewModel.refreshEnvironmentState()
-                viewModel.initializePreferences()
-                val state = viewModel.uiState.value
-                if (!state.hasLoaded && !state.isRefreshing) {
-                    viewModel.fetchModuleList()
-                }
-                if (Build.VERSION.SDK_INT >= 33) {
-                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                }
+            // 不再用 rememberSaveable 的 hasActivated 做闸门：进程被杀后它会
+            // 恢复成 true，而 ViewModel 里的数据已经没了，页面就停在空列表。
+            // 改成每次都按 ViewModel 的实际状态判断要不要拉。
+            viewModel.refreshEnvironmentState()
+            viewModel.initializePreferences()
+            val state = viewModel.uiState.value
+            if (!state.hasLoaded && !state.isRefreshing) {
+                viewModel.fetchModuleList()
+            }
+            if (Build.VERSION.SDK_INT >= 33 && !notificationPermissionRequested) {
+                notificationPermissionRequested = true
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else if (!rawUiState.searchStatus.isCollapsed()) {
             viewModel.updateSearchStatus(rawUiState.searchStatus.copy(searchText = "", current = SearchStatus.Status.COLLAPSED))

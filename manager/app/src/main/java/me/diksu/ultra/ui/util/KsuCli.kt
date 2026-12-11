@@ -217,12 +217,32 @@ fun probeInstalledKsudVersion(): KsudProbe {
     return KsudProbe(version, path, others)
 }
 
-fun listModules(): String {
+/**
+ * 读模块列表。
+ *
+ * [requireSuccess] 为 true 时，**命令失败或输出为空都抛异常**，而不是
+ * 返回 "[]"。
+ *
+ * 为什么要有这个开关：原来不管成败一律 `ifBlank { "[]" }`，于是「ksud 没
+ * 起来」「命令被拒」「输出被截断」全都被当成「一个模块都没有」。上层再
+ * 把 hasLoaded 置 true，界面就永远显示空列表、也不会重试 —— 用户以为
+ * 自己没装模块。上游 #4057 修的就是这条链路。
+ *
+ * 默认 false 保留原行为，给那些「空就是空」的调用方用。
+ */
+fun listModules(requireSuccess: Boolean = false): String {
     val shell = getRootShell()
 
-    val out = shell.newJob()
-        .add("${getKsuDaemonPath()} module list").to(ArrayList(), null).exec().out
-    return out.joinToString("\n").ifBlank { "[]" }
+    val job = shell.newJob()
+        .add("${getKsuDaemonPath()} module list").to(ArrayList(), null)
+    val result = job.exec()
+    val text = result.out.joinToString("\n").trim()
+    if (requireSuccess && (text.isBlank() || result.code != 0)) {
+        throw IllegalStateException(
+            "module list failed (code=${result.code}, output=${text.take(120)})",
+        )
+    }
+    return text.ifBlank { "[]" }
 }
 
 fun getSuperuserCount(): Int {

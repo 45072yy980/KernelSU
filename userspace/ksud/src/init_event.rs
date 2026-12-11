@@ -8,6 +8,42 @@ use anyhow::{Context, Result};
 use log::{error, info, warn};
 use std::{path::Path, time::Instant};
 
+/*
+ * 音量+ 三连按 → 请求进 fastbootd。
+ *
+ * 这是最后一道救砖手段：系统被改坏、recovery 也进不去时，靠这个手势把设备
+ * 送进 fastbootd 刷回原厂镜像。放在模块脚本**之前**判断 —— 那些脚本正是
+ * 最可能把系统搞坏的东西，等它们跑完再判断就晚了。
+ *
+ * 只在动态分区设备上做：非动态分区设备的 fastbootd 没有意义，直接重启反而
+ * 可能把用户送进一个用不了的模式。
+ */
+fn maybe_fastbootd_rescue() -> bool {
+    if !ksucalls::check_kernel_fastbootd() {
+        return false;
+    }
+
+    let dynamic = utils::getprop("ro.boot.dynamic_partitions")
+        .is_some_and(|v| matches!(v.as_str(), "1" | "y" | "yes" | "on" | "true"));
+    if !dynamic {
+        info!("fastbootd rescue skipped: dynamic partitions are not enabled");
+        return false;
+    }
+
+    info!("fastbootd rescue requested, rebooting through Android init");
+    // 走 init 的 powerctl，让它自己完成重启；我们不直接调 reboot(2)，
+    // 因为那会跳过 init 的收尾，可能留下未卸载的文件系统。
+    // SAFETY: 两个 C 字符串都以 NUL 结尾且在本调用期间有效。
+    let ret = unsafe {
+        libc::__system_property_set(c"sys.powerctl".as_ptr(), c"reboot,fastboot".as_ptr())
+    };
+    if ret != 0 {
+        warn!("failed to request fastbootd reboot ({ret}), continue normal boot");
+        return false;
+    }
+    true
+}
+
 pub fn on_post_fs_data() -> Result<()> {
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_post_fs_data");
@@ -25,6 +61,11 @@ pub fn on_post_fs_data() -> Result<()> {
 
     let _ = catch_bootlog("logcat", &["logcat", "-b", "all"]);
     let _ = catch_bootlog("dmesg", &["dmesg", "-w", "-r"]);
+
+    // 救砖手势要在模块脚本之前处理，见 maybe_fastbootd_rescue 的注释。
+    if maybe_fastbootd_rescue() {
+        return Ok(());
+    }
 
     if utils::has_magisk() {
         warn!("Magisk detected, skip post-fs-data!");

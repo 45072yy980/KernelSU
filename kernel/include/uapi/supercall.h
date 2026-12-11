@@ -74,6 +74,17 @@ struct ksu_sepolicy_cmd_hdr {
  * KSU_SEPOLICY_CMD_GENFSCON=3.
  */
 
+/*
+ * 音量+ 三连按 → 请求重启进 fastbootd。
+ *
+ * 用途：系统被搞坏、连 recovery 都进不去时，还能通过这个手势把设备送进
+ * fastbootd 刷回原厂镜像。前提是内核模块加载得够早（越狱模式满足），
+ * 且 /data 里有可执行的 ksud。
+ */
+struct ksu_check_fastbootd_cmd {
+    __u8 requested; /* Output: true if fastbootd rescue was requested */
+};
+
 struct ksu_check_safemode_cmd {
     __u8 in_safe_mode; /* Output: true if in safe mode, false otherwise */
 };
@@ -228,6 +239,8 @@ static const __u32 KSU_IOCTL_SET_INIT_PGRP = _IO('K', 19);
 static const __u32 KSU_IOCTL_GET_SULOG_FD = _IOW('K', 20, struct ksu_get_sulog_fd_cmd);
 static const __u32 KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT = _IO('K', 21);
 static const __u32 KSU_IOCTL_LOOKUP_SYMBOLS = _IOW('K', 22, struct ksu_lookup_symbols_cmd);
+/* 23 号原本空着（24 之后留给下面的隐身模式），正好给 fastbootd 救援用。 */
+static const __u32 KSU_IOCTL_CHECK_FASTBOOTD = _IOC(_IOC_READ, 'K', 23, 0);
 // DikSU: 隐身模式命令。22 已被上游 lookup_symbols 占用，这里顺延到 25-27。
 static const __u32 KSU_IOCTL_GET_STEALTH = _IOR('K', 25, struct ksu_get_stealth_cmd);
 static const __u32 KSU_IOCTL_SET_STEALTH = _IOW('K', 26, struct ksu_set_stealth_cmd);

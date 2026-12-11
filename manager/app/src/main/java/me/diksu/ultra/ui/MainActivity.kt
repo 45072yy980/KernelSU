@@ -54,6 +54,7 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -521,31 +522,31 @@ fun MainScreen(
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(0)
 
-    var startupPreloadStarted by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(isFullFeatured) {
-        if (!isFullFeatured || startupPreloadStarted) {
-            return@LaunchedEffect
-        }
-
-        moduleViewModel.initializePreferences()
-        val moduleState = moduleViewModel.uiState.value
-        if (!moduleState.hasLoaded) {
-            if (!moduleState.isRefreshing) moduleViewModel.fetchModuleList()
-            moduleViewModel.uiState.first { it.hasLoaded }
-        }
-        moduleViewModel.syncModuleUpdateInfo(moduleViewModel.uiState.value.modules)
-
-        val superUserState = superUserViewModel.uiState.value
-        if (!superUserState.hasLoaded) {
-            superUserViewModel.initializePreferences()
-            if (superUserState.isRefreshing) {
-                superUserViewModel.uiState.first { it.hasLoaded }
-            } else {
-                superUserViewModel.loadAppList().join()
+    /*
+     * 预加载模块与授权列表。
+     *
+     * 原来用 `rememberSaveable { startupPreloadStarted }` 做「只跑一次」的闸门。
+     * 那个闸门在**进程被杀后重建**时会从保存的状态里恢复成 true，可 ViewModel
+     * 里的列表已经没了 —— 于是页面永远停在空列表，用户必须手动下拉刷新。
+     *
+     * 改成看 ViewModel 的实际状态（hasLoaded / isRefreshing），并用
+     * LifecycleResumeEffect：每次回到前台都检查一次，缺就补，不依赖任何
+     * 会跨进程存活的标记。
+     */
+    LifecycleResumeEffect(isFullFeatured, moduleViewModel, superUserViewModel) {
+        if (isFullFeatured) {
+            val moduleState = moduleViewModel.uiState.value
+            if (!moduleState.hasLoaded && !moduleState.isRefreshing) {
+                moduleViewModel.initializePreferences()
+                moduleViewModel.fetchModuleList()
+            }
+            val superUserState = superUserViewModel.uiState.value
+            if (!superUserState.hasLoaded && !superUserState.isRefreshing) {
+                superUserViewModel.initializePreferences()
+                superUserViewModel.loadAppList()
             }
         }
-
-        startupPreloadStarted = true
+        onPauseOrDispose {}
     }
 
     // Loading the app list just for a badge is too expensive; read the kernel allowlist instead.

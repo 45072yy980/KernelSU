@@ -478,8 +478,14 @@ static void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *
 }
 
 static unsigned int volumedown_pressed_count = 0;
+static unsigned int volumeup_pressed_count = 0;
 
 static bool is_volumedown_enough(unsigned int count)
+{
+    return count >= 3;
+}
+
+static bool is_volumeup_enough(unsigned int count)
 {
     return count >= 3;
 }
@@ -497,7 +503,52 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
         }
     }
 
+    /*
+     * 音量+ 三连按 = 请求进 fastbootd。
+     *
+     * 这是救砖通道：系统被改坏、连 recovery 都进不去时，还能把设备送进
+     * fastbootd 刷回原厂镜像。与音量- 三连按（安全模式）并列，互不干扰。
+     */
+    if (*type == EV_KEY && *code == KEY_VOLUMEUP) {
+        int val = *value;
+        if (val) {
+            volumeup_pressed_count += 1;
+            if (is_volumeup_enough(volumeup_pressed_count)) {
+                ksu_stop_input_hook_runtime();
+            }
+        }
+    }
+
     return 0;
+}
+
+/*
+ * 用户是否按过音量+ 三连。
+ *
+ * 与安全模式一样，一旦判定成立就停掉输入 hook —— 手势只该被消费一次。
+ * late-load 下不判定：那时用户态已经跑起来了，三连按是正常操作（比如
+ * 在 recovery 里调音量），不该被我们劫持成重启。
+ */
+bool ksu_is_fastbootd_requested(void)
+{
+    static bool requested = false;
+
+    if (requested)
+        return true;
+
+    if (ksu_late_loaded)
+        return false;
+
+    ksu_stop_input_hook_runtime();
+
+    pr_info("volumeup_pressed_count: %d\n", volumeup_pressed_count);
+    if (is_volumeup_enough(volumeup_pressed_count)) {
+        pr_info("KEY_VOLUMEUP pressed max times, fastbootd rescue requested!\n");
+        requested = true;
+        return true;
+    }
+
+    return false;
 }
 
 bool ksu_is_safe_mode()
