@@ -192,8 +192,8 @@ fun NavigationRailMiuix(
                 .fillMaxHeight(),
         ) {
             Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
-                // Darker than the default: over a blurred photo the icon has to hold its own.
-                RebootListPopupMiuix(iconTint = MiuixTheme.colorScheme.onSurface)
+                // 新版 RebootListPopupMiuix 自己去取 colorScheme.onBackground，不再收 iconTint。
+                RebootListPopupMiuix()
             }
             Column(
                 modifier = Modifier.align(BiasAlignment(0f, -0.30f)),
