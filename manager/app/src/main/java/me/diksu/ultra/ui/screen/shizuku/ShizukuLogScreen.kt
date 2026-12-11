@@ -81,7 +81,8 @@ import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import java.io.File
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -486,7 +487,7 @@ private fun ShizukuLogScreenMaterial(onBack: () -> Unit) {
                             onBack()
                         }
                     }) {
-                        Icon(MiuixIcons.Back, contentDescription = null)
+                        Icon(MiuixIcons.Symbol.ChevronBackward.toImageVector(), contentDescription = null)
                     }
                 },
                 actions = {

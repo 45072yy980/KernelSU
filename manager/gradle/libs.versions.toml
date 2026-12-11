@@ -32,7 +32,7 @@ shizuku = "13.1.5"
 hiddenApi = "4.4.0"
 refine = "4.4.0"
 aboutlibraries = "15.2.0"
-materialKolor = "6.1.0"
+materialKolor = "5.0.1"
 gson = "2.14.0"
 material3 = "1.5.0"
 
@@ -99,7 +99,6 @@ dev-rikka-shizuku-provider = { group = "dev.rikka.shizuku", name = "provider", v
 dev-rikka-hidden-compat = { group = "dev.rikka.hidden", name = "compat", version.ref = "hiddenApi" }
 dev-rikka-hidden-stub = { group = "dev.rikka.hidden", name = "stub", version.ref = "hiddenApi" }
 dev-rikka-refine-runtime = { group = "dev.rikka.tools.refine", name = "runtime", version.ref = "refine" }
-miuix-icons = { module = "top.yukonga.miuix.kmp:miuix-icons-android", version.ref = "miuix" }
 material-kolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialKolor" }
 google-code-gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 apksig = { group = "com.android.tools.build", name = "apksig", version.ref = "agp" }

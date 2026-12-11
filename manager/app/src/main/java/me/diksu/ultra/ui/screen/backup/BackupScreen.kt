@@ -47,8 +47,10 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
-import top.yukonga.miuix.kmp.icon.extended.Delete
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.toImageVector
+import top.yukonga.miuix.kmp.icon.symbol.Delete
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
@@ -261,7 +263,7 @@ private fun BackupScreenMiuix(
                             endActions = {
                                 MiuixIconButton(onClick = { onDelete(entry) }) {
                                     MiuixIcon(
-                                        imageVector = MiuixIcons.Delete,
+                                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
                                         contentDescription = stringResource(R.string.backup_delete),
                                         tint = colorScheme.onSurfaceVariantSummary,
                                     )

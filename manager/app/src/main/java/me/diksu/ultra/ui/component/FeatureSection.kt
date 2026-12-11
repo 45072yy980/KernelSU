@@ -48,7 +48,8 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Back
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.RadioButtonLocation
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -87,7 +88,7 @@ fun FeatureTopBar(
         if (onBack != null) {
             MiuixIconButton(onClick = onBack) {
                 MiuixIcon(
-                    imageVector = MiuixIcons.Back,
+                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                     contentDescription = null,
                     tint = miuixColors.onBackground,
                 )

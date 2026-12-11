@@ -302,8 +302,6 @@ dependencies {
     implementation(libs.hiddenapibypass)
 
     implementation(libs.miuix.ui)
-    // 两套图标并存：上游新代码用 Symbol 图标，我们自己的页面仍在用 Extended。
-    implementation(libs.miuix.icons)
     implementation(libs.miuix.icons.symbol)
     implementation(libs.miuix.nav)
     implementation(libs.miuix.preference)
@@ -313,7 +311,10 @@ dependencies {
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
 
+    // 两个包分工不同：material-kolor 提供 PaletteStyle/rememberDynamicColorScheme，
+    // material-color-utilities 提供 dynamiccolor.ColorSpec。上游新版两个都要。
     implementation(libs.material.kolor)
+    implementation(libs.material.color.utilities)
 
     implementation(libs.appiconloader)
 
