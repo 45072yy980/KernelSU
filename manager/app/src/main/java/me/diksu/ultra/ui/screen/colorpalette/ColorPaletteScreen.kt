@@ -7,7 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.materialkolor.PaletteStyle
+import me.diksu.ultra.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.KernelSUApplication
 import me.diksu.ultra.ui.LocalUiMode

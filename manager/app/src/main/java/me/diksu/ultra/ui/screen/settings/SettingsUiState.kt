@@ -1,7 +1,7 @@
 package me.diksu.ultra.ui.screen.settings
 
 import androidx.compose.runtime.Immutable
-import com.materialkolor.PaletteStyle
+import me.diksu.ultra.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.ui.UiMode
 

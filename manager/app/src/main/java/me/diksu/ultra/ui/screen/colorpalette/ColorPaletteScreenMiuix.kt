@@ -70,9 +70,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.materialkolor.PaletteStyle
+import me.diksu.ultra.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
-import com.materialkolor.rememberDynamicColorScheme
+import me.diksu.ultra.ui.theme.rememberDynamicColorScheme
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail
 import me.diksu.ultra.ui.component.miuix.ScaleDialog

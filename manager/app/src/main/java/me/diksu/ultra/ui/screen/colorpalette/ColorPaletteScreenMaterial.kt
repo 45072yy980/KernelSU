@@ -85,7 +85,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.materialkolor.PaletteStyle
+import me.diksu.ultra.ui.theme.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail

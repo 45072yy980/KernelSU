@@ -4,7 +4,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.data.repository.SettingsRepository
 import me.diksu.ultra.data.repository.SettingsRepositoryImpl
@@ -42,6 +41,26 @@ enum class ColorMode(val value: Int) {
         DARK -> 5
         else -> value
     }
+}
+
+/**
+ * 配色风格枚举。
+ *
+ * 上游从 material-kolor 6.x 起不再由库提供 PaletteStyle（库只留 dynamiccolor
+ * 与 scheme 两套工具），改为在这里自己定义，名称与旧枚举保持一致，所以历史
+ * 存下来的 `color_style` 字符串仍能直接 valueOf。
+ */
+enum class PaletteStyle {
+    TonalSpot,
+    Neutral,
+    Vibrant,
+    Expressive,
+    Rainbow,
+    FruitSalad,
+    Monochrome,
+    Fidelity,
+    Content,
+    Cmf,
 }
 
 data class AppSettings(

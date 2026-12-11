@@ -1,5 +1,14 @@
 package me.diksu.ultra.ui.component.bottombar
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.captionBar
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,3 +90,21 @@ fun NavigationRailMiuixStock(
         },
     )
 }
+
+// ── 页面安全区工具 ─────────────────────────────────────────────────────────
+// 上游 0.9.5 把导航栏改成「容器包内容」的形态，这几个函数会额外叠加 rail
+// 占用的宽度（LocalRailInsets）。我们的底栏仍是并列布局，rail 不覆盖内容，
+// 所以这里只保留真正的系统安全区部分。
+
+@Composable
+internal fun miuixSafeInsets(): WindowInsets =
+    WindowInsets.systemBars.union(WindowInsets.captionBar).union(WindowInsets.displayCutout)
+
+@Composable
+internal fun miuixPageHorizontalInsets(): WindowInsets =
+    miuixSafeInsets().only(WindowInsetsSides.Horizontal)
+
+@Composable
+internal fun Modifier.miuixPageTopBarInsets(): Modifier =
+    windowInsetsPadding(miuixPageHorizontalInsets())
+        .windowInsetsPadding(miuixSafeInsets().only(WindowInsetsSides.Top))

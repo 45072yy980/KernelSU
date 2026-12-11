@@ -127,7 +127,7 @@ fun rememberKernelSUColorScheme(
 }
 
 @Composable
-private fun rememberDynamicColorScheme(
+internal fun rememberDynamicColorScheme(
     seedColor: Color,
     isDark: Boolean,
     style: PaletteStyle,

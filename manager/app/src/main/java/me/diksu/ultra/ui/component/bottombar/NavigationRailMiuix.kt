@@ -90,8 +90,8 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
-import top.yukonga.miuix.kmp.blur.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.shader.isRenderEffectSupported
+import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt
 
@@ -279,7 +279,7 @@ private fun RailItems(
     }
     val pillShape = remember { androidx.compose.foundation.shape.RoundedCornerShape(16.dp) }
     // The lens shader needs API 33; below it the pill falls back to the solid block it replaced.
-    val glass = backdrop != null && isRenderEffectSupported() && isRuntimeShaderSupported()
+    val glass = backdrop != null && isRuntimeShaderSupported() && isRuntimeShaderSupported()
 
     Box(
         modifier = Modifier
@@ -484,8 +484,14 @@ private fun SelectionPill(
                                     chromaticAberration = 0.5f,
                                 )
                             },
-                            highlight = {
-                                specular.value.copy(alpha = 0.3f + 0.7f * dampedDrag.pressProgress)
+                            // 0.9.5 起 drawBackdrop 不再收 highlight 参数：高光改为由
+                            // material 包的 drawEdgeStroke 在内容之上单独绘制。
+                            onDrawFront = {
+                                drawEdgeStroke(
+                                    shape = shape,
+                                    stroke = specular.value,
+                                    alpha = 0.3f + 0.7f * dampedDrag.pressProgress,
+                                )
                             },
                             layerBlock = {
                                 scaleX = dampedDrag.scaleX
