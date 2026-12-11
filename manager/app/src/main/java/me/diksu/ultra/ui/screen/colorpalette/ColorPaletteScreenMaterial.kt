@@ -435,6 +435,8 @@ fun ColorPaletteScreenMaterial(
 
                         Slider(
                             state = sliderState,
+                            // Material3 1.5.0 起，用 state 重载时 onValueChange 是必填的。
+                            onValueChange = { sliderState.value = it },
                             onValueChangeFinished = { actions.onSetPageScale(sliderState.value) },
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -487,6 +489,7 @@ fun ColorPaletteScreenMaterial(
 
                         Slider(
                             state = sliderState,
+                            onValueChange = { sliderState.value = it },
                             onValueChangeFinished = {
                                 actions.onSetModuleDescriptionMaxLines(sliderState.value.roundToInt())
                             },
