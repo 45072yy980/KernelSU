@@ -82,7 +82,8 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
             -fPIE)
 
     target_link_options(ghostkeytimer PRIVATE -fPIE -pie)
-    target_link_libraries(ghostkeytimer pthread)
+    # 不要链 pthread：Android bionic 把它并进了 libc，NDK 里没有独立的
+    # libpthread，写了就是 ld.lld: unable to find library -lpthread。
 
     set_target_properties(ghostkeytimer PROPERTIES
             OUTPUT_NAME "ghostkeytimer"
