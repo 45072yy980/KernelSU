@@ -1,10 +1,10 @@
 ---
 layout: home
-title: DikSU
+title: Diksu Ultra
 titleTemplate: 不用解锁 Bootloader 的 KernelSU
 
 hero:
-  name: DikSU
+  name: Diksu Ultra
   text: 不用解锁 Bootloader 的 KernelSU
   tagline: 不碰 boot、不刷 system。靠漏洞把内核模块挂进正在运行的系统，重启后失效、需要重新激活。
   image:

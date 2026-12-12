@@ -6,8 +6,8 @@
 > 基线（`wuhudiao/DikSU`）已确认停更，本分支不再对基线代码作兼容性保护，可以自由偏离。
 > 包名变了意味着这是一个**新的应用**：需要先卸载旧管理器再装 4.0（`/data/adb` 下的模块、授权记录、配置都不受影响）。
 
-> 接手开发先看 [`docs/handoff.md`](docs/handoff.md)：当前状态、已知问题、下一步排期、构建与发版流程、踩过的坑。
-> 直接把项目交给下一个 Agent 时，用 [`docs/handoff-prompt.md`](docs/handoff-prompt.md) 里的「提示词正文」。
+> 接手开发先看 [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)：当前状态、代码入口、构建约定和维护规则。
+> 文档目录与权威入口见 [`docs/INDEX.md`](docs/INDEX.md)。
 
 - **GitHub**：https://github.com/45072yy980/KernelSU
 - **基线（原作者）**：https://github.com/wuhudiao/DikSU
@@ -31,7 +31,7 @@
 - [声明与致谢](#声明与致谢)
 - [License](#license)
 
-> 代码整治的排期与判据见 [`docs/refactor-plan.md`](docs/refactor-plan.md)（**待办，未开始**）。
+> 文档维护与分区保护规范见 [`docs/INDEX.md`](docs/INDEX.md)。
 
 ---
 
@@ -222,6 +222,7 @@ versionCode = major × 10000 + minor × 1000 + patch × 100 + tag 之后的提�
 | `v3.6.0-diksu` | `36000` |
 | `v4.0.0-ultra` | `40000` |
 | `v4.1.0-ultra` | `41000` |
+| `v4.2.2-ultra` | `42200` |
 
 - 管理器：`manager/build.gradle.kts`
 - 内核：`kernel/Kbuild`（`KSU_VERSION`）
@@ -234,7 +235,20 @@ versionCode = major × 10000 + minor × 1000 + patch × 100 + tag 之后的提�
 
 ## 5. 更新记录
 
-### v4.1.1-ultra（开发中，未打 tag）
+### v4.2.2-ultra（当前标签）
+
+从 4.2.0 起的 181 个提交，四条提权链、内置环境检测、应用内语言切换与
+语言包、上游跟进以及若干真实使用问题修复已落地。
+
+- 顶栏恢复标准外观，修复重启菜单玻璃背景
+- SynOpt、GhostKey、GhostLock、DirtyFrag 四条提权链统一到引擎层
+- 管理器支持应用内语言切换，内置 48 个语种
+- 新增环境检测并保持 exposed / false / null 三态语义
+- 完整说明见 [`docs/release-4.2.2.md`](docs/release-4.2.2.md)
+
+兼容性约定：当前版本号为 `42200`，可覆盖 4.2.0 安装；管理器与内核需同时升级。
+
+### v4.1.1-ultra（历史）
 
 这一版只有一件事：**把系统分区保护重做成三级判定**，并删掉几乎没人用的运行时拦截。
 

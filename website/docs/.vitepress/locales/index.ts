@@ -8,7 +8,7 @@ export default defineConfig({
       description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',
       themeConfig: {
         logo: '/logo.svg',
-        siteTitle: 'DikSU',
+        siteTitle: 'Diksu Ultra',
 
         nav: [
           { text: '指南', link: '/guide/what-is-diksu', activeMatch: '/guide/' },
