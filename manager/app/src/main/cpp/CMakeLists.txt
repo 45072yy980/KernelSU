@@ -59,6 +59,38 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 endif()
 
 # ---------------------------------------------------------------------------
+# GhostKey / timer exploit (CVE-2026-98260)
+#
+# POSIX CPU timer UAF。源码来自 https://github.com/YuKongA/CVE-2026-98260
+# （MIT），替代原先从月虹逆向得到的剥符号 libcve98260.so：
+#   - 有源码，能修、能审计、能给新内核加 profile
+#   - profile 是编译进二进制的 kbuilds/<uname -r>.h，不再走外部 312 字节 blob
+#   - 一步到底，slide 与 page_offset 内部推导，不需要 app 侧 calibrate-a/b
+#
+# 和 ghostlock / dirtyfrag 一样编成 PIE 可执行文件、名字带 lib 前缀和 .so
+# 后缀，让 Android 打进 lib/<abi>/，运行时从 nativeLibraryDir exec。
+# 只做 arm64-v8a：载荷里的内核地址常量都是 arm64 GKI 的。
+# ---------------------------------------------------------------------------
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    add_executable(ghostkeytimer ghostkey-timer/timer.c)
+
+    target_include_directories(ghostkeytimer PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/ghostkey-timer")
+
+    target_compile_options(ghostkeytimer PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:-std=gnu11;-O2;-Wall;-Wno-unused-parameter;-Wno-sign-compare;-Wno-unused-function;-Wno-unused-variable;-Wno-implicit-function-declaration>
+            -fPIE)
+
+    target_link_options(ghostkeytimer PRIVATE -fPIE -pie)
+    target_link_libraries(ghostkeytimer pthread)
+
+    set_target_properties(ghostkeytimer PROPERTIES
+            OUTPUT_NAME "ghostkeytimer"
+            SUFFIX ".so"
+            PREFIX "lib")
+endif()
+
+# ---------------------------------------------------------------------------
 # DirtyFrag exploit (CVE-2026-43284)
 #
 # 和 ghostlock 一样是一个自带全部数据的可执行文件：8 个 KMI 的内核模块和
