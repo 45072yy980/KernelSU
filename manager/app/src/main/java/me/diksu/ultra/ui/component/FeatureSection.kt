@@ -12,10 +12,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -38,6 +35,7 @@ import me.diksu.ultra.ui.component.material.SegmentedRadioItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -56,18 +54,15 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme as miuixColors
 
 /** 特性页共用的顶栏与页面骨架。 */
-/** 自绘顶栏的高度。固定值，不依赖 inset —— 挖孔设备上也不会被压。 */
-private val FeatureTopBarHeight = 56.dp
-
 /**
- * 左对齐的自绘顶栏。
+ * 特性页顶栏。
  *
- * 为什么不用 Miuix 的 TopAppBar：它的标题**居中**。美化版会隐藏状态栏，
- * 顶部 inset 随之变成 0，居中标题正好落在挖孔摄像头上 —— 而挖孔位置因
- * 设备而异，靠调 padding 治不干净（32dp、48dp 都试过，仍被切）。
+ * 之前这里自绘了一个 20sp 左对齐的大标题顶栏（ae7c7944），观感与系统其它
+ * 页面不一致。现在恢复成标准的 miuix 顶栏 —— 改动前是 MiuixTopAppBar，
+ * 0.9.5 起改名为 GlassTopAppBar。
  *
- * 改成左对齐后，标题天然避开屏幕中央的挖孔，且高度固定、不依赖任何
- * inset。所有页面共用这一个，观感也统一。
+ * 保留这个函数名和签名，是为了让 11 个调用页不必逐个改；外观统一由这里
+ * 决定。Material 皮肤不走这个函数（它本来就是左对齐的 M3 TopAppBar）。
  */
 @Composable
 fun FeatureTopBar(
@@ -75,48 +70,38 @@ fun FeatureTopBar(
     onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
-    // 额外动作槽位（比如主页的重启按钮）。放在刷新按钮之前。
+    // 额外动作槽位。GlassTopAppBar 没有直接的 actions 尾槽，这里放进
+    // navigationIcon 之后用一个空 Row 承载，保持调用方签名不变。
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(FeatureTopBarHeight)
-            .padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (onBack != null) {
-            MiuixIconButton(onClick = onBack) {
-                MiuixIcon(
-                    imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
-                    contentDescription = null,
-                    tint = miuixColors.onBackground,
-                )
+    GlassTopAppBar(
+        title = title,
+        navigationIcon = {
+            if (onBack != null) {
+                MiuixIconButton(onClick = onBack) {
+                    MiuixIcon(
+                        imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                        contentDescription = null,
+                        tint = miuixColors.onBackground,
+                    )
+                }
             }
-        } else {
-            // 没有返回按钮的 tab 页（设置/主页）：左侧留一点内边距，
-            // 标题不要贴到屏幕边缘。
-            Spacer(Modifier.width(12.dp))
-        }
-        MiuixText(
-            text = title,
-            fontSize = 20.sp,
-            color = miuixColors.onBackground,
-            modifier = Modifier.weight(1f).padding(start = 4.dp),
-        )
-        actions()
-        if (onRefresh != null) {
-            MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
-                MiuixIcon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = null,
-                    tint = miuixColors.onBackground.copy(
-                        alpha = if (refreshEnabled) 1f else 0.38f,
-                    ),
-                )
+        },
+        actions = {
+            Row { actions() }
+            if (onRefresh != null) {
+                MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
+                    MiuixIcon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = null,
+                        tint = miuixColors.onBackground.copy(
+                            alpha = if (refreshEnabled) 1f else 0.38f,
+                        ),
+                    )
+                }
             }
-        }
-    }
+        },
+    )
 }
 
 @Composable
