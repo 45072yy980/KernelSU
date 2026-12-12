@@ -1,4 +1,7 @@
 package me.diksu.ultra.ui.screen.home
+import me.diksu.ultra.ui.component.bottombar.miuixPageTopBarInsets
+import me.diksu.ultra.ui.component.bottombar.LocalRailCenterObstructionStart
+import me.diksu.ultra.ui.component.bottombar.LocalRailTitleAlpha
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -72,8 +75,8 @@ import me.diksu.ultra.ui.component.statustag.StatusTag
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.LocalSimpleMode
 import me.diksu.ultra.ui.theme.isInDarkTheme
-import me.diksu.ultra.ui.util.BlurredBar
 import me.diksu.ultra.ui.util.module.LatestVersionInfo
+import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -85,7 +88,7 @@ import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -240,19 +243,27 @@ private fun TopBar(
     barColor: Color,
     showReboot: Boolean,
 ) {
-    BlurredBar(backdrop) {
-        TopAppBar(
-            color = barColor,
-            title = stringResource(R.string.app_name),
-            actions = {
-                // Taken from HomeUiState instead of a fresh check: the disguise switch lives in a
-                // root-only file, and asking the shell again during composition is slow and can
-                // answer before su is up on a cold start.
-                if (showReboot) RebootListPopupMiuix()
-            },
-            scrollBehavior = scrollBehavior
-        )
-    }
+    // 上游原版用 GlassTopAppBar：它的 action 与 GlassMenuButton 的锚点在同一个
+    // 图层体系里。旧的 TopAppBar + BlurredBar 会引入 graphicsLayer 变换，
+    // glassPopupAnchor 记下的是相对内部图层的坐标，弹窗在 GlassMenuHost 顶层
+    // 渲染时就错位 —— 重启菜单会飘到屏幕中上部。
+    GlassTopAppBar(
+        expandable = !shouldShowSplitPane(),
+        titleAlpha = LocalRailTitleAlpha.current,
+        centerObstructionStart = LocalRailCenterObstructionStart.current(),
+        contentModifier = Modifier.miuixPageTopBarInsets(),
+        defaultWindowInsetsPadding = false,
+        backdrop = backdrop,
+        progressiveBlur = true,
+        title = stringResource(R.string.app_name),
+        actions = {
+            // Taken from HomeUiState instead of a fresh check: the disguise switch lives in a
+            // root-only file, and asking the shell again during composition is slow and can
+            // answer before su is up on a cold start.
+            if (showReboot) RebootListPopupMiuix()
+        },
+        scrollBehavior = scrollBehavior,
+    )
 }
 
 @Composable
