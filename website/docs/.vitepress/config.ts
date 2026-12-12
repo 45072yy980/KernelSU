@@ -28,7 +28,7 @@ const llmsTxtTemplate = `# {title}
 `
 
 export default defineConfig( {
-    title: 'DikSU',
+    title: 'Diksu Ultra',
     lang: 'zh-CN',
     lastUpdated: true,
     description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',

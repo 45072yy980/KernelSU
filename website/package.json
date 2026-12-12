@@ -1,7 +1,7 @@
 {
   "name": "KernelSU_website",
   "version": "1.0.0",
-  "description": "KernelSU official website: https://kernelsu.org",
+  "description": "Diksu Ultra documentation website",
   "main": "index.js",
   "repository": "https://kernelsu.org",
   "author": "weishu",
