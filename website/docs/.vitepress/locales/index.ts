@@ -5,7 +5,7 @@ export default defineConfig({
     root: {
       label: '简体中文',
       lang: 'zh-CN',
-      description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',
+      description: '基于 KernelSU 的 Android 内核 root 项目，仅支持运行时加载。',
       themeConfig: {
         logo: '/logo.svg',
         siteTitle: 'Diksu Ultra',
@@ -24,7 +24,7 @@ export default defineConfig({
             {
               text: '入门',
               items: [
-                { text: 'DikSU 是什么', link: '/guide/what-is-diksu' },
+                { text: 'Diksu Ultra 是什么', link: '/guide/what-is-diksu' },
                 { text: '安装与首次启动', link: '/guide/install' },
                 { text: '越狱模式', link: '/guide/jailbreak' },
                 { text: '管理器导览', link: '/guide/manager' },
@@ -57,7 +57,7 @@ export default defineConfig({
 
         footer: {
           message: 'GPL-3.0 授权 · 仅供学习研究，风险自负',
-          copyright: 'Copyright © DikSU',
+          copyright: 'Copyright © Diksu Ultra',
         },
 
         editLink: {

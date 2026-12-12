@@ -7,9 +7,9 @@
 
 ```bash
 ksud --version          # ksud 自身版本
-ksud debug              # 调试信息
-ksud kernel             # 内核相关信息
-ksud boot-info          # 当前分区/槽位信息
+ksud debug info         # 调试信息
+ksud kernel --help      # 查看内核接口子命令
+ksud boot-info --help   # 查看启动槽位相关子命令
 ```
 
 ## 模块
@@ -41,10 +41,12 @@ ksud netisolate set < config.json
 ## SUSFS
 
 ```bash
-ksud susfs status       # 内核是否加载、版本、能力清单
-ksud susfs import       # 从 stdin 读配置
-ksud susfs export
-ksud susfs preview
+ksud susfs status       # 内核状态与已保存配置
+ksud susfs import < susfs.json   # 校验并保存 stdin 配置
+ksud susfs preview < susfs.json  # 校验并预览，不保存
+ksud susfs apply        # 应用已保存的配置
+ksud susfs export       # 输出已保存配置
+ksud susfs features    # 查看内核上报的能力
 ```
 
 ## 特性开关
@@ -61,7 +63,7 @@ ksud feature set su_compat 1
 ```bash
 ksud stealth get
 ksud stealth set 1
-ksud sulogd             # 启动提权日志守护进程
+ksud debug sulogd       # 启动提权日志守护进程
 ```
 
 ## 注意

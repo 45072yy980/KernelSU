@@ -1,7 +1,7 @@
-# 系统分区保护 v2（4.1.1）：三级判定 + 音量键确认
+# 系统分区保护：当前实现规范
 
-> 本文是 4.1.1 的实现规范。**所有等级、规则、文案以本文为准**，实现时不要各自发挥。
-> 旧版运行时拦截已在 4.1.1 起删除；本文仅保留当前安装前扫描规范。
+> 本文描述当前 `ksud` 的安装前静态扫描行为；以代码和对应测试为最终依据。
+> 运行时内核拦截不是当前保护机制的一部分。
 
 ---
 
@@ -9,7 +9,6 @@
 
 模块安装前**静态扫描**模块内所有会被执行的脚本，把"哪里要写分区、写了有什么后果"逐条列出来，
 按 **绿 / 黄 / 红** 三级处置：绿色直接装，黄色让用户**按音量键**决定，红色**任何情况都不许装**。
-运行时内核拦截（`partition_guard_runtime`，feature 8）**整块删除**。
 
 ---
 
@@ -39,10 +38,8 @@
    `service.sh`、`boot-completed.sh`、`late-load.sh`、`metainstall.sh`、`metamount.sh`
 2. 模块目录下**递归**所有 `*.sh`（含 `system/bin/*.sh`、`scripts/`、`bin/` 等子目录）
 3. **其它可执行脚本**：有 shebang（`#!` 开头）且无扩展名的文件（很多模块直接放 `system/bin/foo`）
-4. 扫描预算：**最多 1000 个脚本、总量 32 MiB、递归深度 8**（防 zip 炸弹）。
-   **任一上限触发 ⇒ 等级至少为 🟡**：没法完整审计就不允许直接装。
-   （旧行为是"单文件只读前 2 MiB、只扫 200 个、截断只标注不影响判定"，等于把载荷放到文件尾部
-   或第 201 个脚本里就能绕过。总量预算比"单文件截断"更安全：不会在正常脚本内部留一段没扫的区域。）
+4. 扫描预算：**最多 1000 个脚本、总量 32 MiB、递归深度 8**。
+   **任一上限触发 ⇒ 等级至少为 🟡**。单个脚本超过 2 MiB 时仍继续读取和扫描，但会标记为 oversized 并至少判黄。
 5. 固定脚本名是**软链**时要解析一跳目标并扫描（限模块目录内）；指向模块外的链接记一条 🟡。
 6. 安装脚本**生成**出来的模块脚本（如 `cp payload.txt service.sh`）要在安装结束后再扫一遍，
    命中红就删掉暂存目录并拒绝——这些脚本要重启才执行，事后扫仍来得及。
@@ -163,26 +160,7 @@
 
 ---
 
-## 6. 运行时拦截：删除
-
-以下全部移除（4.1.1）：
-
-- `kernel/feature/partition_guard.c`、`partition_guard.h`（整文件删除）
-- `kernel/Kbuild` 的 `feature/partition_guard.o`
-- `kernel/hook/syscall_hook_manager.c` 的 include / `ksu_partition_guard_init()` / `_exit()`
-- `kernel/include/uapi/feature.h` 的 `KSU_FEATURE_PARTITION_GUARD_RUNTIME = 8`
-  （`KSU_FEATURE_PARTITION_GUARD = 7` 保留，静态扫描仍用它）
-- `userspace/ksud/src/feature_id.rs` 的 `PartitionGuardRuntime`
-  （`ALL` 从 8 项改 7 项；`from_u32` / `name` / `description` 对应分支删除）
-- 管理器：`OtherFeaturesScreen` 的运行时子开关、`SettingsRepositoryImpl` 的
-  `isRuntimeGuardEnabled` / `setRuntimeGuardEnabled` / `syncRuntimeGuardToKernel`、
-  `KEY_RUNTIME_GUARD`、相关字符串
-- 已保存的 feature 配置里若残留 id 8：加载时**静默忽略**，不得报错（`apply_config` 走
-  `from_u32`，确认未知 id 被跳过即可）
-
----
-
-## 7. 验收
+## 6. 验收
 
 | 项 | 标准 |
 |---|---|
@@ -190,7 +168,6 @@
 | 黄 | 含 `mount -o remount,rw /system` 的模块 → 打印报告并等待按键；音量+ 继续、音量- 取消、超时取消 |
 | 绿 | 普通模块（只写 `$MODPATH/system`）→ 直接安装，报告显示"未发现真实分区写入" |
 | 报告 | 每条含 文件:行号 + 片段 + 风险说明 |
-| 运行时 | 内核里搜不到 `partition_guard_runtime`；管理器无该子开关；老配置不报错 |
-| 反绕过 | 续行 `\\` 拼接、变量拼路径（`D=/dev/block`+`of=$D/x`）、命令名变量化、>2 MiB 载荷、第 201 个脚本、安装期生成的 `service.sh`、软链——每一种都必须至少判黄，不能出现"绿且照装" |
+| 反绕过 | 续行 `\\` 拼接、变量拼路径（`D=/dev/block`+`of=$D/x`）、命令名变量化、>2 MiB 载荷、第 1001 个脚本、安装期生成的 `service.sh`、软链——每一种都必须至少判黄，不能出现"绿且照装" |
 | 不误报 | `cp -a /vendor/lib/*.so $MODPATH/system/`、`cp /system/... /data/`、只读备份 `dd if=/dev/block/... of=/sdcard/...`、`mount -o remount,ro`、行内注释里的关键字——必须判绿 |
 | 失败必须清理 | 红 / 取消 / 超时 / 读不到按键 / 安装脚本失败之后，`/data/adb/modules_update/<id>` 不存在；重启后模块不得出现在 `modules/` |

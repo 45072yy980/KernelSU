@@ -1,7 +1,7 @@
 # Reporting Security Issues
 
-The KernelSU team and community take security bugs in KernelSU seriously. We appreciate your efforts to responsibly disclose your findings, and will make every effort to acknowledge your contributions.
+The Diksu Ultra maintainers take security reports seriously. Please report vulnerabilities privately so they can be assessed and addressed before public disclosure.
 
-To report a security issue, please use the GitHub Security Advisory ["Report a Vulnerability"](https://github.com/tiann/KernelSU/security/advisories/new) tab, or you can mailto [weishu](mailto:twsxtd@gmail.com) directly.
+Use this repository's GitHub Security Advisory ["Report a Vulnerability"](https://github.com/45072yy980/KernelSU/security/advisories/new) form.
 
-The KernelSU team will send a response indicating the next steps in handling your report. After the initial reply to your report, the security team will keep you informed of the progress towards a fix and full announcement, and may ask for additional information or guidance.
+Include the affected component, versions or commit, impact, and steps needed to reproduce the issue. Do not include exploit code or sensitive device data in a public issue.

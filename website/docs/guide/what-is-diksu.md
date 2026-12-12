@@ -1,6 +1,6 @@
-# DikSU 是什么
+# Diksu Ultra 是什么
 
-DikSU 是 KernelSU 的一个分支，面向**没有解锁 Bootloader**、也不想改 boot / system 分区的设备。
+Diksu Ultra 是基于 KernelSU 的 Android 内核 root 项目，主要面向**没有解锁 Bootloader**、也不希望把内核模块永久写入 boot 的设备。
 
 它沿用 KernelSU 的三件套：
 
@@ -10,7 +10,7 @@ DikSU 是 KernelSU 的一个分支，面向**没有解锁 Bootloader**、也不�
 | `ksud` | `/data/adb/ksud` | 用户态守护进程与命令行 |
 | 管理器 APK | 桌面图标 | 授权、模块、特性配置与诊断 |
 
-区别只在**内核模块怎么进去**：官方 KernelSU 要求解锁并刷入改动过的 boot 镜像；DikSU 用漏洞把模块挂进**正在运行**的系统。这套流程在本站统一叫[越狱模式](/guide/jailbreak)。
+当前发布仅支持**越狱（late-load）模式**：在系统运行后尝试加载内核模块。它不等于持久 root，完整重启后需要重新激活。是否适用于设备取决于内核、补丁和具体环境。
 
 ## 启动链
 
@@ -18,8 +18,8 @@ DikSU 是 KernelSU 的一个分支，面向**没有解锁 Bootloader**、也不�
 开机
  └─ 系统正常启动（boot 分区未被修改）
      └─ 你打开管理器，点「激活越狱」
-         ├─ ghostlock  → 拿到内核写权限 → 注入 kernelsu.ko
-         └─ DirtyFrag  → 同上，另一条漏洞链
+         ├─ 选择一种可用的激活路径
+         └─ SynOpt / GhostKey / GhostLock / DirtyFrag
              └─ ksu_late_loaded = true
                  └─ 管理器拿到 root，模块与特性全部可用
 ```
@@ -28,7 +28,7 @@ DikSU 是 KernelSU 的一个分支，面向**没有解锁 Bootloader**、也不�
 
 ## 和 Magisk / 官方 KernelSU 的区别
 
-| | Magisk | 官方 KernelSU | DikSU |
+| | Magisk | 官方 KernelSU | Diksu Ultra |
 |---|---|---|---|
 | 实现层 | boot 镜像里的 init | 内核模块（编进内核或 LKM） | 内核模块（运行时注入） |
 | 需要解锁 | 是 | 是 | **否** |
@@ -46,7 +46,9 @@ DikSU 是 KernelSU 的一个分支，面向**没有解锁 Bootloader**、也不�
 
 - 需要 root 常驻、开机即生效的场景 —— 请用官方 KernelSU 刷 boot。
 - 已经在用官方 KernelSU 且一切正常 —— 没有必要换。
-- 内核版本不在两条漏洞链的区间内 —— 装上也激活不了。
+- 设备当前没有可用激活路径 —— 安装管理器本身不会带来 root。
+
+提权失败不代表绝对无风险；请仅在自己拥有或获授权的设备上使用，并先备份重要数据。
 
 ## 下一步
 

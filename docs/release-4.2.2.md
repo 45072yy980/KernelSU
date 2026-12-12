@@ -9,55 +9,11 @@
 
 ---
 
-## 提权链
+## 激活路径
 
-4.2.0 时弹窗里只有名字，这一版四条链真正能跑了。
+本版管理器将 SynOpt、GhostKey、GhostLock 和 DirtyFrag 纳入统一的路径选择与状态报告。设备是否适用取决于内核、系统补丁和设备环境；界面会报告当前路径是否可用。项目不保证所有设备都能激活。
 
-### SynOpt（CVE-2026-98432，自有实现）
-
-`ireq_opt` 的 use-after-free，也是唯一一条**不需要先有 root** 的链。
-
-应用进程没有 `CAP_NET_RAW`，raw socket 走不通，所以借 `VpnService` 的 tun
-把伪造的入站 SYN 投进内核；tun fd 由 native fork 后 `dup2` 到 3 交给载荷
-（`ProcessBuilder` 只能继承 0/1/2）。
-
-四个阶段 probe / race / leak / root。这台机器 `PANIC_ON_OOPS=y`，写原语
-在没有实机验证前不启用，ROOT 阶段直接报不支持 —— 宁可不做，不要猜。
-
-竞态这块踩过的坑都记在代码里：喷淋要后台持续占位（命中后才喷就晚了）；
-回读只发 ACK 不发 RST（RST 会走 `inet_sock_destruct` 再 kfree 一次，
-`PANIC_ON_OOPS=y` 上就是 double free 重启）；喷淋对象在 `kmalloc-96`
-而不是 64。
-
-性能从 6 分钟压到 25 秒：喷淋改原地复用 socket、线程钉到独立核、
-并行批处理。
-
-### GhostKey（CVE-2026-98260，移植自月虹）
-
-逆向月虹提权助手 v1.6.8。载荷 `libcve98260.so`，profile 是 312 字节的
-C982 blob（4 字节大端长度 + 308 字节主体）。
-
-流程：`calibrate-a` → `calibrate-b` → `exploit` → rootd socket 判活 →
-`su` 复检 uid=0 →（可选）KernelSU 接管。
-
-**接管必须用 DikSU 自带的 `libksud.so`** —— 用月虹包里那个官方 ksud
-会接管成官方 KernelSU，管理器就不是 DikSU 了。代码里用
-`Natives.isManager` 判断，`foreignKsu` 时自动提权不计成功，并在进度页
-提示重启。
-
-两个性能优化：载荷改从 `nativeLibraryDir` 原地执行（不再每次部署），
-shell 往返从两次合成一次。
-
-### GhostLock（CVE-2026-43499）与 DirtyFrag（CVE-2026-43284）
-
-走 `KernelProfileRunner` 统一驱动：`--load-prebuilt-profile`、`setsid`
-脱离、用 `su` 与 `/proc/modules` 判活（不等退出码 —— 加载调用可能
-不返回）。
-
-### 统一的引擎层
-
-`ExploitEngine` 按链给状态（缺料直接说缺什么），`AutoEscalation`
-注册全部四条，进自动顺序与选择列表。
+激活依赖内核及设备安全边界，可能导致不稳定。请只在自己拥有或获授权的设备上使用，并先备份重要数据。此处不记录可复用的漏洞触发或利用步骤；维护者应以代码审查和受控测试环境验证实现。
 
 ---
 
@@ -65,20 +21,9 @@ shell 往返从两次合成一次。
 
 设置 → 其他功能 → 环境检测。
 
-回答的不是「root 能看到什么」（当然全都能看到），而是**「检测方能看到
-什么」**。探针 fork 子进程后 `setgroups` → `setgid` → `setuid` 降到普通
-应用 UID，回读确认降权生效，再尝试切到 `untrusted_app` 域；结果经管道
-回传，子进程 stdout 指向 `/dev/null`。
+对若干常见系统状态执行只读检查，帮助用户了解当前设备环境。结果分为「已暴露 / 未发现 / 未验证」三态；「未验证」不等同于「未发现」。
 
-九项只读探针：su 二进制、`/data/adb` 可列、`/data/adb/ksu` 可见、模块
-overlay 挂载、ksud 进程、zygisk 进程、SELinux enforce、`ro.debuggable`、
-Magisk 残留路径。
-
-**三态是硬约定**：`exposed=true`（确实看到）/ `false`（确实看不到）/
-`null`（未验证）。界面写「已暴露 / 干净 / 未验证」，颜色只是辅助。
-
-有个容易写错的点：`JSONObject.isNull("exposed")` 必须放在 `optBoolean`
-之前，否则 JSON null 会被读成 `false` —— 那就把「未验证」说成「干净」了。
+检查结果仅供诊断，不代表安全认证，也不能保证设备状态对所有应用或检测方式都不可见。
 
 ---
 

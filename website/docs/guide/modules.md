@@ -1,6 +1,6 @@
 # 模块
 
-DikSU 用的是 Magisk 模块格式，绝大多数模块可以直接装。
+Diksu Ultra 使用 Magisk 模块格式，但模块能否工作取决于其脚本、内核接口和设备环境；不要假设所有 Magisk 模块都兼容。
 
 ## 安装
 
@@ -24,8 +24,7 @@ DikSU 用的是 Magisk 模块格式，绝大多数模块可以直接装。
 
 ## 会改 `/system` 的模块
 
-如果模块直接往 `/system`、`/vendor` 里写文件，需要装 **metamodule**（例如 meta-overlayfs）——
-内核模块本身只负责 overlay，不接管真实分区写入。
+需要向系统路径提供文件的模块通常依赖兼容的 metamodule（例如 meta-overlayfs）。请按模块和 metamodule 的说明确认兼容性；分区保护扫描不会替代这一要求。
 
 ## 模块 WebUI
 

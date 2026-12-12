@@ -1,18 +1,18 @@
 ---
 layout: home
 title: Diksu Ultra
-titleTemplate: 不用解锁 Bootloader 的 KernelSU
+titleTemplate: 不用解锁 Bootloader 的 KernelSU 分支
 
 hero:
   name: Diksu Ultra
   text: 不用解锁 Bootloader 的 KernelSU
-  tagline: 不碰 boot、不刷 system。靠漏洞把内核模块挂进正在运行的系统，重启后失效、需要重新激活。
+  tagline: 面向不解锁 Bootloader 的 KernelSU 分支。仅支持运行时加载；完整重启后需要重新激活。
   image:
     src: /hero.svg
     alt: 越狱流程示意
   actions:
     - theme: brand
-      text: 五步开始
+      text: 安装指南
       link: /guide/install
     - theme: alt
       text: 它是什么
@@ -20,7 +20,7 @@ hero:
 
 features:
   - title: 免解锁越狱
-    details: ghostlock 与 DirtyFrag 两条独立提权路径，任意一条跑通就进入越狱模式；失败不会写任何分区。
+    details: 提供 SynOpt、GhostKey、GhostLock、DirtyFrag 四种激活路径；能否运行取决于设备和内核状态。
   - title: UTS 视图
     details: 按 uid 伪装 uname(2) 的六个字段，全局或指定应用；热路径走 RCU，不拖慢 uname。
   - title: 网络隔离
@@ -35,14 +35,14 @@ features:
 
 ## 它和官方 KernelSU 差在哪
 
-| | 官方 KernelSU | DikSU |
+| | 官方 KernelSU | Diksu Ultra |
 |---|---|---|
-| 内核模块怎么进去 | 解锁 + 刷改动过的 boot | 漏洞把模块挂进运行中的系统 |
+| 内核模块怎么进去 | 依实现方式而定 | 系统启动后尝试运行时加载 |
 | 重启后 | 依旧有 root | 回到未激活，需要重新提权 |
 | 需要动分区 | 是（boot） | 否 |
 | 适合 | 能解锁、要常驻 | 不能解锁、能接受重激活 |
 
-三件套（内核模块 + `ksud` + 管理器 APK）与 KernelSU 一致，所以**模块生态是通用的**：绝大多数 Magisk 模块能直接装，改 `/system` 的模块需要 metamodule。
+管理器、内核模块与 `ksud` 必须使用匹配版本。模块兼容性取决于模块脚本和设备环境；安装前的静态扫描不能保证识别所有风险行为。
 
 ## 三种典型用法
 
@@ -51,7 +51,7 @@ features:
 :::
 
 ::: tip 想藏掉 root 痕迹
-打开隐身模式（设置 → 其他功能），再配合 [UTS 视图](/guide/uts) 与 [SUSFS](/guide/susfs) 处理内核层面的特征。
+可在设置中配置隐身、[UTS 视图](/guide/uts) 与 [SUSFS](/guide/susfs) 等功能。它们不保证隐藏所有系统状态或检测结果。
 :::
 
 ::: tip 想让某个应用断网
