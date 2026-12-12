@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.channels.Channel
@@ -58,6 +59,18 @@ class ModuleViewModel(
     companion object {
         private const val TAG = "ModuleViewModel"
     }
+
+    /**
+     * 更新检查的时机。
+     *
+     * 上游把原来的 `checkUpdate: Boolean` 扩成四档 —— 单纯布尔表达不了
+     * 「后台顺带查」和「等查完再显示」的区别，也表达不了「忽略缓存强查」。
+     *   Skip     不查（仓库页只要列表）
+     *   Background 列表出来后另起协程查，不等
+     *   Await    查完再返回（首次进入 / 需要刷新时）
+     *   Force    忽略去重缓存强制查
+     */
+    enum class UpdateCheck { Skip, Background, Await, Force }
 
     private data class ModuleUpdateSignature(
         val updateJson: String,
@@ -268,20 +281,31 @@ class ModuleViewModel(
         return true
     }
 
-    fun fetchModuleList(checkUpdate: Boolean = false, resort: Boolean = true) {
+    fun fetchModuleList(
+        updateCheck: UpdateCheck = UpdateCheck.Background,
+        resort: Boolean = true,
+    ) {
         fetchJob?.cancel()
         _uiState.update { it.copy(isRefreshing = true) }
         fetchJob = viewModelScope.launch {
             try {
                 val start = SystemClock.elapsedRealtime()
 
-                loadModuleList(resort)
+                if (!loadModuleList(resort)) return@launch
 
-                if (checkUpdate) syncModuleUpdateInfo(_uiState.value.modules)
+                if (_uiState.value.checkModuleUpdate) {
+                    when (updateCheck) {
+                        UpdateCheck.Skip -> Unit
+                        UpdateCheck.Background -> viewModelScope.launch { syncModuleUpdateInfo(_uiState.value.modules) }
+                        UpdateCheck.Await -> syncModuleUpdateInfo(_uiState.value.modules)
+                        UpdateCheck.Force -> syncModuleUpdateInfo(_uiState.value.modules, force = true)
+                    }
+                }
 
                 Log.i(TAG, "load cost: ${SystemClock.elapsedRealtime() - start}, modules: ${_uiState.value.modules}")
             } finally {
-                _uiState.update { it.copy(isRefreshing = false, hasLoaded = true) }
+                // 被取消的 fetch 不能清掉替代 fetch 的 loading 状态。
+                if (isActive) _uiState.update { it.copy(isRefreshing = false, hasLoaded = true) }
             }
         }
     }
@@ -296,7 +320,7 @@ class ModuleViewModel(
         )
     }
 
-    suspend fun syncModuleUpdateInfo(modules: List<Module>) {
+    suspend fun syncModuleUpdateInfo(modules: List<Module>, force: Boolean = false) {
         if (!_uiState.value.checkModuleUpdate) return
 
         val modulesToFetch = mutableListOf<Triple<String, Module, ModuleUpdateSignature>>()
@@ -313,7 +337,8 @@ class ModuleViewModel(
             modules.forEach { module ->
                 val signature = module.toSignature()
                 val cached = updateInfoCache[module.id]
-                if ((cached == null || cached.signature != signature) && updateInfoInFlight.add(module.id)) {
+                val needsFetch = force || cached == null || cached.signature != signature
+                if (needsFetch && updateInfoInFlight.add(module.id)) {
                     modulesToFetch += Triple(module.id, module, signature)
                 }
             }
@@ -408,7 +433,7 @@ class ModuleViewModel(
                 toggleModuleUtil(module.id, !module.enabled)
             }
             if (success) {
-                fetchModuleList(checkUpdate = true, resort = false)
+                fetchModuleList(updateCheck = UpdateCheck.Await, resort = false)
                 emitEffect(ModuleEffect.SnackBar(res.getString(R.string.reboot_to_apply)))
             } else {
                 val message = if (module.enabled) R.string.module_failed_to_disable else R.string.module_failed_to_enable
@@ -424,7 +449,7 @@ class ModuleViewModel(
                 uninstallModuleUtil(module.id)
             }
             if (success) {
-                fetchModuleList(checkUpdate = true, resort = false)
+                fetchModuleList(updateCheck = UpdateCheck.Await, resort = false)
             }
             _uiState.update { it.copy(confirmDialogState = null) }
             emitEffect(
@@ -444,7 +469,7 @@ class ModuleViewModel(
                 undoUninstallModuleUtil(module.id)
             }
             if (success) {
-                fetchModuleList(checkUpdate = true, resort = false)
+                fetchModuleList(updateCheck = UpdateCheck.Await, resort = false)
             }
             emitEffect(
                 ModuleEffect.SnackBar(

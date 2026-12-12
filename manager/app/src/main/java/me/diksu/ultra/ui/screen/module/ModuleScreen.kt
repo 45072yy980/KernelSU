@@ -89,7 +89,11 @@ fun ModulePager(
             val state = viewModel.uiState.value
             if (!state.isRefreshing) {
                 viewModel.fetchModuleList(
-                    checkUpdate = !state.hasLoaded || viewModel.isNeedRefresh,
+                    updateCheck = if (!state.hasLoaded || viewModel.isNeedRefresh) {
+                        ModuleViewModel.UpdateCheck.Await
+                    } else {
+                        ModuleViewModel.UpdateCheck.Background
+                    },
                     resort = !state.hasLoaded,
                 )
             }
@@ -100,7 +104,7 @@ fun ModulePager(
 
     val actions = ModuleActions(
         onRefresh = {
-            viewModel.fetchModuleList(checkUpdate = true)
+            viewModel.fetchModuleList(updateCheck = ModuleViewModel.UpdateCheck.Await)
         },
         onSearchStatusChange = {
             viewModel.updateSearchStatus(it)

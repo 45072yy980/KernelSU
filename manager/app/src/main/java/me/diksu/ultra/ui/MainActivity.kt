@@ -74,6 +74,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.Natives
+import me.diksu.ultra.ui.component.miuix.GlassMenuHost
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.component.miuix.PageBackdrop
 import me.diksu.ultra.ui.component.bottombar.BottomBar
 import me.diksu.ultra.ui.component.bottombar.MainPagerState
@@ -437,7 +439,16 @@ open class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) { navDisplay() }
 
-                        UiMode.Miuix, UiMode.MiuixStock -> Scaffold { navDisplay() }
+                        UiMode.Miuix, UiMode.MiuixStock -> Scaffold { padding ->
+                            // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
+                            // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
+                            // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
+                            // 同时提供 LocalPageBackdrop，让弹窗磨砂取到页面那一层。
+                            val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
+                            CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
+                                GlassMenuHost { navDisplay() }
+                            }
+                        }
                     }
                     SideEffect { contentReady = true }
                 }
