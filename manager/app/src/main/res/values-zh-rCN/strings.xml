@@ -853,6 +853,7 @@
     <string name="gk_calib_b_no_offset">没有校准出 page_offset，已停止，未写内核</string>
     <string name="gk_recalib_failed">重新校准失败，已停止</string>
     <string name="gk_calib_failed">校准失败，已停止</string>
+    <string name="gk_exploit_failed">载荷退出码 %1$d，原因见上方日志</string>
     <string name="gk_no_rootd">注入后没拉起 rootd（内核可能已写脏，请重启后再试）</string>
     <string name="gk_no_su">su 拿不到 uid=0（读到：%1$s）</string>
     <string name="gk_deploy_failed_reason">profile 落地失败（exit=%1$d）%2$s</string>

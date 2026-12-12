@@ -890,6 +890,7 @@
     <string name="gk_calib_b_no_offset">No page_offset could be calibrated; stopped without writing the kernel</string>
     <string name="gk_recalib_failed">Re-calibration failed; stopped</string>
     <string name="gk_calib_failed">Calibration failed; stopped</string>
+    <string name="gk_exploit_failed">Payload exited with code %1$d; see the log above</string>
     <string name="gk_no_rootd">rootd did not come up after injection (the kernel may be dirty; reboot and try again)</string>
     <string name="gk_no_su">su did not return uid=0 (read: %1$s)</string>
     <string name="gk_deploy_failed_reason">Failed to deploy the profile (exit=%1$d)%2$s</string>
