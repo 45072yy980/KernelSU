@@ -311,9 +311,10 @@ dependencies {
     implementation(platform(libs.okhttp.bom))
     implementation(libs.okhttp)
 
-    // 两个包分工不同：material-kolor 提供 PaletteStyle/rememberDynamicColorScheme，
-    // material-color-utilities 提供 dynamiccolor.ColorSpec。上游新版两个都要。
-    implementation(libs.material.kolor)
+    // 只用 material-color-utilities：PaletteStyle 已在 ui/theme/Theme.kt 自己定义，
+    // 调色板也改用 ThemeExt.kt 里的本地实现。material-kolor 5.0.1 仍引用旧版
+    // material-color-utilities 的 CorePalette/DynamicScheme/Variant，与 6.1.0 冲突，
+    // R8 会报 Missing class。
     implementation(libs.material.color.utilities)
 
     implementation(libs.appiconloader)
