@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DeleteForever
@@ -55,7 +56,6 @@ fun TemplateEditorScreenMaterial(
                     stringResource(R.string.app_profile_template_edit)
                 },
                 readOnly = state.readOnly,
-                isCreation = state.isCreation,
                 summary = state.titleSummary,
                 onBack = actions.onBack,
                 onDelete = actions.onDelete,
@@ -157,9 +157,11 @@ private fun TemplateEditorListItem(
             { Text(errorHint, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall) }
         } else null,
         isError = isError,
-        singleLine = !multiline,
-        minLines = 1,
-        maxLines = if (multiline) 100 else 1,
+        lineLimits = if (multiline) {
+            TextFieldLineLimits.MultiLine(maxHeightInLines = 100)
+        } else {
+            TextFieldLineLimits.SingleLine
+        },
         readOnly = readOnly
     )
 }
@@ -168,7 +170,6 @@ private fun TemplateEditorListItem(
 private fun TopBar(
     title: String,
     readOnly: Boolean,
-    isCreation: Boolean = false,
     summary: String = "",
     onBack: () -> Unit,
     onDelete: () -> Unit = {},
@@ -192,14 +193,11 @@ private fun TopBar(
         },
         actions = {
             if (readOnly) return@LargeFlexibleTopAppBar
-            // 新建页还没有可删的东西，和 miuix 皮肤保持一致地隐藏。
-            if (!isCreation) {
-                IconButton(onClick = onDelete) {
-                    Icon(
-                        Icons.Filled.DeleteForever,
-                        contentDescription = stringResource(id = R.string.app_profile_template_delete)
-                    )
-                }
+            IconButton(onClick = onDelete) {
+                Icon(
+                    Icons.Filled.DeleteForever,
+                    contentDescription = stringResource(id = R.string.app_profile_template_delete)
+                )
             }
             IconButton(onClick = onSave) {
                 Icon(
