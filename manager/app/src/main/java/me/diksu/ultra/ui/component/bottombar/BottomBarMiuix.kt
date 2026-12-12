@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import me.diksu.ultra.Natives
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.capability.NavEntry
 import me.diksu.ultra.ui.capability.NavGate
@@ -57,11 +56,10 @@ fun BottomBarMiuix(
     navigationBadge: NavigationBadgeState,
     modifier: Modifier,
 ) {
-    val fullFeatured = Natives.isFullFeatured()
-    if (!fullFeatured) return
-
-    val mainState = LocalMainPagerState.current
     // 4.2：逐入口判定。不可用的条目只置灰自己，其余条目照常点击；整条导航不再降级。
+    // 注意：这里**不能**写 `if (!Natives.isFullFeatured()) return` —— 内核未激活时
+    // 整条底栏会消失，用户就再也进不去设置页改回来。判定交给下面的 rememberNavGates()。
+    val mainState = LocalMainPagerState.current
     val gates = rememberNavGates()
     var pendingGate by remember { mutableStateOf<NavGate?>(null) }
     val destinations = BottomBarDestination.entries
