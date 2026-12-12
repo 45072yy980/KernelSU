@@ -7,8 +7,8 @@ export const SITE_URL = 'https://45072yy980.github.io/KernelSU'
 const projectJsonLd = JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'SoftwareSourceCode',
-    name: 'DikSU',
-    description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',
+    name: 'Diksu Ultra',
+    description: '基于 KernelSU 的 Android 内核 root 项目，仅支持运行时加载。',
     url: `${SITE_URL}/`,
     image: `${SITE_URL}/logo.svg`,
     codeRepository: 'https://github.com/45072yy980/KernelSU',

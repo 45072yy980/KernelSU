@@ -1,18 +1,14 @@
 # dsha-diksu-git
 
-Diksu Ultra 专用的 git / CI / 发布工具插件，19 个工具。**2.0.0 全面重写**：修掉了 1.1.0 里
-一批会把工具跑挂、把 secret 留在索引里、或者干脆注册不上的问题（见「2.0.0 修了什么」）。
+Diksu Ultra 专用的 Git / CI / 发布工具插件，当前版本 **2.3.1**，提供 19 个工具。本文按当前实现说明配置、使用和部署；历史版本变更仅供追溯。
 
-## token 怎么设（重点，1.1.0 / 2.0.0 都踩过坑）
+## Token 配置
 
-1.1.0 只从 `process.env` 读 token，而 **Shell 设置里 `export` 的变量只进 bash 工具的子进程，
-不会回灌到 harness 进程** —— 所以「明明设了环境变量，插件还是说没有 token」。
-DSH 官方的「设置 → 插件」页面只是个容器，**不提供通用的插件配置表单**，所以也没有一个
-「填 token 的输入框」——这就是 2.1.0 要专门加入口的原因。
+Token 可通过插件设置页、配置文件或受支持的凭据来源提供。Shell 子进程中的临时环境变量不一定会传递到 DSH 插件进程。
 
-### 首选：设置 → 插件 → 「Diksu Git 凭据」
+### 推荐：设置 → 插件 →「Diksu Git 凭据」
 
-2.2.0 起插件自己在「设置 → 插件」里注册了一页（`settings.plugins.tab`）：
+插件在「设置 → 插件」中提供凭据页：
 
 - 密码框里粘贴 PAT → 保存，写进 `~/.dsh/git-token`（`chmod 600`），**立即生效，不用重启**；
 - 页面只读状态（已配置/未配置 + 来源），**永远不回显 token 值**；
@@ -52,22 +48,18 @@ git_auth action=import path=/sdcard/Download/my-token.txt
 - `git_auth` 支持 `status`（默认）、`import`、`clear`，`check=true` 会用 token 调一次 GitHub API 验证权限。
 
 ## 安装与部署
-## 安装与部署
 
 - 源码：本目录（`tools/dsha-diksu-git`）
-- 实际加载：`/root/dsha-diksu-git`（profile 里 `"dsha-diksu-git": "link:/root/dsha-diksu-git"`）
-
-`/sdcard` 是 fuse 文件系统，不能在仓库里建 `node_modules` 软链，也不能把 `/root` 改成指回仓库的软链
-（Node 会按真实路径解析依赖，那样会找不到 `@deepseek-ai/dsh-tools`）。所以**仓库是源码、/root 是部署产物**：
+- 部署目录：由 DSH profile 中该插件的 link 配置决定。
 
 ```bash
-bash tools/dsha-diksu-git/scripts/deploy.sh    # 同步 lib/test/package.json/README/cordis.patch.yml
+cd tools/dsha-diksu-git && npm run deploy
 ```
 
-生效要重启 harness（`patchReload: startup`）。校验：
+按运行环境要求重新加载 DSH 插件配置。验证：
 
 ```bash
-dsh --profile web --dump-config | grep -A2 diksu-git
+dsh --dump-config
 ```
 
 ## 工具（19 个）
@@ -183,10 +175,10 @@ dsh --profile web --dump-config | grep -A2 diksu-git
 - 拆成 `core.js`（纯 Node，可单测）+ `tools-read/write/remote/ci.js`；
 - 三层自测：`run-tests.mjs`（34 项纯逻辑 + 真实仓库集成）、`smoke-registry.mjs`（真实 `defineTool` + 输出 schema 校验）、`schema-check.mjs`（静态 schema 合规）。
 
-## 自测
+## 测试
 
 ```bash
-cd /root/dsha-diksu-git
+cd tools/dsha-diksu-git
 node test/run-tests.mjs        # 纯逻辑 + 真实临时仓库（不需要 DSH）
 node test/schema-check.mjs     # parameters / output.schema 是否合法
 node test/smoke-registry.mjs   # 走真实 defineTool，校验参数与输出契约

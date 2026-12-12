@@ -2,7 +2,7 @@
 
 > 最后更新：2026-12-12
 >
-> 当前源码基线：`v4.2.2-ultra`（tag：`v4.2.2-ultra`）。
+> 当前发布基线：`v4.2.2-ultra`。开发分支可能已包含标签之后的改动。
 
 ## 当前定位
 
@@ -31,28 +31,29 @@ Diksu Ultra 是一个兼容 KernelSU 生态的分支，在不解锁 Bootloader�
 - 三套 UI（Miuix 美化版、Miuix 原版、Material 3）功能口径应一致。
 - 构建产物、APK、AAB 和签名文件不得提交到仓库。
 - 文档中的版本号和能力以源码、标签及当前发布说明为准。
+- 公共文档避免记录设备专属日志、未经确认的利用细节和已失效的安全承诺。
 
 ## 版本号
 
-版本号由最近的 `-ultra`/`-diksu` tag 和 `git --first-parent` 提交数推导：
+版本号由适用的发布 tag 和 `git --first-parent` 提交数推导：
 
 ```text
 versionCode = major * 10000 + minor * 1000 + patch * 100 + tag 之后的提交数
 ```
 
-管理器与内核分别读取公式并在构建期校验一致性。只有打正式 tag 后才归零。
+管理器与内核分别读取公式并在构建期校验一致性。发版前确认标签名符合发布工作流要求，并在最终提交上创建标签。
 
 ## 构建与检查
 
 仓库提供以下主要入口：
 
 - 管理器：`cd manager && ./gradlew :app:assembleRelease`
-- Rust：仓库根目录使用 `cargo fmt --check` 和相应 clippy/测试任务
-- C/C++：使用仓库现有 clang-format 与构建脚本
+- Rust：在 `userspace/ksud` 使用 `cargo fmt --check` 和相应 clippy/测试任务
+- C/C++：使用仓库现有格式检查和内核构建脚本
 - 用户文档：`cd website && yarn docs:build`
 - 发布：GitHub Actions 的 `build-manager.yml`、`release.yml` 等 workflow
 
-实际以 `.github/workflows/` 中的工作流为准。提交前至少运行最小覆盖改动的本地检查；Android、内核和交叉编译产物以 CI 为最终验证。
+实际以 `.github/workflows/` 中的工作流和项目根目录 `justfile` 为准。提交前运行覆盖改动的最小检查；Android、内核和交叉编译产物以 CI 为最终验证。
 
 ## 提交约定
 

@@ -31,7 +31,7 @@ export default defineConfig( {
     title: 'Diksu Ultra',
     lang: 'zh-CN',
     lastUpdated: true,
-    description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',
+    description: '基于 KernelSU 的 Android 内核 root 项目，仅支持运行时加载。',
     // 部署在 GitHub Pages 的子路径上，资源与站内链接都按这个前缀生成
     base: '/KernelSU/',
     locales: locales.locales,
@@ -49,11 +49,10 @@ export default defineConfig( {
                 },
                 customLLMsTxtTemplate: llmsTxtTemplate,
                 customTemplateVariables: {
-                    title: 'DikSU',
-                    description: '不用解锁 Bootloader 的 KernelSU 分支：靠漏洞把内核模块挂进正在运行的系统。',
-                    details: 'DikSU 沿用 KernelSU 的内核模块 + ksud + 管理器三件套，但不要求解锁 Bootloader：' +
-                        '它用 ghostlock 或 DirtyFrag 把内核模块挂进正在运行的系统（越狱模式），重启后失效、需要重新激活。' +
-                        '绝大多数 Magisk 模块可以直接使用；修改 /system 的模块需要 metamodule。',
+                    title: 'Diksu Ultra',
+                    description: '基于 KernelSU 的 Android 内核 root 项目，仅支持运行时加载。',
+                    details: 'Diksu Ultra 基于 KernelSU 的内核模块、ksud 与管理器，仅支持运行时加载；' +
+                        '完整重启后需要重新激活。设备适用性和模块兼容性取决于具体环境。',
                 },
             }),
         ],
