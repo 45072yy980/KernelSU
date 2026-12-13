@@ -18,7 +18,6 @@ import com.topjohnwu.superuser.io.SuFile
 import com.topjohnwu.superuser.io.SuFileInputStream
 import me.diksu.ultra.R
 import me.diksu.ultra.data.repository.SettingsRepositoryImpl
-import me.diksu.ultra.ui.MainActivity
 import me.diksu.ultra.ui.screen.module.ShortcutType
 import me.diksu.ultra.ui.util.getRootShell
 import me.diksu.ultra.ui.util.isColorOS
@@ -52,7 +51,8 @@ object Shortcut {
         iconUri: String?
     ) {
         val shortcutId = "module_action_$moduleId"
-        val shortcutIntent = Intent(context, MainActivity::class.java).apply {
+        // The manifest declares the launcher shim, not me.diksu.ultra.ui.MainActivity.
+        val shortcutIntent = Intent(context, com.mngr.app.ui.MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = buildShortcutUri(moduleId, ShortcutType.Action)
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -75,7 +75,7 @@ object Shortcut {
         iconUri: String?
     ) {
         val shortcutId = "module_webui_$moduleId"
-        val shortcutIntent = Intent(context, MainActivity::class.java).apply {
+        val shortcutIntent = Intent(context, com.mngr.app.ui.MainActivity::class.java).apply {
             action = Intent.ACTION_VIEW
             data = buildShortcutUri(moduleId, ShortcutType.WebUI)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

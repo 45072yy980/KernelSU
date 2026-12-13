@@ -35,7 +35,6 @@ import me.diksu.ultra.ui.screen.scriptrun.ScriptRunArg
 import me.diksu.ultra.ui.util.download
 import me.diksu.ultra.ui.util.module.Shortcut
 import me.diksu.ultra.ui.viewmodel.ModuleViewModel
-import me.diksu.ultra.ui.webui.WebUIActivity
 
 @Composable
 fun ModulePager(

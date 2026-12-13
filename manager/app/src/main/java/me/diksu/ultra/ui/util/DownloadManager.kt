@@ -120,7 +120,9 @@ object DownloadManager {
             completionCallbacks[id] = onCompleted
         }
 
-        val intent = Intent(context, DownloadService::class.java).apply {
+        // The manifest declares the shim in com.mngr.app.service, not this class: naming the base
+        // class here targets an undeclared component, and the system silently drops the start.
+        val intent = Intent(context, com.mngr.app.service.DownloadService::class.java).apply {
             action = DownloadService.ACTION_DOWNLOAD
             putExtra(DownloadService.EXTRA_DOWNLOAD_ID, id)
             putExtra(DownloadService.EXTRA_URL, url)

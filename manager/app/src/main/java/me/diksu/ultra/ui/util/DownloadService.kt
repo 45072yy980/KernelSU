@@ -389,7 +389,9 @@ open class DownloadService : Service() {
         builder.setContentIntent(primaryPendingIntent)
 
         // Add "Cancel" action button
-        val dismissIntent = Intent(this, DownloadService::class.java).apply {
+        // javaClass is the declared subclass (com.mngr.app.service.DownloadService); naming the
+        // base class would target an undeclared component and the action would silently do nothing.
+        val dismissIntent = Intent(this, javaClass).apply {
             action = ACTION_DISMISS_DOWNLOAD
             putExtra(EXTRA_DOWNLOAD_ID, id)
             putExtra(EXTRA_MODULE_URI, uri.toString())
@@ -429,7 +431,7 @@ open class DownloadService : Service() {
         .build()
 
     private fun createCancelPendingIntent(downloadId: Int): PendingIntent {
-        val intent = Intent(this, DownloadService::class.java).apply {
+        val intent = Intent(this, javaClass).apply {
             action = ACTION_CANCEL
             putExtra(EXTRA_DOWNLOAD_ID, downloadId)
         }
