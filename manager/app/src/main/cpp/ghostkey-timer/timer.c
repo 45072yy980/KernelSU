@@ -988,8 +988,26 @@ static int probe_slide(unsigned char *raw, unsigned long long *out_slide)
     trace_stop();
     if (!site)
         return -1;
-    *out_slide = site - STATIC_TIMER_SITE;
-    return (*out_slide & 0x1fffffULL) ? -2 : 0;
+    /*
+     * 必须取低 32 位。
+     *
+     * vendor android15-8 内核把 ftrace 的 call_site 存在 4 字节字段里，
+     * 高 32 位是垃圾。直接相减会得到一个远超 KASLR 窗口的值 ——
+     * 实测拿到 0x17a0400000（94.5 GiB），而正确的 slide 是 0xa0400000。
+     * 用这个错值去算 selinux_state，写的就是内核 .data 里的错误位置。
+     *
+     * KASLR 只把镜像放在 4 GiB 窗口内，所以 slide 必然 < 0x100000000，
+     * 低 32 位就是全部信息。
+     */
+    *out_slide = (site - STATIC_TIMER_SITE) & 0xffffffffULL;
+    /*
+     * 窗口与对齐双校验。KASLR 把镜像放在 4 GiB 内、2 MiB 对齐；
+     * 不满足说明这次 site 不是 do_timer_create 的分配点（可能扫到了别的
+     * kmem 记录），返回失败让调用方回退到完整 plant，不要拿错值去写内核。
+     */
+    if (*out_slide >= 0x100000000ULL || (*out_slide & 0x1fffffULL))
+        return -2;
+    return 0;
 }
 
 static int read_panic_on_warn(void)
