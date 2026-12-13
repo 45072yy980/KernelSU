@@ -98,10 +98,10 @@ fun WarningCard(
                 pressFeedbackType = PressFeedbackType.Tilt,
             ) {
                 Box {
-                    // 磨砂面统一走 FrostedCardBackground：按面板原尺寸 1:1 对位，
+                    // 玻璃面统一走 SoftLightCardBackground：按面板原尺寸 1:1 对位，
                     // 画在 Card 里面所以跟着按压反馈一起动。
                     if (glassWallpaper != null) {
-                        FrostedCardBackground(shape = cardShape)
+                        SoftLightCardBackground(shape = cardShape)
                     }
                     Row(
                         modifier = Modifier

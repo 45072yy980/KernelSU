@@ -97,7 +97,7 @@ import me.diksu.ultra.ui.PanelMetrics
 import me.diksu.ultra.ui.component.ManagerHiddenRecovery
 import me.diksu.ultra.ui.component.WarningLevel
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
-import me.diksu.ultra.ui.component.miuix.FrostedCardBackground
+import me.diksu.ultra.ui.component.miuix.SoftLightCardBackground
 import me.diksu.ultra.ui.component.miuix.WarningCard
 import me.diksu.ultra.ui.component.statustag.StatusTag
 import me.diksu.ultra.ui.theme.LocalEnableBlur
@@ -405,7 +405,7 @@ private fun StatusCard(
                         Box(modifier = Modifier.fillMaxWidth()) {
                             when {
                                 // 页面有壁纸就磨砂：卡片是页面的一块玻璃，跟着卡片一起转。
-                                glassBackdrop -> FrostedCardBackground(shape = cardShape)
+                                glassBackdrop -> SoftLightCardBackground(shape = cardShape)
                                 // 卡片自带图片时，图片本身就是底。
                                 statusImage != null -> Image(
                                     bitmap = statusImage,
@@ -557,6 +557,14 @@ private fun SupportLinks(
     modifier: Modifier = Modifier,
 ) {
     val learnMoreUrl = stringResource(R.string.home_learn_kernelsu_url)
+    val wallpaperSet = rememberWallpaperSet()
+    // The card's own fill is the panel's, which is 0: these icons sit on the picture itself.
+    // The theme's onBackground is the theme's own dark, so over a picture they were smudges.
+    val iconColor = if (wallpaperSet) {
+        lerp(colorScheme.primary, Color.White, 0.65f)
+    } else {
+        Color.Black
+    }
 
     // The cards' own colour follows the panel's opacity: at 0 they are nothing but their text,
     // sitting on the picture behind them. The status card above keeps its colour on purpose 鈥?it is
@@ -575,7 +583,7 @@ private fun SupportLinks(
                     imageVector = Icons.Filled.VolunteerActivism,
                     contentDescription = stringResource(R.string.home_support_title),
                     modifier = Modifier.padding(end = 6.dp),
-                    tint = colorScheme.onBackground,
+                    tint = iconColor,
                 )
             },
             onClick = { onOpenUrl("https://patreon.com/weishu") },
@@ -588,7 +596,7 @@ private fun SupportLinks(
                     imageVector = Icons.AutoMirrored.Filled.MenuBook,
                     contentDescription = stringResource(R.string.home_learn_kernelsu),
                     modifier = Modifier.padding(end = 6.dp),
-                    tint = colorScheme.onBackground,
+                    tint = iconColor,
                 )
             },
             onClick = { onOpenUrl(learnMoreUrl) },
@@ -606,6 +614,13 @@ private fun InfoCard(
     modifier: Modifier = Modifier,
 ) {
     val wallpaperSet = rememberWallpaperSet()
+    // Over a picture the icon has to be as bright as the text beside it: the theme's own
+    // onSurface is a grey chosen for a solid surface, and on a photograph it is a smudge.
+    val infoIconColor = if (wallpaperSet) {
+        lerp(colorScheme.primary, Color.White, 0.65f)
+    } else {
+        Color.Black
+    }
 
     @Composable
     fun InfoText(
@@ -626,7 +641,7 @@ private fun InfoCard(
                 modifier = Modifier
                     .padding(end = 12.dp)
                     .size(24.dp),
-                tint = colorScheme.onSurface,
+                tint = infoIconColor,
             )
             Column {
                 Text(
@@ -942,7 +957,7 @@ private fun JailbreakGuardCard(modifier: Modifier = Modifier) {
             Box {
                 // 磨砂面画在 Card 里面：按压反馈是变换，底板若留在外面就不会跟着动。
                 if (onGlass && guardWallpaper != null) {
-                    FrostedCardBackground(shape = guardShape)
+                    SoftLightCardBackground(shape = guardShape)
                 }
                 Row(
                 modifier = Modifier

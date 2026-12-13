@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
 import com.materialkolor.dynamiccolor.ColorSpec
+import me.diksu.ultra.ui.util.rememberWallpaperSeedColor
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.webui.MonetColorsProvider
 import me.diksu.ultra.ui.LocalUiMode
@@ -47,8 +48,18 @@ fun MiuixKernelSUTheme(
         ThemeColorSpec.Spec2021
     }
 
+    // The polished build's Monet follows the picture the app draws, not the system wallpaper:
+    // the two are different images, and a palette seeded from one reads as unrelated to the
+    // other sitting right behind the cards. With no picture there is nothing to match and the
+    // system colour stays. A picture with no colour of its own (a greyscale shot) also keeps
+    // the system colour rather than seeding a palette from nothing.
+    val pictureSeed = if (LocalUiMode.current == UiMode.Miuix) rememberWallpaperSeedColor() else null
+
     val resolvedKeyColor: Color? = when {
         appSettings.keyColor != 0 -> Color(appSettings.keyColor)
+        // Only a Monet palette is re-seeded: with the switch off the reader asked for the stock
+        // colours, and tinting those to the picture would be a change they did not make.
+        appSettings.colorMode.isMonet && pictureSeed != null -> pictureSeed
         appSettings.colorMode.isMonet ->
             if (darkTheme) dynamicDarkColorScheme(context).primary
             else dynamicLightColorScheme(context).primary
@@ -90,6 +101,11 @@ fun MiuixKernelSUTheme(
                 // one, and there the text is plain black rather than the theme's own brown-black. Only
                 // the text colours move; a component that paints its own container keeps the colour
                 // meant for it, so the bright ones stay bright.
+                // The panel the page sits on has no fill of its own (HomeWallpaperStore
+                // .PANEL_FILL is pinned at 0), so every text role lands on the picture or on the
+                // theme's own gradient, never on a surface it was chosen for. That is why the
+                // secondary roles below have to move with the picture too: the theme's greys are
+                // tuned for a solid surface, and on a photograph a dark grey simply disappears.
                 val base = MiuixTheme.colorScheme
                 val litText = lerp(base.primary, Color.White, 0.65f)
                 val litSummary = lerp(base.primary, Color.White, 0.8f)
@@ -97,13 +113,28 @@ fun MiuixKernelSUTheme(
                     base.copy(
                         onSurface = lerp(base.onSurface, litText, 0.5f),
                         onBackground = lerp(base.onBackground, litText, 0.5f),
+                        onBackgroundVariant = lerp(base.onBackgroundVariant, litSummary, 0.6f),
                         onSurfaceVariantSummary = lerp(base.onSurfaceVariantSummary, litSummary, 0.6f),
+                        onSurfaceVariantActions = lerp(base.onSurfaceVariantActions, litSummary, 0.5f),
+                        onSurfaceSecondary = lerp(base.onSurfaceSecondary, litText, 0.5f),
+                        onSurfaceContainer = lerp(base.onSurfaceContainer, litText, 0.5f),
+                        onSurfaceContainerVariant = lerp(base.onSurfaceContainerVariant, litSummary, 0.6f),
+                        onSurfaceContainerHigh = lerp(base.onSurfaceContainerHigh, litSummary, 0.6f),
+                        // A divider between two rows on the picture has to be visible against
+                        // the picture itself; the theme's hairline is tuned for a solid surface.
+                        dividerLine = Color.White.copy(alpha = 0.18f),
                     )
                 } else {
                     base.copy(
                         onSurface = Color.Black,
                         onBackground = Color.Black,
-                        onSurfaceVariantSummary = Color.Black,
+                        onBackgroundVariant = Color.Black.copy(alpha = 0.6f),
+                        onSurfaceVariantSummary = Color.Black.copy(alpha = 0.6f),
+                        onSurfaceVariantActions = Color.Black.copy(alpha = 0.4f),
+                        onSurfaceSecondary = Color.Black.copy(alpha = 0.8f),
+                        onSurfaceContainer = Color.Black,
+                        onSurfaceContainerVariant = Color.Black.copy(alpha = 0.6f),
+                        onSurfaceContainerHigh = Color.Black.copy(alpha = 0.6f),
                     )
                 }
                 MiuixTheme(colors = textColors, textStyles = MiuixTheme.textStyles) {
