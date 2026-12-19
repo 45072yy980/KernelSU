@@ -1093,4 +1093,26 @@
     <string name="language_delete_pack">Delete “%1$s”</string>
     <string name="language_pack_entries">%1$d entries</string>
     <string name="language_pack_help">A pack is a JSON file: {"name": "…", "locale": "ja", "strings": {"resource_name": "text"}}. Keys are the names in strings.xml; entries you leave out keep the built-in text.</string>
+    <string name="home_hook_type">Hook type</string>
+    <string name="home_superuser_count">Super users</string>
+    <string name="home_module_count">Modules</string>
+    <string name="quote_settings">Quote</string>
+    <string name="quote_show">Show the quote</string>
+    <string name="quote_refresh">Next quote</string>
+    <string name="quote_interval_label">Refresh interval</string>
+    <string name="quote_interval_launch">Every launch</string>
+    <string name="quote_interval_hour">Every hour</string>
+    <string name="quote_interval_6h">Every 6 hours</string>
+    <string name="quote_interval_day">Every day</string>
+    <string name="quote_interval_manual">Manual only</string>
+    <string name="quote_library_builtin">Built-in library: %1$d lines</string>
+    <string name="quote_library_custom">Imported library: %1$d lines</string>
+    <string name="quote_import">Import library</string>
+    <string name="quote_export_template">Export template</string>
+    <string name="quote_restore_builtin">Restore built-in</string>
+    <string name="quote_import_hint">The built-in library is only a small sample. Export the template, edit it, and import it back to make it your own.</string>
+    <string name="quote_import_done">Imported %1$d lines</string>
+    <string name="quote_import_failed">Import failed: the file has no usable lines</string>
+    <string name="quote_export_done">Exported</string>
+    <string name="quote_export_failed">Export failed</string>
 </resources>

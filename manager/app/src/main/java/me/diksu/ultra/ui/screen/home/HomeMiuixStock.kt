@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.DeveloperBoard
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FilterList
@@ -177,12 +178,21 @@ fun HomePagerMiuixStock(
                             state = state,
                             actions = actions,
                         )
+                        // 状态卡下面的一条语录。简洁模式只留状态卡，这条也跟着走。
+                        QuoteBanner(modifier = Modifier.fillMaxWidth())
+                        // 两块统计：已授权的超级用户数、已装的模块数。
+                        HomeStatRow(
+                            moduleCount = state.moduleCount,
+                            superuserCount = state.superuserCount,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                         InfoCard(
                             systemInfo = state.systemInfo,
                             zygiskImplementation = state.zygiskImplementation,
                             metaModuleImplementation = state.metaModuleImplementation,
                             xposedImplementation = state.xposedImplementation,
                             susfsVersion = state.susfsVersion,
+                            hookType = state.hookType,
                             modifier = Modifier.fillMaxWidth(),
                         )
                         SupportLinks(
@@ -520,6 +530,7 @@ private fun InfoCard(
     metaModuleImplementation: String? = null,
     xposedImplementation: String? = null,
     susfsVersion: String? = null,
+    hookType: String? = null,
     modifier: Modifier = Modifier,
 ) {
     @Composable
@@ -594,6 +605,15 @@ private fun InfoCard(
                     title = stringResource(R.string.home_kernel),
                     content = systemInfo.kernelVersion,
                 )
+                // 钩子类型：内核用哪种机制接管系统调用。内核不主动汇报这一项，
+                // 读不出来时就不显示，而不是显示一个猜出来的答案。
+                hookType?.let {
+                    InfoText(
+                        icon = Icons.Filled.AccountTree,
+                        title = stringResource(R.string.home_hook_type),
+                        content = it,
+                    )
+                }
                 InfoText(
                     icon = Icons.Filled.Smartphone,
                     title = stringResource(R.string.home_device_model),

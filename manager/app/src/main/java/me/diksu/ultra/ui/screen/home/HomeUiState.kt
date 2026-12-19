@@ -41,6 +41,17 @@ data class HomeUiState(
      * the kernel — including when it arrived as the standalone LKM after boot.
      */
     val susfsVersion: String? = null,
+    /**
+     * 内核用哪种机制接管系统调用，读不出来时为 null（那一行就不显示）。
+     *
+     * 内核不主动汇报这件事，只能从它的启动日志和符号表里反推，所以这一行可能缺席，
+     * 而不是显示一个猜出来的答案。
+     */
+    val hookType: String? = null,
+    /** 已安装的模块数；读不到时为 null（那两块统计就不显示）。 */
+    val moduleCount: Int? = null,
+    /** 已授权（启用）的超级用户数量；读不到时为 null。 */
+    val superuserCount: Int? = null,
     /** State of the "update ksud" action offered by the status card. */
     val ksudUpdate: KsudUpdateStatus = KsudUpdateStatus.Idle,
     /**

@@ -1056,4 +1056,26 @@
     <string name="language_delete_pack">删除「%1$s」</string>
     <string name="language_pack_entries">%1$d 条词条</string>
     <string name="language_pack_help">语言包是一个 JSON：{"name": "…", "locale": "ja", "strings": {"资源名": "译文"}}。键就是 strings.xml 里的名字；没写的词条沿用内置译文。</string>
+    <string name="home_hook_type">钩子类型</string>
+    <string name="home_superuser_count">超级用户</string>
+    <string name="home_module_count">模块</string>
+    <string name="quote_settings">一言</string>
+    <string name="quote_show">显示一言</string>
+    <string name="quote_refresh">换一句</string>
+    <string name="quote_interval_label">刷新频率</string>
+    <string name="quote_interval_launch">每次打开</string>
+    <string name="quote_interval_hour">每小时</string>
+    <string name="quote_interval_6h">每 6 小时</string>
+    <string name="quote_interval_day">每天</string>
+    <string name="quote_interval_manual">仅手动</string>
+    <string name="quote_library_builtin">内置语录库：%1$d 条</string>
+    <string name="quote_library_custom">已导入语录库：%1$d 条</string>
+    <string name="quote_import">导入语录库</string>
+    <string name="quote_export_template">导出模板</string>
+    <string name="quote_restore_builtin">恢复内置</string>
+    <string name="quote_import_hint">内置的只有一小份；导出模板改好再导入，就是你自己的语录库。</string>
+    <string name="quote_import_done">已导入 %1$d 条</string>
+    <string name="quote_import_failed">导入失败：文件里没有可用的语录</string>
+    <string name="quote_export_done">已导出</string>
+    <string name="quote_export_failed">导出失败</string>
 </resources>

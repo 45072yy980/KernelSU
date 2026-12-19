@@ -47,6 +47,12 @@ private val KSUD_CANDIDATES = listOf(
     "/data/adb/ksu/bin/ksud",
 )
 
+/** 钩子类型：内核用 tracepoint 改写系统调用号，把被拦的调用转进自己的 dispatcher。 */
+const val HOOK_TYPE_TRACEPOINT = "Tracepoint Syscall Redirect"
+
+/** 钩子类型：只能打系统调用表的补丁。 */
+const val HOOK_TYPE_SYSCALL_TABLE = "Syscall Table Patch"
+
 /** 一次探测的结果：读到就带版本，读不到就带能照着查的原因（路径 + 退出码/stderr）。 */
 data class KsudProbe(
     val version: String?,
@@ -953,6 +959,49 @@ fun susfsVersion(): String? {
     }
     val version = out.getOrNull(1)?.trim().orEmpty()
     return version.ifEmpty { null }
+}
+
+/**
+ * 内核用哪种机制接管系统调用，读不出来时返回 null。
+ *
+ * 内核不向用户态汇报这件事，只能从它自己打的日志里看：钩子管理器初始化成功时会打印
+ * 「sys_enter tracepoint registered」，失败时打印「failed to register sys_enter tracepoint」。
+ * 两种情况分别对应「用 tracepoint 改写系统调用号」和「只能靠系统调用表打补丁」。
+ *
+ * 日志缓冲被冲掉之后退到 /proc/kallsyms：只要编译进了 tracepoint 那条处理函数，就按
+ * tracepoint 算——它编译进来就是为了注册，注册失败才会退到打补丁那条路。
+ * 至于 dispatcher（系统调用表上的一个空位）打上了补丁，说明表补丁这条路是通的，
+ * 但也可能是和 tracepoint 一起用的，所以只有在明确没注册成功时才这么报。
+ * 两处都读不到就返回 null，界面上不显示这一行，不拿猜的答案糊弄人。
+ */
+fun hookType(): String? {
+    val shell = getRootShell()
+    val log = runCatching {
+        ShellUtils.fastCmd(shell, "dmesg 2>/dev/null | grep -F 'KernelSU' | tail -n 200")
+    }.getOrDefault("")
+    if (log.contains("sys_enter tracepoint registered")) {
+        return HOOK_TYPE_TRACEPOINT
+    }
+    if (log.contains("failed to register sys_enter tracepoint")) {
+        return HOOK_TYPE_SYSCALL_TABLE
+    }
+    val symbol = runCatching {
+        ShellUtils.fastCmd(
+            shell,
+            "grep -w ksu_sys_enter_handler /proc/kallsyms 2>/dev/null | head -n 1",
+        )
+    }.getOrDefault("")
+    if (symbol.isNotBlank()) {
+        return HOOK_TYPE_TRACEPOINT
+    }
+    // 钩子管理器跑起来了，却没提 tracepoint：那就是内核没编进 tracepoint 那条路，
+    // 只能靠系统调用表打补丁。
+    if (log.contains("hook_manager: ksu_hook_manager_init called") ||
+        log.contains("dispatcher installed at slot")
+    ) {
+        return HOOK_TYPE_SYSCALL_TABLE
+    }
+    return null
 }
 
 /**

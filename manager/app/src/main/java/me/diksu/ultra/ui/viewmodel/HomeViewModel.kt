@@ -152,6 +152,28 @@ class HomeViewModel(
             } else {
                 null
             },
+            // 内核不向用户态汇报钩子类型，只能从日志和符号表反推；读不到就留空，
+            // 那一行会不显示，而不是显示一个猜出来的答案。
+            hookType = if (isManager) {
+                runCatching { me.diksu.ultra.ui.util.hookType() }.getOrNull()
+            } else {
+                null
+            },
+            // 模块列表要 ksud 才读得到，所以和上面的内核信息一样，只在有 root 时才有。
+            moduleCount = if (isRootAvailable) {
+                runCatching {
+                    org.json.JSONArray(
+                        me.diksu.ultra.ui.util.listModules(requireSuccess = true)
+                    ).length()
+                }.getOrNull()
+            } else {
+                null
+            },
+            superuserCount = if (isManager) {
+                runCatching { me.diksu.ultra.ui.util.getSuperuserCount() }.getOrNull()
+            } else {
+                null
+            },
         )
     }
 }
