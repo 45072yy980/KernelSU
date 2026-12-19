@@ -59,6 +59,56 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
 endif()
 
 # ---------------------------------------------------------------------------
+# GhostKey exploit (CVE-2026-98260)
+#
+# POSIX CPU timer UAF。源码来自
+# https://github.com/Feiman55/CVE-2026-98260-GhostKey
+# （PC 参考实现 run.py 的移植）：
+#   calibrate-a    tracefs 探 KASLR slide
+#   calibrate-b    算线性映射基址 page_offset
+#   exploit        UAF 注入 + 伪造 cred + rootd
+#   ksu-takeover   经 rootd(uid=0) 执行 libksud.so late-load
+#   su / rootd-stop
+#
+# 内核偏移表是 308 字节定长 blob（v4），从 stdin 读：4 字节大端长度前缀 + blob。
+# Kotlin 侧把它从 assets/exploit/ghostkey/profiles/<release>.bin 投喂给每一步。
+#
+# 和 ghostlock / dirtyfrag 一样编成 PIE 可执行文件、名字带 lib 前缀和 .so
+# 后缀，让 Android 打进 lib/<abi>/，运行时从 nativeLibraryDir exec。
+# 只做 arm64-v8a：profile 里的内核地址常量是 arm64 GKI 的。
+# ---------------------------------------------------------------------------
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+    add_executable(cve98260
+            ghostkey/main.c
+            ghostkey/uaf_plant.c
+            ghostkey/pc98260_rootd.c
+            ghostkey/pc98260_su.c
+            ghostkey/timer_probe.c
+            ghostkey/kernel_table.c
+            ghostkey/calib_core.c
+            ghostkey/calib.c
+            ghostkey/ksu.c)
+
+    target_include_directories(cve98260 PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/ghostkey")
+
+    target_compile_options(cve98260 PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:-std=gnu11;-O2;-Wall;-Wextra;-fPIC>)
+
+    target_link_options(cve98260 PRIVATE
+            -pie -rdynamic
+            -Wl,-z,max-page-size=16384
+            -Wl,-z,common-page-size=16384)
+
+    target_link_libraries(cve98260 ${log-lib})
+
+    set_target_properties(cve98260 PROPERTIES
+            OUTPUT_NAME "cve98260"
+            SUFFIX ".so"
+            PREFIX "lib")
+endif()
+
+# ---------------------------------------------------------------------------
 # DirtyFrag exploit (CVE-2026-43284)
 #
 # 和 ghostlock 一样是一个自带全部数据的可执行文件：8 个 KMI 的内核模块和
