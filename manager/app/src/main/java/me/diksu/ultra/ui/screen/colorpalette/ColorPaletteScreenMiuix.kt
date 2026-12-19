@@ -241,6 +241,9 @@ fun ColorPaletteScreenMiuix(
                         )
                     }
 
+                    // 一言：首页状态卡下面那条语录，属于外观的一部分，和壁纸、界面模式是一类东西。
+                    QuoteThemeSettingsMiuix()
+
                     Card(
                         modifier = Modifier
                             .padding(top = 12.dp)

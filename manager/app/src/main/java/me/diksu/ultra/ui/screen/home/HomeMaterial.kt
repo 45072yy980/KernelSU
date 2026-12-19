@@ -149,7 +149,10 @@ fun HomePagerMaterial(
                 actions = actions,
             )
             // 状态卡下面的一条语录。简洁模式只留状态卡，这条也跟着走。
-            QuoteBanner(modifier = Modifier.fillMaxWidth())
+            QuoteBanner(
+                modifier = Modifier.fillMaxWidth(),
+                onOpenSettings = actions.onOpenThemeSettings,
+            )
             // 两块统计：已授权的超级用户数、已装的模块数。
             HomeStatRow(
                 moduleCount = state.moduleCount,

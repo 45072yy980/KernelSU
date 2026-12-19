@@ -634,7 +634,6 @@
     <string name="settings_group_kernel">Kernel features</string>
     <string name="settings_group_modules">Modules and flashing</string>
     <string name="settings_group_debug">Debugging</string>
-    <string name="settings_group_appearance">Appearance</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_features">Features</string>

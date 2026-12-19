@@ -144,6 +144,7 @@ fun HomePager(
         // The card's own click, or the small "jailbreak" button when SELinux is
         // permissive: open the chooser (exploit vs manual install).
         onNotInstalledClick = { jailbreakChooserShown = true },
+        onOpenThemeSettings = { navigator.push(Route.ColorPalette) },
         onUpdateKsud = viewModel::updateKsud,
         onDismissKsudUpdate = viewModel::clearKsudUpdate,
         onJailbreakClick = {

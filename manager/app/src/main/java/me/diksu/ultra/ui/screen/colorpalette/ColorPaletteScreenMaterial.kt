@@ -307,6 +307,11 @@ fun ColorPaletteScreenMaterial(
                 )
             }
 
+            item {
+                // 一言：首页状态卡下面那条语录，属于外观的一部分。
+                QuoteThemeSettingsMaterial()
+            }
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 item {
                     SegmentedColumn(

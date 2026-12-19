@@ -122,6 +122,8 @@ data class HomeActions(
     // Clicking the "not installed" card itself: offer the exploit jailbreak or the
     // ordinary install flow.
     val onNotInstalledClick: () -> Unit = {},
+    // 打开主题设置页：首页那条语录的齿轮用（显示开关、刷新频率、语录库都在那儿）。
+    val onOpenThemeSettings: () -> Unit = {},
     // Re-install the ksud userspace binary (see HomeViewModel.updateKsud).
     val onUpdateKsud: () -> Unit = {},
     // Leaves the "updated" / "failed" state so the next card tap starts clean.
