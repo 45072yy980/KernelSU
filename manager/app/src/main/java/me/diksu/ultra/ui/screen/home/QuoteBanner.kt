@@ -11,7 +11,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -117,19 +116,6 @@ private fun QuoteBannerMiuix(
                             .weight(1f)
                             .padding(start = 8.dp),
                     )
-                    IconButton(
-                        onClick = onOpenSettings,
-                        minWidth = 36.dp,
-                        minHeight = 36.dp,
-                        cornerRadius = 18.dp,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.quote_settings),
-                            modifier = Modifier.size(20.dp),
-                            tint = dimColor,
-                        )
-                    }
                 }
             } else {
                 Row(
@@ -178,19 +164,6 @@ private fun QuoteBannerMiuix(
                             tint = summaryColor,
                         )
                     }
-                    IconButton(
-                        onClick = onOpenSettings,
-                        minWidth = 36.dp,
-                        minHeight = 36.dp,
-                        cornerRadius = 18.dp,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = stringResource(R.string.quote_settings),
-                            modifier = Modifier.size(20.dp),
-                            tint = summaryColor,
-                        )
-                    }
                 }
             }
         }
@@ -235,14 +208,6 @@ private fun QuoteBannerMaterial(
                         .weight(1f)
                         .padding(start = 8.dp),
                 )
-                MaterialIconButton(onClick = onOpenSettings) {
-                    MaterialIcon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.quote_settings),
-                        modifier = Modifier.size(20.dp),
-                        tint = dimColor,
-                    )
-                }
             }
         } else {
             Row(
@@ -280,14 +245,6 @@ private fun QuoteBannerMaterial(
                     MaterialIcon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = stringResource(R.string.quote_refresh),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                MaterialIconButton(onClick = onOpenSettings) {
-                    MaterialIcon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.quote_settings),
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

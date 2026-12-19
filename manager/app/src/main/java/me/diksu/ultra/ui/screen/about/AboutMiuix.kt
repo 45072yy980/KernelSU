@@ -301,19 +301,7 @@ private fun AboutContent(
                         // its sides are cut off. The bitmap is 512px wide with the character
                         // spanning 330px of it (64.5%), so 150dp puts the character at roughly
                         // 97dp -- inside the frame, with a little room to spare.
-                        .requiredSize(150.dp)
-                        .then(
-                            if (enableBlur) {
-                                Modifier.textureBlur(
-                                    backdrop = backdrop,
-                                    shape = RoundedCornerShape(0.dp),
-                                    blurRadius = 150f,
-                                    colors = BlurColors(blendColors = logoBlend),
-                                    contentBlendMode = ComposeBlendMode.DstIn,
-                                    enabled = true,
-                                )
-                            } else Modifier
-                        ),
+                        .requiredSize(150.dp),
                     painter = painterResource(id = R.drawable.ic_launcher_logo),
                     contentDescription = null,
                 )
