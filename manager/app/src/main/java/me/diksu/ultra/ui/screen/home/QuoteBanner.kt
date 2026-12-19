@@ -321,7 +321,7 @@ private fun QuoteBannerMaterial(modifier: Modifier) {
  * 语录库放在应用自己的目录里，卸载应用就一起没了，所以导出一份模板是有必要的。
  */
 @Composable
-private fun QuoteConfigDialog(show: Boolean, onDismiss: () -> Unit) {
+internal fun QuoteConfigDialog(show: Boolean, onDismiss: () -> Unit) {
     when (LocalUiMode.current) {
         UiMode.Miuix, UiMode.MiuixStock -> QuoteConfigDialogMiuix(show, onDismiss)
         UiMode.Material -> QuoteConfigDialogMaterial(show, onDismiss)

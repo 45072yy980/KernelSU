@@ -5,58 +5,46 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Upload
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
-import me.diksu.ultra.ui.LocalUiMode
-import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.material.SegmentedColumn
-import me.diksu.ultra.ui.component.material.SegmentedDropdownItem
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
-import me.diksu.ultra.ui.util.QuoteInterval
-import me.diksu.ultra.ui.util.quoteIntervalLabel
+import me.diksu.ultra.ui.screen.home.QuoteConfigDialog
 import me.diksu.ultra.ui.util.rememberQuoteSettingsState
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import androidx.compose.material3.Icon as MaterialIcon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as MaterialText
 
 /**
- * 设置里的「一言」。
+ * 「其他功能」里的「外观」分组：一言的开关和语录库入口。
  *
  * 首页横幅上的齿轮也能开这些，但那是顺带；真正该放设置的地方是这里——横幅一旦关掉，
  * 就没有别的入口了，用户会以为这个功能没了。
  *
- * 三套界面都放这一节：这不是美化版独有的东西，是应用的一个功能。
+ * 它不进设置的一级页：一级页放的是大块的东西（界面模式、主题、功能入口），为一个
+ * 横幅单开一节太占排面。它跟伪装、守护、工具一样，是次级页里的一个分组，而且只占
+ * 两行：一个开关，一个进语录库的入口。刷新频率、导入导出都在那个入口的对话框里。
  */
 @Composable
-fun QuoteSettingsSection() {
-    when (LocalUiMode.current) {
-        UiMode.Miuix, UiMode.MiuixStock -> QuoteSettingsMiuix()
-        UiMode.Material -> QuoteSettingsMaterial()
-    }
-}
-
-@Composable
-private fun QuoteSettingsMiuix() {
+fun QuoteSettingsGroupMiuix() {
     val state = rememberQuoteSettingsState()
+    var showDialog by remember { mutableStateOf(false) }
     SmallTitle(
-        text = stringResource(R.string.quote_settings),
+        text = stringResource(R.string.settings_group_appearance),
         modifier = Modifier.padding(top = 12.dp),
     )
     Card(
@@ -71,94 +59,40 @@ private fun QuoteSettingsMiuix() {
                 Icon(
                     Icons.Filled.FormatQuote,
                     modifier = Modifier.padding(end = 6.dp),
-                    contentDescription = stringResource(R.string.quote_show),
+                    contentDescription = null,
                     tint = colorScheme.onBackground,
                 )
             },
             checked = state.enabled,
             onCheckedChange = state.setEnabled,
         )
-        OverlayDropdownPreference(
-            title = stringResource(R.string.quote_interval_label),
-            summary = quoteIntervalLabel(state.interval),
-            items = QuoteInterval.entries.map { quoteIntervalLabel(it) },
-            startAction = {
-                Icon(
-                    Icons.Filled.Refresh,
-                    modifier = Modifier.padding(end = 6.dp),
-                    contentDescription = stringResource(R.string.quote_interval_label),
-                    tint = colorScheme.onBackground,
-                )
-            },
-            selectedIndex = QuoteInterval.entries.indexOf(state.interval),
-            onSelectedIndexChange = { index ->
-                QuoteInterval.entries.getOrNull(index)?.let { state.setInterval(it) }
-            },
-        )
         ArrowPreference(
-            title = stringResource(R.string.quote_import),
+            title = stringResource(R.string.quote_library),
             summary = stringResource(
                 if (state.imported) R.string.quote_library_custom else R.string.quote_library_builtin,
                 state.count,
             ),
             startAction = {
                 Icon(
-                    Icons.Filled.Upload,
+                    Icons.Filled.Layers,
                     modifier = Modifier.padding(end = 6.dp),
-                    contentDescription = stringResource(R.string.quote_import),
+                    contentDescription = null,
                     tint = colorScheme.onBackground,
                 )
             },
-            onClick = state.importLibrary,
+            onClick = { showDialog = true },
         )
-        ArrowPreference(
-            title = stringResource(R.string.quote_export_template),
-            summary = stringResource(R.string.quote_export_template_summary),
-            startAction = {
-                Icon(
-                    Icons.Filled.Save,
-                    modifier = Modifier.padding(end = 6.dp),
-                    contentDescription = stringResource(R.string.quote_export_template),
-                    tint = colorScheme.onBackground,
-                )
-            },
-            onClick = state.exportTemplate,
-        )
-        if (state.imported) {
-            ArrowPreference(
-                title = stringResource(R.string.quote_restore_builtin),
-                startAction = {
-                    Icon(
-                        Icons.Filled.RestartAlt,
-                        modifier = Modifier.padding(end = 6.dp),
-                        contentDescription = stringResource(R.string.quote_restore_builtin),
-                        tint = colorScheme.onBackground,
-                    )
-                },
-                onClick = state.restoreBuiltin,
-            )
-        }
-        state.status?.let {
-            Text(
-                text = it,
-                fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
     }
+    QuoteConfigDialog(show = showDialog, onDismiss = { showDialog = false })
 }
 
 @Composable
-private fun QuoteSettingsMaterial() {
+fun QuoteSettingsGroupMaterial() {
     val state = rememberQuoteSettingsState()
-    MaterialText(
-        text = stringResource(R.string.quote_settings),
-        modifier = Modifier.padding(start = 24.dp, top = 16.dp, bottom = 6.dp),
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-    )
+    var showDialog by remember { mutableStateOf(false) }
     SegmentedColumn(
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 13.dp),
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp),
+        title = stringResource(R.string.settings_group_appearance),
         content = buildList {
             add {
                 SegmentedSwitchItem(
@@ -170,21 +104,9 @@ private fun QuoteSettingsMaterial() {
                 )
             }
             add {
-                SegmentedDropdownItem(
-                    icon = Icons.Filled.Refresh,
-                    title = stringResource(R.string.quote_interval_label),
-                    summary = quoteIntervalLabel(state.interval),
-                    items = QuoteInterval.entries.map { quoteIntervalLabel(it) },
-                    selectedIndex = QuoteInterval.entries.indexOf(state.interval),
-                    onItemSelected = { index ->
-                        QuoteInterval.entries.getOrNull(index)?.let { state.setInterval(it) }
-                    },
-                )
-            }
-            add {
                 SegmentedListItem(
-                    onClick = state.importLibrary,
-                    headlineContent = { MaterialText(stringResource(R.string.quote_import)) },
+                    onClick = { showDialog = true },
+                    headlineContent = { MaterialText(stringResource(R.string.quote_library)) },
                     supportingContent = {
                         MaterialText(
                             stringResource(
@@ -194,42 +116,11 @@ private fun QuoteSettingsMaterial() {
                             )
                         )
                     },
-                    leadingContent = { MaterialIcon(Icons.Filled.Upload, stringResource(R.string.quote_import)) },
+                    leadingContent = { MaterialIcon(Icons.Filled.Layers, null) },
                     trailingContent = { MaterialIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
                 )
-            }
-            add {
-                SegmentedListItem(
-                    onClick = state.exportTemplate,
-                    headlineContent = { MaterialText(stringResource(R.string.quote_export_template)) },
-                    supportingContent = {
-                        MaterialText(stringResource(R.string.quote_export_template_summary))
-                    },
-                    leadingContent = {
-                        MaterialIcon(Icons.Filled.Save, stringResource(R.string.quote_export_template))
-                    },
-                    trailingContent = { MaterialIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
-                )
-            }
-            if (state.imported) {
-                add {
-                    SegmentedListItem(
-                        onClick = state.restoreBuiltin,
-                        headlineContent = { MaterialText(stringResource(R.string.quote_restore_builtin)) },
-                        leadingContent = {
-                            MaterialIcon(Icons.Filled.RestartAlt, stringResource(R.string.quote_restore_builtin))
-                        },
-                        trailingContent = { MaterialIcon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null) },
-                    )
-                }
             }
         },
     )
-    state.status?.let {
-        MaterialText(
-            text = it,
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
-        )
-    }
+    QuoteConfigDialog(show = showDialog, onDismiss = { showDialog = false })
 }

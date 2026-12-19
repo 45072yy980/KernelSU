@@ -597,6 +597,7 @@
     <string name="settings_group_kernel">内核特性</string>
     <string name="settings_group_modules">模块与刷写</string>
     <string name="settings_group_debug">调试选项</string>
+    <string name="settings_group_appearance">外观</string>
     <string name="settings_section_general">通用</string>
     <string name="settings_section_appearance">外观</string>
     <string name="settings_section_features">功能</string>
@@ -1072,6 +1073,7 @@
     <string name="quote_interval_manual">仅手动</string>
     <string name="quote_library_builtin">内置语录库：%1$d 条</string>
     <string name="quote_library_custom">已导入语录库：%1$d 条</string>
+    <string name="quote_library">语录库</string>
     <string name="quote_import">导入语录库</string>
     <string name="quote_export_template">导出模板</string>
     <string name="quote_export_template_summary">导出一份模板，改好后再导入</string>

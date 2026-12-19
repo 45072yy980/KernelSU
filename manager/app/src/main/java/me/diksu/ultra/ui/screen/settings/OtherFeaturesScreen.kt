@@ -492,6 +492,9 @@ private fun OtherFeaturesMaterial(
                     }
                 },
             )
+
+            // 外观：一言的开关和语录库入口。
+            QuoteSettingsGroupMaterial()
         }
     }
 }
@@ -740,6 +743,10 @@ private fun OtherFeaturesMiuix(
                         onClick = onOpenLanguage,
                     )
                 }
+            }
+            item {
+                // 外观：一言的开关和语录库入口。
+                QuoteSettingsGroupMiuix()
             }
         }
     }

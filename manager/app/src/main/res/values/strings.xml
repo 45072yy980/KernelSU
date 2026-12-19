@@ -634,6 +634,7 @@
     <string name="settings_group_kernel">Kernel features</string>
     <string name="settings_group_modules">Modules and flashing</string>
     <string name="settings_group_debug">Debugging</string>
+    <string name="settings_group_appearance">Appearance</string>
     <string name="settings_section_general">General</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_section_features">Features</string>
@@ -1109,6 +1110,7 @@
     <string name="quote_interval_manual">Manual only</string>
     <string name="quote_library_builtin">Built-in library: %1$d lines</string>
     <string name="quote_library_custom">Imported library: %1$d lines</string>
+    <string name="quote_library">Quote library</string>
     <string name="quote_import">Import library</string>
     <string name="quote_export_template">Export template</string>
     <string name="quote_export_template_summary">Export a template, edit it, then import it back</string>
