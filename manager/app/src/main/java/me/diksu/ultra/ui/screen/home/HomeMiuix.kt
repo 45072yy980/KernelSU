@@ -566,13 +566,14 @@ private fun SupportLinks(
         Color.Black
     }
 
-    // The cards' own colour follows the panel's opacity: at 0 they are nothing but their text,
-    // sitting on the picture behind them. The status card above keeps its colour on purpose 鈥?it is
-    // the one card that has to stay legible whatever the backdrop is.
+    // 卡片直接用面板给的 surface：有图时它是全透明的，卡片只剩下文字压在照片上；没图时
+    // 面板给它一层浅色，卡片重新有面，不再是一行行裸文字。透明度已在 MainActivity 里
+    // 按有没有图设好，这里再乘一次就会把没图时的卡片又抹成透明。
+    // 状态卡故意不跟这个规则：无论背景是什么，它都得保持自己的可读性。
     Card(
         modifier = modifier,
         colors = CardDefaults.defaultColors(
-            color = colorScheme.surface.copy(alpha = HomeWallpaperStore.PANEL_FILL)
+            color = colorScheme.surface
         ),
     ) {
         ArrowPreference(
@@ -687,7 +688,7 @@ private fun InfoCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.defaultColors(
-                color = colorScheme.surface.copy(alpha = HomeWallpaperStore.PANEL_FILL)
+                color = colorScheme.surface
             ),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -752,7 +753,7 @@ private fun InfoCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.defaultColors(
-                color = colorScheme.surface.copy(alpha = HomeWallpaperStore.PANEL_FILL)
+                color = colorScheme.surface
             ),
         ) {
             Column(modifier = Modifier.padding(16.dp)) {

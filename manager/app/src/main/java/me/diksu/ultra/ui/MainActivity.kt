@@ -168,6 +168,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import me.diksu.ultra.ui.util.HomeWallpaperStore
+import me.diksu.ultra.ui.util.rememberPanelFill
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.util.VideoBackdrop
 import androidx.compose.foundation.background
@@ -899,7 +900,9 @@ fun MainScreen(
                                 // the Miuix surfaces are what the reader sees, so handing them the
                                 // panel's opacity makes every list, row and card follow the slider.
                                 val baseColors = MiuixTheme.colorScheme
-                                val panelFill = HomeWallpaperStore.PANEL_FILL
+                                // 有图时面板全透明，卡片直接压在照片上；没图时给一层浅色，
+                                // 否则卡片和文字一起浮在主题渐变上，连卡片的边都看不见。
+                                val panelFill = rememberPanelFill()
                                 val translucentColors = baseColors.copy(
                                     surface = baseColors.surfaceContainer.copy(
                                         alpha = panelFill

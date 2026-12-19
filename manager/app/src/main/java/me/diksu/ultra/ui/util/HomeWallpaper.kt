@@ -61,6 +61,20 @@ fun rememberWallpaperSet(): Boolean {
 }
 
 /**
+ * 页面面板该有多实：有图时完全透明，让卡片压在照片上；没图时给一层接近实心的浅色，
+ * 让卡片重新有自己的面。
+ *
+ * [HomeWallpaperStore.PANEL_FILL] 钉死在 0 是为有图的场景服务的——面板是自己再填一层的
+ * 话，照片就被盖住了。可没图时页面底下只剩主题渐变，面板和卡片跟着全透明，整页就成了
+ * 几行黑字直接浮在渐变上：卡片没有边界、按压没有底、信息区和链接区看起来像裸文字。
+ * 这里按有没有图分别取值，两种场景各用各的。
+ */
+@Composable
+fun rememberPanelFill(): Float =
+    if (rememberWallpaperSet()) HomeWallpaperStore.PANEL_FILL
+    else HomeWallpaperStore.NO_WALLPAPER_PANEL_FILL
+
+/**
  * The picture the home's backdrop is made of.
  *
  * One file in the app's own directory. The picked image is re-encoded smaller on the way in, so a
@@ -90,6 +104,12 @@ object HomeWallpaperStore {
      * on the theme's own gradient when there is no picture — so the panel adds no fill of its own.
      */
     const val PANEL_FILL = 0f
+
+    /**
+     * 没设首页背景图时的面板不透明度。此时页面只有主题渐变，全透明的面板会让卡片连边都
+     * 看不见；留一点渐变透出来，卡片则重新有面，文字也不用靠纯黑硬撑对比度。
+     */
+    const val NO_WALLPAPER_PANEL_FILL = 0.78f
 
     var version by mutableIntStateOf(0)
         private set
