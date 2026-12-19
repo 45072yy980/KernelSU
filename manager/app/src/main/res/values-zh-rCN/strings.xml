@@ -1061,6 +1061,8 @@
     <string name="home_module_count">模块</string>
     <string name="quote_settings">一言</string>
     <string name="quote_show">显示一言</string>
+    <string name="quote_show_summary">在首页状态卡下面显示一条语录</string>
+    <string name="quote_off_hint">一言已关闭，点这里重新打开</string>
     <string name="quote_refresh">换一句</string>
     <string name="quote_interval_label">刷新频率</string>
     <string name="quote_interval_launch">每次打开</string>
@@ -1072,6 +1074,7 @@
     <string name="quote_library_custom">已导入语录库：%1$d 条</string>
     <string name="quote_import">导入语录库</string>
     <string name="quote_export_template">导出模板</string>
+    <string name="quote_export_template_summary">导出一份模板，改好后再导入</string>
     <string name="quote_restore_builtin">恢复内置</string>
     <string name="quote_import_hint">内置的只有一小份；导出模板改好再导入，就是你自己的语录库。</string>
     <string name="quote_import_done">已导入 %1$d 条</string>

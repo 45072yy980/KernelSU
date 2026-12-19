@@ -1098,6 +1098,8 @@
     <string name="home_module_count">Modules</string>
     <string name="quote_settings">Quote</string>
     <string name="quote_show">Show the quote</string>
+    <string name="quote_show_summary">Show a quote under the status card on the home screen</string>
+    <string name="quote_off_hint">The quote is off — tap here to turn it back on</string>
     <string name="quote_refresh">Next quote</string>
     <string name="quote_interval_label">Refresh interval</string>
     <string name="quote_interval_launch">Every launch</string>
@@ -1109,6 +1111,7 @@
     <string name="quote_library_custom">Imported library: %1$d lines</string>
     <string name="quote_import">Import library</string>
     <string name="quote_export_template">Export template</string>
+    <string name="quote_export_template_summary">Export a template, edit it, then import it back</string>
     <string name="quote_restore_builtin">Restore built-in</string>
     <string name="quote_import_hint">The built-in library is only a small sample. Export the template, edit it, and import it back to make it your own.</string>
     <string name="quote_import_done">Imported %1$d lines</string>

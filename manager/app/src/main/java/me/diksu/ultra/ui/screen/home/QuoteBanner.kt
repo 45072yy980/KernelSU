@@ -1,7 +1,6 @@
 package me.diksu.ultra.ui.screen.home
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +19,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,15 +27,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.theme.LocalSimpleMode
 import me.diksu.ultra.ui.util.QuoteInterval
 import me.diksu.ultra.ui.util.QuoteStore
+import me.diksu.ultra.ui.util.quoteIntervalLabel
+import me.diksu.ultra.ui.util.rememberQuoteSettingsState
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CardDefaults
@@ -81,9 +78,12 @@ private fun QuoteBannerMiuix(modifier: Modifier) {
     val quote = remember(version) { QuoteStore.current(context) }
     val titleColor = homeTitleColor()
     val summaryColor = homeSummaryColor()
+    // 关掉状态下那条提示用暗一档的颜色：它在，但不该抢注意力。
+    val dimColor = summaryColor.copy(alpha = 0.7f)
     var showConfig by remember { mutableStateOf(false) }
 
-    if (!enabled || quote == null || LocalSimpleMode.current) return
+    // 简洁模式（只看状态卡）下整条横幅不出现。
+    if (LocalSimpleMode.current) return
 
     // 美化版压在壁纸上时面板是透明的，横幅得自己有一层底（见 HomeCardFace），
     // 否则它就只是一行字浮在照片上，不是一张卡片。
@@ -101,66 +101,106 @@ private fun QuoteBannerMiuix(modifier: Modifier) {
             if (glass) {
                 HomeCardFace(shape)
             }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.FormatQuote,
-                    contentDescription = null,
-                    modifier = Modifier.size(22.dp),
-                    tint = summaryColor,
-                )
-                Column(
+            if (!enabled || quote == null) {
+                // 关掉的时候不能把入口一起关掉：这个开关要是一次性的，就等于再也开不回来。
+                // 所以留一条细的提示，点它（或者点齿轮）就能重新打开。
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 10.dp, end = 4.dp),
+                        .fillMaxWidth()
+                        .clickable { showConfig = true }
+                        .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = quote.text,
-                        fontSize = MiuixTheme.textStyles.body2.fontSize,
-                        color = titleColor,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
+                    Icon(
+                        imageVector = Icons.Filled.FormatQuote,
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp),
+                        tint = dimColor,
                     )
-                    quote.author?.let {
-                        Text(
-                            text = "—— $it",
-                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                            color = summaryColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 2.dp),
+                    Text(
+                        text = stringResource(R.string.quote_off_hint),
+                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                        color = dimColor,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 8.dp),
+                    )
+                    IconButton(
+                        onClick = { showConfig = true },
+                        minWidth = 36.dp,
+                        minHeight = 36.dp,
+                        cornerRadius = 18.dp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.quote_settings),
+                            modifier = Modifier.size(20.dp),
+                            tint = dimColor,
                         )
                     }
                 }
-                IconButton(
-                    onClick = { QuoteStore.refresh(context) },
-                    minWidth = 36.dp,
-                    minHeight = 36.dp,
-                    cornerRadius = 18.dp,
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Refresh,
-                        contentDescription = stringResource(R.string.quote_refresh),
-                        modifier = Modifier.size(20.dp),
+                        imageVector = Icons.Filled.FormatQuote,
+                        contentDescription = null,
+                        modifier = Modifier.size(22.dp),
                         tint = summaryColor,
                     )
-                }
-                IconButton(
-                    onClick = { showConfig = true },
-                    minWidth = 36.dp,
-                    minHeight = 36.dp,
-                    cornerRadius = 18.dp,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Settings,
-                        contentDescription = stringResource(R.string.quote_settings),
-                        modifier = Modifier.size(20.dp),
-                        tint = summaryColor,
-                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp, end = 4.dp),
+                    ) {
+                        Text(
+                            text = quote.text,
+                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                            color = titleColor,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        quote.author?.let {
+                            Text(
+                                text = "—— $it",
+                                fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                                color = summaryColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = { QuoteStore.refresh(context) },
+                        minWidth = 36.dp,
+                        minHeight = 36.dp,
+                        cornerRadius = 18.dp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = stringResource(R.string.quote_refresh),
+                            modifier = Modifier.size(20.dp),
+                            tint = summaryColor,
+                        )
+                    }
+                    IconButton(
+                        onClick = { showConfig = true },
+                        minWidth = 36.dp,
+                        minHeight = 36.dp,
+                        cornerRadius = 18.dp,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = stringResource(R.string.quote_settings),
+                            modifier = Modifier.size(20.dp),
+                            tint = summaryColor,
+                        )
+                    }
                 }
             }
         }
@@ -177,9 +217,45 @@ private fun QuoteBannerMaterial(modifier: Modifier) {
     val quote = remember(version) { QuoteStore.current(context) }
     var showConfig by remember { mutableStateOf(false) }
 
-    if (!enabled || quote == null || LocalSimpleMode.current) return
+    // 简洁模式（只看状态卡）下整条横幅不出现。
+    if (LocalSimpleMode.current) return
+
+    val dimColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
 
     MaterialCard(modifier = modifier.fillMaxWidth()) {
+        if (!enabled || quote == null) {
+            // 关掉的时候不能把入口一起关掉：留一条细的提示，点它就能重新打开。
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showConfig = true }
+                    .padding(start = 16.dp, top = 4.dp, end = 8.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MaterialIcon(
+                    imageVector = Icons.Filled.FormatQuote,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = dimColor,
+                )
+                MaterialText(
+                    text = stringResource(R.string.quote_off_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = dimColor,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp),
+                )
+                MaterialIconButton(onClick = { showConfig = true }) {
+                    MaterialIcon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.quote_settings),
+                        modifier = Modifier.size(20.dp),
+                        tint = dimColor,
+                    )
+                }
+            }
+        } else {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -232,6 +308,7 @@ private fun QuoteBannerMaterial(modifier: Modifier) {
                 )
             }
         }
+        }
     }
 
     QuoteConfigDialog(show = showConfig, onDismiss = { showConfig = false })
@@ -251,88 +328,15 @@ private fun QuoteConfigDialog(show: Boolean, onDismiss: () -> Unit) {
     }
 }
 
-/** 设置面板要用的动作和提示语。两个界面共用一份，免得两边说的不是一件事。 */
-private class QuoteConfigState(
-    val status: String?,
-    val importLibrary: () -> Unit,
-    val exportTemplate: () -> Unit,
-    val restoreBuiltin: () -> Unit,
-    val setInterval: (QuoteInterval) -> Unit,
-)
-
-@Composable
-private fun rememberQuoteConfigState(): QuoteConfigState {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var status by remember { mutableStateOf<String?>(null) }
-    // 内容先生成好放进状态，等选完位置再写 —— CreateDocument 的回调是异步的。
-    var pendingExport by remember { mutableStateOf<String?>(null) }
-
-    val importLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val count = withContext(Dispatchers.IO) { QuoteStore.import(context, uri) }
-            status = if (count > 0) {
-                context.getString(R.string.quote_import_done, count)
-            } else {
-                context.getString(R.string.quote_import_failed)
-            }
-        }
-    }
-
-    val exportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/plain"),
-    ) { uri ->
-        val body = pendingExport
-        pendingExport = null
-        if (uri == null || body == null) return@rememberLauncherForActivityResult
-        scope.launch {
-            val ok = withContext(Dispatchers.IO) {
-                runCatching {
-                    context.contentResolver.openOutputStream(uri)?.use {
-                        it.write(body.toByteArray(Charsets.UTF_8))
-                    } ?: error("cannot write")
-                }.isSuccess
-            }
-            status = context.getString(
-                if (ok) R.string.quote_export_done else R.string.quote_export_failed
-            )
-        }
-    }
-
-    return QuoteConfigState(
-        status = status,
-        importLibrary = { importLauncher.launch(arrayOf("text/plain", "text/*", "*/*")) },
-        exportTemplate = {
-            pendingExport = QuoteStore.template(QuoteStore.quotes(context))
-            exportLauncher.launch("quotes-template.txt")
-        },
-        restoreBuiltin = { QuoteStore.clear(context) },
-        setInterval = { QuoteStore.setInterval(context, it) },
-    )
-}
-
-@Composable
-private fun quoteIntervalLabel(interval: QuoteInterval): String = when (interval) {
-    QuoteInterval.LAUNCH -> stringResource(R.string.quote_interval_launch)
-    QuoteInterval.EVERY_HOUR -> stringResource(R.string.quote_interval_hour)
-    QuoteInterval.EVERY_6_HOURS -> stringResource(R.string.quote_interval_6h)
-    QuoteInterval.EVERY_DAY -> stringResource(R.string.quote_interval_day)
-    QuoteInterval.MANUAL -> stringResource(R.string.quote_interval_manual)
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun QuoteConfigDialogMiuix(show: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val state = rememberQuoteConfigState()
-    val version = QuoteStore.version
-    val enabled = remember(version) { QuoteStore.enabled(context) }
-    val interval = remember(version) { QuoteStore.interval(context) }
-    val count = remember(version) { QuoteStore.quotes(context).size }
-    val imported = remember(version) { QuoteStore.isImported(context) }
+    val state = rememberQuoteSettingsState()
+    val enabled = state.enabled
+    val interval = state.interval
+    val count = state.count
+    val imported = state.imported
 
     WindowDialog(
         show = show,
@@ -429,12 +433,11 @@ private fun QuoteConfigDialogMiuix(show: Boolean, onDismiss: () -> Unit) {
 private fun QuoteConfigDialogMaterial(show: Boolean, onDismiss: () -> Unit) {
     // 文件选择器的回调要在这段一直活着：先建好动作，再决定要不要画对话框。
     val context = LocalContext.current
-    val state = rememberQuoteConfigState()
-    val version = QuoteStore.version
-    val enabled = remember(version) { QuoteStore.enabled(context) }
-    val interval = remember(version) { QuoteStore.interval(context) }
-    val count = remember(version) { QuoteStore.quotes(context).size }
-    val imported = remember(version) { QuoteStore.isImported(context) }
+    val state = rememberQuoteSettingsState()
+    val enabled = state.enabled
+    val interval = state.interval
+    val count = state.count
+    val imported = state.imported
     if (!show) return
 
     AlertDialog(

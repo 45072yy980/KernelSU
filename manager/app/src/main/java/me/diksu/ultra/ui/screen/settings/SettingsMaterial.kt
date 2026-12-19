@@ -145,6 +145,9 @@ fun SettingPagerMaterial(
                 }
             )
 
+            // 一言：横幅关掉之后，入口就在这里。
+            QuoteSettingsSection()
+
             SectionTitle(stringResource(R.string.settings_section_features))
             // The two secondary screens, in one column as the beautified
             // skin has them. Basic settings holds the per-feature switches

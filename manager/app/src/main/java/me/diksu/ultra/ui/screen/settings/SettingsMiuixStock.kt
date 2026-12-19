@@ -194,6 +194,9 @@ fun SettingPagerMiuixStock(
                         )
                     }
 
+                    // 一言：横幅关掉之后，入口就在这里。
+                    QuoteSettingsSection()
+
                     KsuIsValid {
                     SmallTitle(
                         text = stringResource(R.string.settings_section_features),

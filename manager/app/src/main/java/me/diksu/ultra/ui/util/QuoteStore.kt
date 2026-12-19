@@ -2,11 +2,23 @@ package me.diksu.ultra.ui.util
 
 import android.content.Context
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.edit
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.diksu.ultra.R
 import kotlin.random.Random
 
 /** 一条语录：正文，外加一个可有可无的出处。 */
@@ -213,4 +225,98 @@ object QuoteStore {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+}
+
+/**
+ * 一言在设置里能改的那些东西：开关、刷新频率、语录库的导入导出。
+ *
+ * 首页横幅上的齿轮和设置页里的「一言」共用这一份，两边说的、做的才是同一件事。
+ */
+internal class QuoteSettingsState(
+    val enabled: Boolean,
+    val interval: QuoteInterval,
+    val count: Int,
+    val imported: Boolean,
+    val status: String?,
+    val setEnabled: (Boolean) -> Unit,
+    val setInterval: (QuoteInterval) -> Unit,
+    val importLibrary: () -> Unit,
+    val exportTemplate: () -> Unit,
+    val restoreBuiltin: () -> Unit,
+)
+
+/**
+ * 设置面板要用的状态和动作。
+ *
+ * 导入和导出都走系统文件选择器：导入时读用户挑的文件，导出时让用户挑一个位置。
+ * 语录库放在应用自己的目录里，卸载应用就一起没了，所以导出一份模板是有必要的。
+ */
+@Composable
+internal fun rememberQuoteSettingsState(): QuoteSettingsState {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val version = QuoteStore.version
+    var status by remember { mutableStateOf<String?>(null) }
+    // 内容先生成好放进状态，等选完位置再写 —— CreateDocument 的回调是异步的。
+    var pendingExport by remember { mutableStateOf<String?>(null) }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val count = withContext(Dispatchers.IO) { QuoteStore.import(context, uri) }
+            status = if (count > 0) {
+                context.getString(R.string.quote_import_done, count)
+            } else {
+                context.getString(R.string.quote_import_failed)
+            }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain"),
+    ) { uri ->
+        val body = pendingExport
+        pendingExport = null
+        if (uri == null || body == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(body.toByteArray(Charsets.UTF_8))
+                    } ?: error("cannot write")
+                }.isSuccess
+            }
+            status = context.getString(
+                if (ok) R.string.quote_export_done else R.string.quote_export_failed
+            )
+        }
+    }
+
+    return QuoteSettingsState(
+        enabled = remember(version) { QuoteStore.enabled(context) },
+        interval = remember(version) { QuoteStore.interval(context) },
+        count = remember(version) { QuoteStore.quotes(context).size },
+        imported = remember(version) { QuoteStore.isImported(context) },
+        status = status,
+        setEnabled = { QuoteStore.setEnabled(context, it) },
+        setInterval = { QuoteStore.setInterval(context, it) },
+        importLibrary = { importLauncher.launch(arrayOf("text/plain", "text/*", "*/*")) },
+        exportTemplate = {
+            pendingExport = QuoteStore.template(QuoteStore.quotes(context))
+            exportLauncher.launch("quotes-template.txt")
+        },
+        restoreBuiltin = { QuoteStore.clear(context) },
+    )
+}
+
+/** 刷新频率在界面上的说法。 */
+@Composable
+internal fun quoteIntervalLabel(interval: QuoteInterval): String = when (interval) {
+    QuoteInterval.LAUNCH -> stringResource(R.string.quote_interval_launch)
+    QuoteInterval.EVERY_HOUR -> stringResource(R.string.quote_interval_hour)
+    QuoteInterval.EVERY_6_HOURS -> stringResource(R.string.quote_interval_6h)
+    QuoteInterval.EVERY_DAY -> stringResource(R.string.quote_interval_day)
+    QuoteInterval.MANUAL -> stringResource(R.string.quote_interval_manual)
 }
