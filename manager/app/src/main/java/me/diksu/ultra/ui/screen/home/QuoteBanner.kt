@@ -3,6 +3,7 @@ package me.diksu.ultra.ui.screen.home
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Refresh
@@ -22,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,6 +40,7 @@ import me.diksu.ultra.ui.util.QuoteInterval
 import me.diksu.ultra.ui.util.QuoteStore
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Switch
@@ -81,67 +85,83 @@ private fun QuoteBannerMiuix(modifier: Modifier) {
 
     if (!enabled || quote == null || LocalSimpleMode.current) return
 
-    Card(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(
-                imageVector = Icons.Filled.FormatQuote,
-                contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = summaryColor,
-            )
-            Column(
+    // 美化版压在壁纸上时面板是透明的，横幅得自己有一层底（见 HomeCardFace），
+    // 否则它就只是一行字浮在照片上，不是一张卡片。
+    val shape = RoundedCornerShape(16.dp)
+    val glass = LocalUiMode.current == UiMode.Miuix
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = if (glass) {
+            CardDefaults.defaultColors(color = Color.Transparent)
+        } else {
+            CardDefaults.defaultColors()
+        },
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            if (glass) {
+                HomeCardFace(shape)
+            }
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 10.dp, end = 4.dp),
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, top = 12.dp, end = 8.dp, bottom = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = quote.text,
-                    fontSize = MiuixTheme.textStyles.body2.fontSize,
-                    color = titleColor,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
+                Icon(
+                    imageVector = Icons.Filled.FormatQuote,
+                    contentDescription = null,
+                    modifier = Modifier.size(22.dp),
+                    tint = summaryColor,
                 )
-                quote.author?.let {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 10.dp, end = 4.dp),
+                ) {
                     Text(
-                        text = "—— $it",
-                        fontSize = MiuixTheme.textStyles.footnote2.fontSize,
-                        color = summaryColor,
-                        maxLines = 1,
+                        text = quote.text,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = titleColor,
+                        maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                    quote.author?.let {
+                        Text(
+                            text = "—— $it",
+                            fontSize = MiuixTheme.textStyles.footnote2.fontSize,
+                            color = summaryColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { QuoteStore.refresh(context) },
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                    cornerRadius = 18.dp,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Refresh,
+                        contentDescription = stringResource(R.string.quote_refresh),
+                        modifier = Modifier.size(20.dp),
+                        tint = summaryColor,
                     )
                 }
-            }
-            IconButton(
-                onClick = { QuoteStore.refresh(context) },
-                minWidth = 36.dp,
-                minHeight = 36.dp,
-                cornerRadius = 18.dp,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Refresh,
-                    contentDescription = stringResource(R.string.quote_refresh),
-                    modifier = Modifier.size(20.dp),
-                    tint = summaryColor,
-                )
-            }
-            IconButton(
-                onClick = { showConfig = true },
-                minWidth = 36.dp,
-                minHeight = 36.dp,
-                cornerRadius = 18.dp,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = stringResource(R.string.quote_settings),
-                    modifier = Modifier.size(20.dp),
-                    tint = summaryColor,
-                )
+                IconButton(
+                    onClick = { showConfig = true },
+                    minWidth = 36.dp,
+                    minHeight = 36.dp,
+                    cornerRadius = 18.dp,
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.quote_settings),
+                        modifier = Modifier.size(20.dp),
+                        tint = summaryColor,
+                    )
+                }
             }
         }
     }
