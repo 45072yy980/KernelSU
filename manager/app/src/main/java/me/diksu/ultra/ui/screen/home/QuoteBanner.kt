@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
@@ -157,20 +156,18 @@ private fun QuoteBannerMiuix(modifier: Modifier) {
                             .weight(1f)
                             .padding(start = 10.dp, end = 4.dp),
                     ) {
+                        // 语录不截断：这一条本来就是拿来读的，砍成三行加个省略号等于把话说一半。
+                        // 卡片会长高，随它去。
                         Text(
                             text = quote.text,
                             fontSize = MiuixTheme.textStyles.body2.fontSize,
                             color = titleColor,
-                            maxLines = 3,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         quote.author?.let {
                             Text(
                                 text = "—— $it",
                                 fontSize = MiuixTheme.textStyles.footnote2.fontSize,
                                 color = summaryColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 2.dp),
                             )
                         }
@@ -277,16 +274,12 @@ private fun QuoteBannerMaterial(modifier: Modifier) {
                     text = quote.text,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 quote.author?.let {
                     MaterialText(
                         text = "—— $it",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 2.dp),
                     )
                 }
