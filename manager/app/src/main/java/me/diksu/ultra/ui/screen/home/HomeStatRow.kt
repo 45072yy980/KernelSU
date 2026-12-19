@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
@@ -61,8 +60,11 @@ internal fun homeSummaryColor(): Color {
 /**
  * 状态卡下面的一行统计：左边是已授权的超级用户数，右边是已装的模块数。
  *
- * 两块并排，都只占半屏宽。图标在上、标题在中、数字在下：横排放的话，标题只剩两个字
- * 的位置（「超级用户」会被截成「超级…」），竖着放标题就有整行的宽度。
+ * 两块并排，都只占半屏宽，图标在左、标题在中、数字在下。
+ *
+ * 半屏宽放不下四个字的标题：图标、间距和内边距一算，留给文字的只剩六十来 dp，
+ * 「超级用户」按 16sp 是放不下的。所以标题用 14sp（正好一行），并且允许它换行而不是
+ * 被截成「超级…」；两块卡的标题都占两行高度，数字才齐平。
  *
  * 数字才是这一块要说的，所以它最大；标题用次要色，数字用标题色。
  *
@@ -130,33 +132,37 @@ private fun StatTile(
             if (glass) {
                 HomeCardFace(shape)
             }
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = summaryColor,
                 )
-                Text(
-                    text = label,
-                    fontSize = MiuixTheme.textStyles.body1.fontSize,
-                    color = summaryColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                Text(
-                    text = value,
-                    fontSize = MiuixTheme.textStyles.title2.fontSize,
-                    fontWeight = FontWeight.Medium,
-                    color = titleColor,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    // 标题占两行的高度：半屏宽的卡里，「超级用户」四个字按 16sp 是放不下的，
+                    // 缩到 14sp 刚好一行；真放不下时它换行，而不是被截成「超级…」。
+                    // 两块卡都用两行的高度，数字才会齐平。
+                    Text(
+                        text = label,
+                        fontSize = MiuixTheme.textStyles.body2.fontSize,
+                        color = summaryColor,
+                        maxLines = 2,
+                        minLines = 2,
+                        softWrap = true,
+                    )
+                    Text(
+                        text = value,
+                        fontSize = MiuixTheme.textStyles.title3.fontSize,
+                        fontWeight = FontWeight.Medium,
+                        color = titleColor,
+                    )
+                }
             }
         }
     }
@@ -173,61 +179,61 @@ private fun HomeStatRowMaterial(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         MaterialCard(modifier = Modifier.weight(1f)) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 MaterialIcon(
                     imageVector = Icons.Filled.Person,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                MaterialText(
-                    text = stringResource(R.string.home_superuser_count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                MaterialText(
-                    text = superuserCount.toString(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    MaterialText(
+                        text = stringResource(R.string.home_superuser_count),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        minLines = 2,
+                    )
+                    MaterialText(
+                        text = superuserCount.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
         MaterialCard(modifier = Modifier.weight(1f)) {
-            Column(
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 MaterialIcon(
                     imageVector = Icons.Filled.Extension,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(22.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                MaterialText(
-                    text = stringResource(R.string.home_module_count),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
-                MaterialText(
-                    text = moduleCount.toString(),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                Column(modifier = Modifier.padding(start = 8.dp)) {
+                    MaterialText(
+                        text = stringResource(R.string.home_module_count),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        minLines = 2,
+                    )
+                    MaterialText(
+                        text = moduleCount.toString(),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
         }
     }
