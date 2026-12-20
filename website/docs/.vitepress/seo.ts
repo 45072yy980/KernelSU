@@ -19,13 +19,19 @@ const projectJsonLd = JSON.stringify({
 })
 
 export function transformPageData(pageData: PageData) {
-    if (pageData.frontmatter.layout === 'home') {
+    const description = String(
+        pageData.frontmatter.description ?? `${pageData.title} - Diksu Ultra 文档`,
+    )
+    pageData.frontmatter.head = [
+        ...(pageData.frontmatter.head ?? []),
+        ['meta', { property: 'og:title', content: pageData.title }],
+        ['meta', { property: 'og:description', content: description }],
+    ]
+    if (pageData.relativePath === 'index.md') {
         pageData.frontmatter.head = [
             ...(pageData.frontmatter.head ?? []),
             ['script', { type: 'application/ld+json' }, projectJsonLd],
         ]
     }
-    // Page descriptions in frontmatter only feed llms.txt for now. Keep the site-wide
-    // meta description so existing search snippets stay unchanged.
-    return { description: '' }
+    return { description }
 }
