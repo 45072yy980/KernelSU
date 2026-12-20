@@ -1,11 +1,10 @@
 {
-  "name": "KernelSU_website",
+  "name": "diksu-ultra-docs",
   "version": "1.0.0",
   "description": "Diksu Ultra documentation website",
   "main": "index.js",
-  "repository": "https://kernelsu.org",
-  "author": "weishu",
-  "license": "MIT",
+  "repository": "https://github.com/45072yy980/KernelSU",
+  "license": "GPL-3.0-only",
   "devDependencies": {
     "vitepress": "^1.6.4",
     "vitepress-plugin-llms": "^1.14.0",

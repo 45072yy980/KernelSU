@@ -21,6 +21,7 @@ const llmsTxtTemplate = `# {title}
 - Website: ${SITE_URL}
 - Source code: https://github.com/45072yy980/KernelSU
 - Downloads: https://github.com/45072yy980/KernelSU/releases
+- Security: https://github.com/45072yy980/KernelSU/security/advisories/new
 
 ## Table of Contents
 
@@ -57,7 +58,12 @@ export default defineConfig( {
             }),
         ],
     },
-    head: [['link', { rel: 'icon', type: 'image/svg+xml', href: '/KernelSU/logo.svg' }]],
+    head: [
+        ['link', { rel: 'icon', type: 'image/svg+xml', href: '/KernelSU/logo.svg' }],
+        ['meta', { name: 'theme-color', content: '#10251f' }],
+        ['meta', { property: 'og:site_name', content: 'Diksu Ultra 文档' }],
+        ['meta', { property: 'og:type', content: 'website' }],
+    ],
     sitemap: {
         hostname: 'https://45072yy980.github.io'
     },
