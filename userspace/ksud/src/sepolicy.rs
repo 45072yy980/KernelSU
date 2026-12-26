@@ -386,6 +386,9 @@ enum PolicyObject {
     None,
 }
 
+// The parser converts many `&str` fields with `.try_into()`; keeping the
+// TryFrom impl avoids touching every call site.
+#[allow(clippy::try_from_instead_of_from_str)]
 impl TryFrom<&str> for PolicyObject {
     type Error = anyhow::Error;
     fn try_from(s: &str) -> Result<Self> {
