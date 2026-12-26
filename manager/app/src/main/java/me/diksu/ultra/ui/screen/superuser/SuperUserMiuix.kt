@@ -69,6 +69,7 @@ import me.diksu.ultra.ui.util.ownerNameForUid
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.util.rememberTopBarOverlap
 import me.diksu.ultra.ui.util.shouldShowSplitPane
+import me.diksu.ultra.ui.viewmodel.AppSortConfig
 import me.diksu.ultra.ui.viewmodel.AppSortType
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card

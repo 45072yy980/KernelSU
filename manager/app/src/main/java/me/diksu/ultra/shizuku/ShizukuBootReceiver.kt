@@ -6,7 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Bundle
+import android.os.PersistableBundle
 import android.util.Log
 
 /**
@@ -57,7 +57,7 @@ class ShizukuBootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED -> "package-replaced"
             else -> "manual"
         }
-        val extras = Bundle().apply {
+        val extras = PersistableBundle().apply {
             putString(ShizukuAutostartJobService.EXTRA_SOURCE, source)
         }
         val job = JobInfo.Builder(
