@@ -442,6 +442,7 @@
     <string name="jailbreak_exploit_action">越狱激活（漏洞提权）</string>
     <string name="jailbreak_engine_ghostlock">GhostLock（内置）</string>
     <string name="jailbreak_engine_dirtyfrag">DirtyFrag（内置）</string>
+    <string name="jailbreak_engine_umh">UMH（内置）</string>
     <string name="jailbreak_engine_98432">SynOpt（内置）</string>
     <string name="synopt_mode_title">SynOpt 运行方式</string>
     <string name="synopt_mode_message">SynOpt（CVE-2026-98432）目前能到「解出内核基址 + 构造写原语」。\n\n只探测：只读，跑完会打印内核基址与关键符号地址，不改内核。\n\n允许写入：会真的做一次 16 字节越界写。这台机器 CONFIG_PANIC_ON_OOPS=y，写错就是重启，请先备份。</string>
@@ -839,6 +840,7 @@
     <string name="ae2_desc_ghostkey">月虹的 GhostKey（CVE-2026-98260），需要 Shizuku 做 ftrace 校准</string>
     <string name="ae2_desc_ghostlock">按内核构建号定制的 CVE 链，链条最短，成功率最高</string>
     <string name="ae2_desc_dirtyfrag">页缓存写（IPsec ESP + splice），覆盖的内核版本更广</string>
+    <string name="ae2_desc_umh">CVE-2026-143204 应用域 UMH 链，仅适用于随包的 6.6.118 内核 profile</string>
     <string name="ae2_desc_synopt">SynOpt（CVE-2026-98432）：ireq_opt use-after-free，走 tun 投递伪造 SYN</string>
     <string name="gk_no_kernel_version">读不到内核版本</string>
     <string name="gk_no_profile">包里没有这颗内核的 GhostKey profile（%1$s）</string>

@@ -7,6 +7,7 @@ import me.diksu.ultra.data.repository.SettingsRepositoryImpl
 import me.diksu.ultra.ksuApp
 import me.diksu.ultra.exploit.synopt.SynOptRunner
 import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
+import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.util.DirtyFragExploit
 import me.diksu.ultra.ui.util.JailbreakExploit
 import me.diksu.ultra.ui.util.rootAvailable
@@ -39,6 +40,7 @@ object AutoEscalation {
     const val METHOD_GHOSTLOCK = "ghostlock"
     const val METHOD_DIRTYFRAG = "dirtyfrag"
     const val METHOD_SYNOPT = "synopt"
+    const val METHOD_UMH = "umh"
 
     private const val KEY_ORDER = "auto_escalation_order"
     private const val KEY_LAST_AT = "auto_escalation_last_at"
@@ -85,7 +87,7 @@ object AutoEscalation {
      * 只能从弹窗手动触发。
      */
     val ALL_METHODS: List<String> =
-        listOf(METHOD_GHOSTKEY, METHOD_GHOSTLOCK, METHOD_DIRTYFRAG)
+        listOf(METHOD_GHOSTKEY, METHOD_GHOSTLOCK, METHOD_DIRTYFRAG, METHOD_UMH)
 
     private fun releaseOf(): String = runCatching { android.system.Os.uname().release }.getOrDefault("")
 
@@ -94,6 +96,7 @@ object AutoEscalation {
         METHOD_GHOSTLOCK -> "ghostlock"
         METHOD_DIRTYFRAG -> "DirtyFrag"
         METHOD_SYNOPT -> "SynOpt"
+        METHOD_UMH -> "UMH"
         else -> method
     }
 
@@ -102,6 +105,7 @@ object AutoEscalation {
         METHOD_GHOSTLOCK -> ksuApp.getString(R.string.ae2_desc_ghostlock)
         METHOD_DIRTYFRAG -> ksuApp.getString(R.string.ae2_desc_dirtyfrag)
         METHOD_SYNOPT -> ksuApp.getString(R.string.ae2_desc_synopt)
+        METHOD_UMH -> ksuApp.getString(R.string.ae2_desc_umh)
         else -> ""
     }
 
@@ -284,6 +288,9 @@ object AutoEscalation {
      * 与 ghostlock 的实现，认不出就保持原样。
      */
     private fun stageOf(line: String): String? = when {
+        line.contains("STAGEA_SUCCESS") -> "stageA"
+        line.contains("STAGEB_TRIGGERED") -> "stageB"
+        line.contains("STAGEC_TRIGGERED") -> "stageC"
         line.contains("exploit（注入") || line.contains("[uaf]") -> "exploit"
         line.contains("ksu-takeover") || line.contains("late-load") -> "ksu-takeover"
         line.contains("calibrate-a") -> "calibrate-a"
@@ -318,6 +325,7 @@ object AutoEscalation {
         METHOD_GHOSTLOCK -> JailbreakExploit.isAvailable(context)
         METHOD_DIRTYFRAG -> DirtyFragExploit.isAvailable(context)
         METHOD_SYNOPT -> false   // 见 ALL_METHODS 注释：不参与自动提权
+        METHOD_UMH -> UmhRunner.isAvailable(context)
         else -> false
     }
 
@@ -383,6 +391,12 @@ object AutoEscalation {
                         ).success
 
                         METHOD_DIRTYFRAG -> DirtyFragExploit.run(context) { line -> stagedLog(line) }.success
+
+                        METHOD_UMH -> UmhRunner.run(
+                            context = context,
+                            managerPackage = context.packageName,
+                            onLog = { line -> stagedLog(line) },
+                        ).success
 
                         METHOD_SYNOPT -> {
                             val r = SynOptRunner(context).run(SynOptRunner.Phase.LEAK, onLog = stagedLog)

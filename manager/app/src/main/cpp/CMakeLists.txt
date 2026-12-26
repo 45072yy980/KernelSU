@@ -183,3 +183,37 @@ if (ANDROID_ABI STREQUAL "arm64-v8a")
             COMMAND ${CMAKE_COMMAND} -E make_directory "${KSU_FPDROP_ASSET_DIR}"
             COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE:fpdrop>" "${KSU_FPDROP_ASSET_DIR}/fpdrop")
 endif ()
+
+# ---------------------------------------------------------------------------
+# UMH chain (CVE-2026-143204) — app-domain adaptation for 6.6.118
+#
+# libexploit_umh.so is the engine the Manager execs from nativeLibraryDir;
+# libumh_helper.so is copied to filesDir and executed by the kernel UMH
+# (call_usermodehelper_exec_work) inside the permissive window.  Only
+# arm64-v8a: the profile carries offsets for one exact 6.6.118 build.
+# ---------------------------------------------------------------------------
+if (ANDROID_ABI STREQUAL "arm64-v8a")
+    add_executable(exploit_umh
+            "${CMAKE_CURRENT_SOURCE_DIR}/umh/uar_61821.c"
+            "${CMAKE_CURRENT_SOURCE_DIR}/umh/profile.c")
+    target_compile_definitions(exploit_umh PRIVATE _GNU_SOURCE PHONE_SAFE=1)
+    target_compile_options(exploit_umh PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:-std=gnu11;-O2;-Wall;-Wno-unused-parameter;-Wno-sign-compare;-Wno-unused-function;-Wno-unused-variable;-Wno-unused-const-variable;-Wno-unused-but-set-variable;-pthread>)
+    target_include_directories(exploit_umh PRIVATE
+            "${CMAKE_CURRENT_SOURCE_DIR}/umh")
+    target_link_options(exploit_umh PRIVATE -fPIE -pie -pthread)
+    set_target_properties(exploit_umh PROPERTIES
+            OUTPUT_NAME "exploit_umh"
+            SUFFIX ".so"
+            PREFIX "lib")
+
+    add_executable(umh_helper "${CMAKE_CURRENT_SOURCE_DIR}/umh/umh_helper.c")
+    target_compile_definitions(umh_helper PRIVATE _GNU_SOURCE)
+    target_compile_options(umh_helper PRIVATE
+            $<$<COMPILE_LANGUAGE:C>:-std=gnu11;-O2;-Wall;-Wno-unused-parameter;-Wno-sign-compare;-Wno-unused-function;-Wno-unused-variable>)
+    target_link_options(umh_helper PRIVATE -fPIE -pie)
+    set_target_properties(umh_helper PROPERTIES
+            OUTPUT_NAME "umh_helper"
+            SUFFIX ".so"
+            PREFIX "lib")
+endif ()

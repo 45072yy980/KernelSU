@@ -237,7 +237,7 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
         .args([
             "start",
             "-n",
-            &format!("{package_name}/me.diksu.ultra.ui.MainActivity"),
+            &format!("{package_name}/com.mngr.app.ui.MainActivity"),
         ])
         .status();
 

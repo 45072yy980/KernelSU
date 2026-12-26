@@ -28,6 +28,7 @@ import me.diksu.ultra.ui.component.dialog.JailbreakDialog
 import me.diksu.ultra.ui.component.dialog.SynOptModeDialog
 import me.diksu.ultra.ui.component.dialog.rememberLoadingDialog
 import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
+import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.screen.flash.FlashIt
 import me.diksu.ultra.ui.util.DirtyFragExploit
 import me.diksu.ultra.ui.util.JailbreakExploit
@@ -75,6 +76,15 @@ fun HomePager(
                 Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
             } else {
                 navigator.push(Route.Flash(FlashIt.DirtyFrag))
+            }
+        },
+        onUmh = {
+            jailbreakChooserShown = false
+            // CVE-2026-143204：应用域 UMH 链，只有随包 profile 匹配当前内核时才可用。
+            if (!UmhRunner.isAvailable(context)) {
+                Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
+            } else {
+                navigator.push(Route.Flash(FlashIt.Umh))
             }
         },
         onGhostKey = {

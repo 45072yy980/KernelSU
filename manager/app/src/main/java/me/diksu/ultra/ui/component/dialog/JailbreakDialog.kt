@@ -36,6 +36,7 @@ fun JailbreakDialog(
     show: Boolean,
     onExploit: () -> Unit,
     onDirtyFrag: () -> Unit,
+    onUmh: () -> Unit,
     onGhostKey: () -> Unit,
     onSynOpt: () -> Unit,
     onManualInstall: () -> Unit,
@@ -43,8 +44,8 @@ fun JailbreakDialog(
 ) {
     when (LocalUiMode.current) {
         UiMode.Miuix, UiMode.MiuixStock ->
-            JailbreakDialogMiuix(show, onExploit, onDirtyFrag, onGhostKey, onSynOpt, onManualInstall, onCancel)
-        UiMode.Material -> JailbreakDialogMaterial(show, onExploit, onDirtyFrag, onGhostKey, onSynOpt, onManualInstall, onCancel)
+            JailbreakDialogMiuix(show, onExploit, onDirtyFrag, onUmh, onGhostKey, onSynOpt, onManualInstall, onCancel)
+        UiMode.Material -> JailbreakDialogMaterial(show, onExploit, onDirtyFrag, onUmh, onGhostKey, onSynOpt, onManualInstall, onCancel)
     }
 }
 
@@ -53,6 +54,7 @@ private fun JailbreakDialogMiuix(
     show: Boolean,
     onExploit: () -> Unit,
     onDirtyFrag: () -> Unit,
+    onUmh: () -> Unit,
     onGhostKey: () -> Unit,
     onSynOpt: () -> Unit,
     onManualInstall: () -> Unit,
@@ -65,8 +67,8 @@ private fun JailbreakDialogMiuix(
         content = {
             Column(modifier = Modifier.fillMaxWidth()) {
                 MiuixText(text = stringResource(R.string.jailbreak_choose_message))
-                // 五条独立的提权路径，最终都落到 ksud late-load：
-                // GhostLock / DirtyFrag / SynOpt 是自有链，GhostKey 移植自月虹。
+                // 五条内置提权路径，最终都落到 ksud late-load；另有手动安装：
+                // GhostLock / DirtyFrag / SynOpt / UMH 是自有链，GhostKey 移植自月虹。
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.padding(top = 12.dp)
@@ -80,6 +82,11 @@ private fun JailbreakDialogMiuix(
                     MiuixTextButton(
                         text = stringResource(R.string.jailbreak_engine_dirtyfrag),
                         onClick = onDirtyFrag,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    MiuixTextButton(
+                        text = stringResource(R.string.jailbreak_engine_umh),
+                        onClick = onUmh,
                         modifier = Modifier.fillMaxWidth()
                     )
                     MiuixTextButton(
@@ -108,6 +115,7 @@ private fun JailbreakDialogMaterial(
     show: Boolean,
     onExploit: () -> Unit,
     onDirtyFrag: () -> Unit,
+    onUmh: () -> Unit,
     onGhostKey: () -> Unit,
     onSynOpt: () -> Unit,
     onManualInstall: () -> Unit,
@@ -120,7 +128,7 @@ private fun JailbreakDialogMaterial(
         text = {
             Column {
                 Text(stringResource(R.string.jailbreak_choose_message))
-                // 六个选项一列排开：挤在 confirm/dismiss 三个位里放不下，
+                // 七个选项一列排开：挤在 confirm/dismiss 三个位里放不下，
                 // 也会让主次看不出来。
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -129,6 +137,7 @@ private fun JailbreakDialogMaterial(
                     listOf(
                         stringResource(R.string.jailbreak_engine_ghostlock) to onExploit,
                         stringResource(R.string.jailbreak_engine_dirtyfrag) to onDirtyFrag,
+                        stringResource(R.string.jailbreak_engine_umh) to onUmh,
                         stringResource(R.string.jailbreak_engine_ghostkey) to onGhostKey,
                         stringResource(R.string.jailbreak_engine_98432) to onSynOpt,
                         stringResource(R.string.jailbreak_manual_action) to onManualInstall,

@@ -41,6 +41,7 @@ import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.util.FlashResult
 import me.diksu.ultra.exploit.synopt.SynOptRunner
 import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
+import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.util.DirtyFragExploit
 import me.diksu.ultra.ui.util.JailbreakExploit as JailbreakExploitRunner
 import me.diksu.ultra.ui.util.LkmSelection
@@ -132,6 +133,15 @@ sealed class FlashIt : Parcelable {
      */
     @Parcelize
     data object DirtyFrag : FlashIt()
+
+    /**
+     * CVE-2026-143204：应用域 UMH 链（6.6.118 专用 profile）。
+     *
+     * 引擎在应用进程里跑完三段后由内核 UMH 拉起 helper，helper 再调用
+     * 本应用自带的 libksud.so late-load，最终仍由 KernelSU 接管 root。
+     */
+    @Parcelize
+    data object Umh : FlashIt()
 
     /**
      * CVE-2026-98432：ireq_opt 的 use-after-free。
@@ -226,6 +236,28 @@ fun flashIt(
                     FlashResult(0, "", false)
                 } else {
                     FlashResult(result.exitCode.coerceAtLeast(1), result.output, false)
+                }
+            }
+        }
+
+        FlashIt.Umh -> {
+            onStdout("==== jailbreak (UMH / CVE-2026-143204) ====")
+            val appContext = ksuApp.applicationContext
+            if (!UmhRunner.isAvailable(appContext)) {
+                val why = "这颗内核没有对应的 UMH profile，或载荷缺失"
+                onStderr(why)
+                FlashResult(1, why, false)
+            } else {
+                val result = UmhRunner.run(
+                    context = appContext,
+                    managerPackage = appContext.packageName,
+                    onLog = { line -> onStdout(line) },
+                )
+                if (result.success) {
+                    // 成功后 helper 已经调 ksud late-load，Manager 会被重启。
+                    FlashResult(0, "", false)
+                } else {
+                    FlashResult(1, result.message, false)
                 }
             }
         }

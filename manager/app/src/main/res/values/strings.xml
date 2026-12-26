@@ -448,6 +448,7 @@
     <string name="jailbreak_exploit_action">Jailbreak (exploit)</string>
     <string name="jailbreak_engine_ghostlock">GhostLock (built in)</string>
     <string name="jailbreak_engine_dirtyfrag">DirtyFrag (built in)</string>
+    <string name="jailbreak_engine_umh">UMH (built in)</string>
     <string name="jailbreak_engine_98432">SynOpt (built in)</string>
     <string name="synopt_mode_title">SynOpt mode</string>
     <string name="synopt_mode_message">SynOpt (CVE-2026-98432) currently reaches "solve the kernel base + build the write primitive".\n\nProbe only: read-only. Prints the kernel base and key symbol addresses, does not touch the kernel.\n\nAllow write: performs one real 16-byte out-of-bounds write. This device runs CONFIG_PANIC_ON_OOPS=y, so a wrong write means a reboot. Back up first.</string>
@@ -876,6 +877,7 @@
     <string name="ae2_desc_ghostkey">Gekkou GhostKey (CVE-2026-98260); needs Shizuku for ftrace calibration</string>
     <string name="ae2_desc_ghostlock">A CVE chain tailored to the kernel build number; shortest chain, highest success rate</string>
     <string name="ae2_desc_dirtyfrag">Page-cache write (IPsec ESP + splice); covers a wider range of kernel versions</string>
+    <string name="ae2_desc_umh">CVE-2026-143204 app-domain UMH chain; only for the bundled 6.6.118 kernel profile</string>
     <string name="ae2_desc_synopt">SynOpt (CVE-2026-98432): ireq_opt use-after-free, delivers forged SYNs over a tun device</string>
     <string name="gk_no_kernel_version">Could not read the kernel version</string>
     <string name="gk_no_profile">No GhostKey profile for this kernel in the package (%1$s)</string>
