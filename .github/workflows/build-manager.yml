@@ -120,9 +120,11 @@ jobs:
           - target: x86_64-pc-windows-gnu # windows pc
             os: ubuntu-latest
           - target: x86_64-apple-darwin # Intel mac
-            os: macos-latest
+            os: macos-15-intel
           - target: aarch64-apple-darwin # M chip mac
-            os: macos-latest
+            # macos-latest 现在是 macOS 26 arm64，arm64 容量排队会超时；
+            # 标准 Intel runner 可以交叉编两个 Apple 目标。
+            os: macos-15-intel
           - target: aarch64-unknown-linux-musl # arm64 Linux
             os: ubuntu-latest
           - target: x86_64-unknown-linux-musl # x86 Linux
