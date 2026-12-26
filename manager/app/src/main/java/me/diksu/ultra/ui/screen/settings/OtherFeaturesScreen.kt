@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Calculate
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -89,6 +90,7 @@ fun OtherFeaturesScreen() {
     val onOpenBackup = dropUnlessResumed { navigator.push(Route.Backup) }
     val onOpenUts = dropUnlessResumed { navigator.push(Route.Uts) }
     val onOpenNetisolate = dropUnlessResumed { navigator.push(Route.Netisolate) }
+    val onOpenUmountPaths = dropUnlessResumed { navigator.push(Route.UmountPaths) }
     val onOpenEnvCheck = dropUnlessResumed { navigator.push(Route.EnvCheck) }
     val onOpenDynamicManager = dropUnlessResumed { navigator.push(Route.DynamicManager) }
     val onOpenMaintenance = dropUnlessResumed { navigator.push(Route.Maintenance) }
@@ -237,6 +239,7 @@ fun OtherFeaturesScreen() {
             onOpenBackup = onOpenBackup,
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
+            onOpenUmountPaths = onOpenUmountPaths,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -258,6 +261,7 @@ fun OtherFeaturesScreen() {
             onOpenBackup = onOpenBackup,
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
+            onOpenUmountPaths = onOpenUmountPaths,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -314,6 +318,7 @@ private fun OtherFeaturesMaterial(
     onOpenBackup: () -> Unit = {},
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
+    onOpenUmountPaths: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -452,6 +457,14 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
+                            onClick = onOpenUmountPaths,
+                            headlineContent = { Text(stringResource(R.string.umount_paths_title)) },
+                            supportingContent = { Text(stringResource(R.string.umount_paths_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Layers, null) },
+                        )
+                    }
+                    add {
+                        SegmentedListItem(
                             onClick = onOpenEnvCheck,
                             headlineContent = { Text(stringResource(R.string.envcheck_title)) },
                             supportingContent = { Text(stringResource(R.string.envcheck_summary)) },
@@ -515,6 +528,7 @@ private fun OtherFeaturesMiuix(
     onOpenBackup: () -> Unit = {},
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
+    onOpenUmountPaths: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -674,6 +688,19 @@ private fun OtherFeaturesMiuix(
                             )
                         },
                         onClick = onOpenNetisolate,
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.umount_paths_title),
+                        summary = stringResource(R.string.umount_paths_summary),
+                        startAction = {
+                            MiuixIcon(
+                                imageVector = Icons.Filled.Layers,
+                                contentDescription = null,
+                                tint = colorScheme.onBackground,
+                                modifier = Modifier.padding(end = 6.dp),
+                            )
+                        },
+                        onClick = onOpenUmountPaths,
                     )
                     ArrowPreference(
                         title = stringResource(R.string.envcheck_title),

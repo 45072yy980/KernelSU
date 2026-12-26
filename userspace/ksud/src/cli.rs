@@ -825,6 +825,8 @@ enum UmountOp {
     },
     /// Wipe all entries from umount list
     Wipe,
+    /// Print the persisted umount path list as JSON
+    List,
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1334,9 +1336,13 @@ pub fn run() -> Result<()> {
         Commands::Kernel { command } => match command {
             Kernel::NukeExt4Sysfs { mnt } => ksucalls::nuke_ext4_sysfs(&mnt),
             Kernel::Umount { command } => match command {
-                UmountOp::Add { mnt, flags } => ksucalls::umount_list_add(&mnt, flags),
-                UmountOp::Del { mnt } => ksucalls::umount_list_del(&mnt),
-                UmountOp::Wipe => ksucalls::umount_list_wipe(),
+                UmountOp::Add { mnt, flags } => crate::umount_paths::add(&mnt, flags),
+                UmountOp::Del { mnt } => crate::umount_paths::del(&mnt),
+                UmountOp::Wipe => crate::umount_paths::wipe(),
+                UmountOp::List => {
+                    println!("{}", crate::umount_paths::list_json()?);
+                    Ok(())
+                }
             },
             Kernel::NotifyModuleMounted => {
                 ksucalls::report_module_mounted();

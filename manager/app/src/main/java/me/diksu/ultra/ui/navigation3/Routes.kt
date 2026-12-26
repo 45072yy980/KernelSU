@@ -67,6 +67,11 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object Netisolate : Route
 
+    /** Umount 路径管理：应用启动时卸载的挂载点列表。 */
+    @Parcelize
+    @Serializable
+    data object UmountPaths : Route
+
     /** 环境检测：以未授权 UID 的视角探测 root 痕迹。 */
     @Parcelize
     @Serializable

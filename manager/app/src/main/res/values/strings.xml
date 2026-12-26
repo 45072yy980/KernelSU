@@ -1122,4 +1122,25 @@
     <string name="quote_import_failed">Import failed: the file has no usable lines</string>
     <string name="quote_export_done">Exported</string>
     <string name="quote_export_failed">Export failed</string>
+    <string name="umount_paths_title">Umount path manager</string>
+    <string name="umount_paths_summary">Manage mount points unmounted when apps start</string>
+    <string name="umount_paths_list">Mount points</string>
+    <string name="umount_paths_empty">No saved mount points</string>
+    <string name="umount_paths_add_title">Add mount point</string>
+    <string name="umount_paths_path_label">Mount point path</string>
+    <string name="umount_paths_path_hint">For example /system or /vendor</string>
+    <string name="umount_paths_detach">Lazy unmount (MNT_DETACH)</string>
+    <string name="umount_paths_detach_summary">Use the MNT_DETACH flag; otherwise a normal unmount is used</string>
+    <string name="umount_paths_add">Add</string>
+    <string name="umount_paths_delete">Delete</string>
+    <string name="umount_paths_wipe">Clear list</string>
+    <string name="umount_paths_wipe_summary">This clears every mount point from the kernel and the saved list.</string>
+    <string name="umount_paths_invalid_path">The path must start with /, be at most 255 bytes, and contain no line breaks.</string>
+    <string name="umount_paths_duplicate">This path is already in the list</string>
+    <string name="umount_paths_added">Added</string>
+    <string name="umount_paths_deleted">Deleted</string>
+    <string name="umount_paths_cleared">List cleared</string>
+    <string name="umount_paths_unsupported">The current ksud does not support reading the umount path list; update ksud first.</string>
+    <string name="umount_paths_note_title">About</string>
+    <string name="umount_paths_note">When an app starts, the kernel unmounts these exact mount points. Changes take effect immediately and are replayed after reboot or re-jailbreak.</string>
 </resources>

@@ -96,6 +96,7 @@ import me.diksu.ultra.ui.screen.backup.BackupScreen
 import me.diksu.ultra.ui.screen.envcheck.EnvCheckScreen
 import me.diksu.ultra.ui.screen.dynamicmanager.DynamicManagerScreen
 import me.diksu.ultra.ui.screen.netisolate.NetisolateScreen
+import me.diksu.ultra.ui.screen.umount.UmountPathsScreen
 import me.diksu.ultra.ui.screen.uts.UtsScreen
 import me.diksu.ultra.ui.screen.appprofile.AppProfileScreen
 import me.diksu.ultra.ui.screen.colorpalette.ColorPaletteScreen
@@ -385,6 +386,7 @@ open class MainActivity : ComponentActivity() {
                             entry<Route.Backup>(swipeDismiss = swipeDismiss) { BackupScreen() }
                             entry<Route.Uts>(swipeDismiss = swipeDismiss) { UtsScreen() }
                             entry<Route.Netisolate>(swipeDismiss = swipeDismiss) { NetisolateScreen() }
+                            entry<Route.UmountPaths>(swipeDismiss = swipeDismiss) { UmountPathsScreen() }
                             entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { EnvCheckScreen() }
 
                             entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { DynamicManagerScreen() }

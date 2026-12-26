@@ -521,4 +521,25 @@
     <string name="language_delete_pack">刪除「%1$s」</string>
     <string name="language_pack_entries">%1$d 條詞條</string>
     <string name="language_pack_help">語言包是一個 JSON：{"name": "…", "locale": "ja", "strings": {"資源名": "譯文"}}。鍵就是 strings.xml 裡的名字；沒寫的詞條沿用內建譯文。</string>
+    <string name="umount_paths_title">Umount 路徑管理</string>
+    <string name="umount_paths_summary">管理應用程式啟動時卸載的掛載點</string>
+    <string name="umount_paths_list">掛載點列表</string>
+    <string name="umount_paths_empty">還沒有儲存的掛載點</string>
+    <string name="umount_paths_add_title">新增掛載點</string>
+    <string name="umount_paths_path_label">掛載點路徑</string>
+    <string name="umount_paths_path_hint">例如 /system 或 /vendor</string>
+    <string name="umount_paths_detach">延遲卸載（MNT_DETACH）</string>
+    <string name="umount_paths_detach_summary">使用 MNT_DETACH 標誌；預設是普通卸載</string>
+    <string name="umount_paths_add">新增</string>
+    <string name="umount_paths_delete">刪除</string>
+    <string name="umount_paths_wipe">清空列表</string>
+    <string name="umount_paths_wipe_summary">會清空核心和持久化列表裡的所有掛載點。</string>
+    <string name="umount_paths_invalid_path">路徑必須以 / 開頭，長度不超過 255 位元組，且不能包含換行。</string>
+    <string name="umount_paths_duplicate">這個路徑已經存在</string>
+    <string name="umount_paths_added">已新增</string>
+    <string name="umount_paths_deleted">已刪除</string>
+    <string name="umount_paths_cleared">已清空</string>
+    <string name="umount_paths_unsupported">目前 ksud 不支援讀取 umount 路徑列表；請先更新 ksud。</string>
+    <string name="umount_paths_note_title">說明</string>
+    <string name="umount_paths_note">應用程式啟動時，核心會卸載列表中的精確掛載點；修改立即生效，重啟/再越獄後自動重放。</string>
 </resources>

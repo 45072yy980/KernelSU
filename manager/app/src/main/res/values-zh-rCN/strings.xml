@@ -1085,4 +1085,25 @@
     <string name="quote_import_failed">导入失败：文件里没有可用的语录</string>
     <string name="quote_export_done">已导出</string>
     <string name="quote_export_failed">导出失败</string>
+    <string name="umount_paths_title">Umount 路径管理</string>
+    <string name="umount_paths_summary">管理应用启动时卸载的挂载点</string>
+    <string name="umount_paths_list">挂载点列表</string>
+    <string name="umount_paths_empty">还没有保存的挂载点</string>
+    <string name="umount_paths_add_title">添加挂载点</string>
+    <string name="umount_paths_path_label">挂载点路径</string>
+    <string name="umount_paths_path_hint">例如 /system 或 /vendor</string>
+    <string name="umount_paths_detach">延迟卸载（MNT_DETACH）</string>
+    <string name="umount_paths_detach_summary">使用 MNT_DETACH 标志；默认是普通卸载</string>
+    <string name="umount_paths_add">添加</string>
+    <string name="umount_paths_delete">删除</string>
+    <string name="umount_paths_wipe">清空列表</string>
+    <string name="umount_paths_wipe_summary">会清空内核和持久化列表里的所有挂载点。</string>
+    <string name="umount_paths_invalid_path">路径必须以 / 开头，长度不超过 255 字节，且不能包含换行。</string>
+    <string name="umount_paths_duplicate">这个路径已经存在</string>
+    <string name="umount_paths_added">已添加</string>
+    <string name="umount_paths_deleted">已删除</string>
+    <string name="umount_paths_cleared">已清空</string>
+    <string name="umount_paths_unsupported">当前 ksud 不支持读取 umount 路径列表；请先更新 ksud。</string>
+    <string name="umount_paths_note_title">说明</string>
+    <string name="umount_paths_note">应用启动时，内核会卸载列表中的精确挂载点；修改立即生效，重启/再越狱后自动重放。</string>
 </resources>
