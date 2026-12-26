@@ -1,6 +1,6 @@
 # Diksu Ultra 文档索引
 
-> 最后更新：2026-12-12
+> 最后更新：2026-12-26
 
 本目录只保留当前维护入口、用户指南和发布记录。历史交接、已落地方案、旧翻译副本及未持续验证的审计记录不再作为现状依据。
 
@@ -9,7 +9,7 @@
 - [`../README.md`](../README.md)：项目介绍、功能和版本概览。
 - [`DEVELOPMENT.md`](DEVELOPMENT.md)：当前开发状态、构建入口和维护约定。
 - [`partition-guard-v2.md`](partition-guard-v2.md)：模块安装前三级分区保护的当前规范。
-- [`release-4.2.2.md`](release-4.2.2.md)：当前发布说明。
+- [`release-4.2.3.md`](release-4.2.3.md)：当前发布说明。
 
 ## 用户文档
 
