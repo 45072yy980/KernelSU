@@ -46,6 +46,16 @@ Java_me_diksu_ultra_Natives_getSuperuserCount(JNIEnv *env, jobject) {
 }
 
 extern "C"
+JNIEXPORT jstring JNICALL
+Java_me_diksu_ultra_Natives_getHookType(JNIEnv *env, jobject) {
+    char hook_type[32] = {};
+    if (get_hook_type(hook_type)) {
+        return env->NewStringUTF(hook_type);
+    }
+    return nullptr;
+}
+
+extern "C"
 JNIEXPORT jboolean JNICALL
 Java_me_diksu_ultra_Natives_isSafeMode(JNIEnv *env, jclass clazz) {
     return is_safe_mode();

@@ -110,6 +110,11 @@ object Natives {
 
     external fun getSuperuserCount(): Int
 
+    /**
+     * 内核编译时采用的 syscall hook 机制；旧内核没有这条命令时返回 null。
+     */
+    external fun getHookType(): String?
+
     private const val NON_ROOT_DEFAULT_PROFILE_KEY = "$"
     private const val NOBODY_UID = 9999
 

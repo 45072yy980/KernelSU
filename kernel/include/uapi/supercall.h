@@ -304,7 +304,16 @@ struct ksu_get_dynamic_managers_cmd {
     __aligned_u64 entries; /* Output: struct ksu_dynamic_manager_entry 数组 */
 };
 
+/*
+ * DikSU：内核编译时采用的 syscall hook 机制。
+ * 旧内核没有这条命令，管理器调用失败后会退回日志/符号探测。
+ */
+struct ksu_hook_type_cmd {
+    char hook_type[32]; /* Output: "Tracepoint Syscall Redirect" 或 "Syscall Table Patch" */
+};
+
 static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS = _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
 static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS = _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_HOOK_TYPE = _IOR('K', 34, struct ksu_hook_type_cmd);
 
 #endif

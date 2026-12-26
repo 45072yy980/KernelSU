@@ -105,6 +105,20 @@ bool get_allow_list(struct ksu_new_get_allow_list_cmd *cmd) {
     return ksuctl(KSU_IOCTL_NEW_GET_ALLOW_LIST, cmd) == 0;
 }
 
+bool get_hook_type(char *buff) {
+    struct ksu_hook_type_cmd cmd = {};
+    if (ksuctl(KSU_IOCTL_HOOK_TYPE, &cmd) != 0) {
+        return false;
+    }
+    cmd.hook_type[sizeof(cmd.hook_type) - 1] = '\0';
+    if (cmd.hook_type[0] == '\0') {
+        return false;
+    }
+    strncpy(buff, cmd.hook_type, sizeof(cmd.hook_type) - 1);
+    buff[sizeof(cmd.hook_type) - 1] = '\0';
+    return true;
+}
+
 bool is_safe_mode() {
     struct ksu_check_safemode_cmd cmd = {};
     ksuctl(KSU_IOCTL_CHECK_SAFEMODE, &cmd);

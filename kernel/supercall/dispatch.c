@@ -823,6 +823,30 @@ static int do_get_internal_flags(void __user *arg)
 }
 
 /*
+ * Report the syscall hook mechanism this kernel was compiled with.
+ * The type is a build-time property; userspace should not have to guess it
+ * from dmesg or kallsyms, which can be rotated or optimized away.
+ */
+static int do_get_hook_type(void __user *arg)
+{
+    struct ksu_hook_type_cmd cmd = { 0 };
+#ifdef CONFIG_HAVE_SYSCALL_TRACEPOINTS
+    const char *type = "Tracepoint Syscall Redirect";
+#else
+    const char *type = "Syscall Table Patch";
+#endif
+
+    strscpy(cmd.hook_type, type, sizeof(cmd.hook_type));
+
+    if (copy_to_user(arg, &cmd, sizeof(cmd))) {
+        pr_err("get_hook_type: copy_to_user failed\n");
+        return -EFAULT;
+    }
+
+    return 0;
+}
+
+/*
  * Resolve symbols of the running kernel image, exported or not, matching
  * them like ksuinit's /proc/kallsyms walk. Userspace uses this to bind a
  * module's undefined symbols before init_module, so the kernel never parses
@@ -1239,6 +1263,12 @@ static const struct ksu_ioctl_cmd_map ksu_ioctl_handlers[] = {
         .name = "LOOKUP_SYMBOLS",
         .handler = do_lookup_symbols,
         .perm_check = only_root
+    },
+    {
+        .cmd = KSU_IOCTL_HOOK_TYPE,
+        .name = "GET_HOOK_TYPE",
+        .handler = do_get_hook_type,
+        .perm_check = manager_or_root
     },
     {
         .cmd = 0,

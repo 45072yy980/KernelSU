@@ -964,7 +964,11 @@ fun susfsVersion(): String? {
 /**
  * 内核用哪种机制接管系统调用，读不出来时返回 null。
  *
- * 内核不向用户态汇报这件事，只能从它自己打的日志里看：钩子管理器初始化成功时会打印
+ * 新内核通过 KSU_IOCTL_HOOK_TYPE 直接汇报（SukiSU / BakaSU 等分支也是这个思路），
+ * 钩子类型是编译期决定的，不依赖会被轮转的 dmesg 或可能被优化掉的符号。
+ * 旧内核没有这条命令，才退回下面基于日志/符号的探测。
+ *
+ * 旧内核探测：钩子管理器初始化成功时会打印
  * 「sys_enter tracepoint registered」，失败时打印「failed to register sys_enter tracepoint」。
  * 两种情况分别对应「用 tracepoint 改写系统调用号」和「只能靠系统调用表打补丁」。
  *
@@ -975,6 +979,10 @@ fun susfsVersion(): String? {
  * 两处都读不到就返回 null，界面上不显示这一行，不拿猜的答案糊弄人。
  */
 fun hookType(): String? {
+    val kernelType = runCatching { Natives.getHookType() }.getOrNull()
+    if (!kernelType.isNullOrBlank()) {
+        return kernelType
+    }
     val shell = getRootShell()
     val log = runCatching {
         ShellUtils.fastCmd(shell, "dmesg 2>/dev/null | grep -F 'KernelSU' | tail -n 200")
