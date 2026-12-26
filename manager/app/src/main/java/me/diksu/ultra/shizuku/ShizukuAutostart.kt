@@ -57,6 +57,28 @@ object ShizukuAutostart {
         )
     }
 
+    /**
+     * 管理器进程被 ksud late-load 重新拉起后调用。
+     *
+     * 越狱模式下开机时没有 root，BOOT_COMPLETED 时期的重试可能已经结束；
+     * 用户重新提权后 ksud 会重启管理器，这里趁 root 已经存在立即拉起
+     * Shizuku。只等很短时间：还没 root 就交给开机 JobService，不在前台
+     * 进程里长期轮询。
+     */
+    fun runOnAppStart(context: Context) {
+        if (!ShizukuServiceManager.isEnabled()) return
+        if (ShizukuServiceManager.isServerRunning()) {
+            record("app-start", true, "服务已在运行")
+            return
+        }
+        if (!ShizukuServiceManager.waitForRoot(3_000L)) {
+            Log.i(TAG, "[app-start] root not ready yet, leave it to boot job")
+            return
+        }
+        val started = runCatching { ShizukuServiceManager.start(context) }.getOrDefault(false)
+        record("app-start", started, if (started) "管理器启动后拉起成功" else "管理器启动后拉起失败")
+    }
+
     private fun record(source: String, success: Boolean, detail: String) {
         Log.i(TAG, "[$source] success=$success detail=$detail")
         prefs().edit()

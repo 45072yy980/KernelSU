@@ -269,6 +269,11 @@ pub fn apply_saved() -> Result<String> {
     serde_json::to_string(&report).context("序列化应用报告失败")
 }
 
+/// 是否已经保存过一份可供开机/晚加载重放的配置。
+pub fn has_saved_config() -> bool {
+    std::path::Path::new(CONFIG).is_file()
+}
+
 // ── 内部 ──────────────────────────────────────────────────────────────────────
 
 fn normalize(text: &str) -> Result<DocumentResponse> {

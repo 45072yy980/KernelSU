@@ -142,6 +142,17 @@ public class ShizukuConfigManager extends ConfigManager {
                 continue;
             }
 
+            // Older builds could create an entry without a package list (for example
+            // when the manager granted/denied permission for an app installed after
+            // the server started, or when setShellOnly() was called for such an app).
+            // Such an entry used to be treated as "packages changed" on the next
+            // server start and silently deleted. Fill it from the live uid instead.
+            if (entry.packages.isEmpty()) {
+                entry.packages.addAll(packages);
+                changed = true;
+                LOGGER.i("fill missing package list for uid %d from current packages", entry.uid);
+            }
+
             boolean packagesChanged = true;
 
             for (String packageName : entry.packages) {
@@ -273,6 +284,16 @@ public class ShizukuConfigManager extends ConfigManager {
             }
             entry.flags = newValue;
         }
+        if (entry.packages == null) {
+            entry.packages = new ArrayList<>();
+        }
+        if (entry.packages.isEmpty() && (packages == null || packages.isEmpty())) {
+            try {
+                entry.packages.addAll(PackageManagerApis.getPackagesForUidNoThrow(uid));
+            } catch (Throwable tr) {
+                LOGGER.w(tr, "fill packages for uid %d", uid);
+            }
+        }
         if (packages != null) {
             for (String packageName : packages) {
                 if (entry.packages.contains(packageName)) {
@@ -287,6 +308,9 @@ public class ShizukuConfigManager extends ConfigManager {
     public void update(int uid, List<String> packages, int mask, int values) {
         synchronized (this) {
             updateLocked(uid, packages, mask, values);
+            // User-visible permission changes must hit disk before the binder
+            // call returns; a hard reboot or kill -9 can happen immediately.
+            flush();
         }
     }
 
@@ -302,6 +326,7 @@ public class ShizukuConfigManager extends ConfigManager {
     public void remove(int uid) {
         synchronized (this) {
             removeLocked(uid);
+            flush();
         }
     }
 
@@ -321,15 +346,35 @@ public class ShizukuConfigManager extends ConfigManager {
     public void setShellOnly(int uid, boolean shellOnly) {
         synchronized (this) {
             ShizukuConfig.PackageEntry entry = findLocked(uid);
+            boolean changed = false;
             if (entry == null) {
                 entry = new ShizukuConfig.PackageEntry(uid, 0);
                 config.packages.add(entry);
+                changed = true;
+            }
+            if (entry.packages == null) {
+                entry.packages = new ArrayList<>();
+                changed = true;
+            }
+            if (entry.packages.isEmpty()) {
+                try {
+                    List<String> packages = PackageManagerApis.getPackagesForUidNoThrow(uid);
+                    if (!packages.isEmpty()) {
+                        entry.packages.addAll(packages);
+                        changed = true;
+                    }
+                } catch (Throwable tr) {
+                    LOGGER.w(tr, "fill packages for shellOnly uid %d", uid);
+                }
             }
             if (entry.shellOnly == shellOnly) {
+                if (changed) flush();
                 return;
             }
             entry.shellOnly = shellOnly;
-            scheduleWriteLocked();
+            // Same durability reason as update(): this is a user setting and
+            // must survive an immediate reboot.
+            flush();
         }
     }
 }

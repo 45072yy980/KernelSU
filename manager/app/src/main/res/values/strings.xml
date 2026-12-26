@@ -1056,6 +1056,7 @@
     <string name="shizuku_source_package_replaced">app updated</string>
     <string name="shizuku_source_manual">manual</string>
     <string name="shizuku_source_enable_toggle">switch turned on</string>
+    <string name="shizuku_source_app_start">manager start</string>
     <string name="shizuku_source_unknown">unknown</string>
     <string name="shizuku_autostart_attempting">Trying to autostart…</string>
     <string name="shizuku_autostart_never">Not attempted since this install</string>

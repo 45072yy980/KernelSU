@@ -114,10 +114,38 @@ pub fn get() -> Result<String> {
     serde_json::to_string_pretty(&config).context("序列化 UTS 配置失败")
 }
 
+fn config_path() -> std::path::PathBuf {
+    crate::runtime_config::uts_config_path()
+}
+
+fn apply_config(config: &UtsConfig) -> Result<()> {
+    let mut cmd = to_kernel(config)?;
+    ksucalls::set_uts_config(&mut cmd).context("写入 UTS 配置失败（参数不合法或内核不支持）")?;
+    Ok(())
+}
+
 /// 从 stdin 的 JSON 写配置。
 pub fn set(text: &str) -> Result<String> {
     let config: UtsConfig = serde_json::from_str(text).context("解析 UTS 配置失败")?;
-    let mut cmd = to_kernel(&config)?;
-    ksucalls::set_uts_config(&mut cmd).context("写入 UTS 配置失败（参数不合法或内核不支持）")?;
+    apply_config(&config)?;
+    // 内核里的 UTS 配置只存在内存，模块重载（硬重启、软重启、late-load）
+    // 后会归零。先写临时文件再原子改名，避免断电留下半截 JSON。
+    let bytes = serde_json::to_vec_pretty(&config).context("序列化 UTS 配置失败")?;
+    crate::runtime_config::atomic_write(&config_path(), &bytes)
+        .context("写入 UTS 配置成功，但持久化失败")?;
     Ok("{\"ok\":true}".to_string())
+}
+
+/// 开机/晚加载时把上次保存的配置重新下发给内核。
+pub fn replay_saved() -> Result<()> {
+    let path = config_path();
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => return Err(error).context("读取持久化 UTS 配置失败"),
+    };
+    let config: UtsConfig = serde_json::from_slice(&bytes).context("解析持久化 UTS 配置失败")?;
+    apply_config(&config).context("重放 UTS 配置失败（内核可能不支持该特性）")?;
+    log::info!("UTS view configuration replayed from {}", path.display());
+    Ok(())
 }

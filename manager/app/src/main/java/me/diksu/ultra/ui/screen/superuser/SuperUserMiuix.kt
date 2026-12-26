@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -21,10 +23,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -60,14 +64,11 @@ import me.diksu.ultra.ui.component.miuix.searchPageModifier
 import me.diksu.ultra.ui.component.statustag.StatusTag
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.isInDarkTheme
-import me.diksu.ultra.ui.util.horizontalOnly
 import me.diksu.ultra.ui.util.overScrollTopAppBar
 import me.diksu.ultra.ui.util.ownerNameForUid
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.util.rememberTopBarOverlap
 import me.diksu.ultra.ui.util.shouldShowSplitPane
-import me.diksu.ultra.ui.util.verticalOnly
-import me.diksu.ultra.ui.util.withContentPadding
 import me.diksu.ultra.ui.viewmodel.AppSortType
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
@@ -76,8 +77,10 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.rememberPullToRefreshState
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
@@ -205,82 +208,25 @@ fun SuperUserPagerMiuix(
             popupHost = {},
             contentWindowInsets = miuixPageHorizontalInsets()
         ) { innerPadding ->
-            val contentPadding = innerPadding.verticalOnly().withContentPadding(extraTop = 6.dp)
-            val refreshTick = remember { mutableIntStateOf(0) }
-            val latestGroupedApps = rememberUpdatedState(uiState.groupedApps)
-            val latestRefreshing = rememberUpdatedState(uiState.isRefreshing)
-            ScrollToTopOnChange(
-                lazyListState,
-                uiState.sortConfig,
-                uiState.showSystemApps,
-                uiState.showOnlyPrimaryUserApps,
-                refreshTick.intValue,
-                isBusy = { latestRefreshing.value },
-            ) { latestGroupedApps.value }
-            val pullToRefreshState = rememberPullToRefreshState()
-            val refreshTexts = listOf(
-                stringResource(R.string.refresh_pulling),
-                stringResource(R.string.refresh_release),
-                stringResource(R.string.refresh_refresh),
-                stringResource(R.string.refresh_complete),
+            val layoutDirection = LocalLayoutDirection.current
+            SuperUserMainListMiuix(
+                model = SuperUserMainListModel(
+                    groupedApps = uiState.groupedApps,
+                    isRefreshing = uiState.isRefreshing,
+                    sortConfig = uiState.sortConfig,
+                    showSystemApps = uiState.showSystemApps,
+                    showOnlyPrimaryUserApps = uiState.showOnlyPrimaryUserApps,
+                    bottomInnerPadding = bottomInnerPadding,
+                    actions = actions,
+                    backdrop = backdrop,
+                    scrollBehavior = scrollBehavior,
+                    lazyListState = lazyListState,
+                    paddingStart = innerPadding.calculateStartPadding(layoutDirection),
+                    paddingEnd = innerPadding.calculateEndPadding(layoutDirection),
+                    paddingTop = innerPadding.calculateTopPadding(),
+                    paddingBottom = innerPadding.calculateBottomPadding(),
+                )
             )
-
-            val expandedUids = remember { mutableStateOf(setOf<Int>()) }
-            PullToRefresh(
-                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
-                    .padding(innerPadding.horizontalOnly()),
-                isRefreshing = uiState.isRefreshing,
-                pullToRefreshState = pullToRefreshState,
-                onRefresh = {
-                    actions.onRefresh()
-                    refreshTick.intValue++
-                },
-                refreshTexts = refreshTexts,
-                contentPadding = contentPadding,
-            ) {
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .scrollEndHaptic()
-                        .overScrollTopAppBar(scrollBehavior)
-                        .nestedScroll(scrollBehavior.nestedScrollConnection),
-                    contentPadding = contentPadding,
-                    overscrollEffect = null,
-                ) {
-                    items(uiState.groupedApps, key = { it.uid }, contentType = { "group" }) { group ->
-                        val expanded = expandedUids.value.contains(group.uid)
-                        Column {
-                            GroupItem(
-                                group = group,
-                                onToggleExpand = {
-                                    if (group.apps.size > 1) {
-                                        expandedUids.value =
-                                            if (expanded) expandedUids.value - group.uid else expandedUids.value + group.uid
-                                    }
-                                }
-                            ) {
-                                actions.onOpenProfile(group)
-                            }
-                            AnimatedVisibility(
-                                visible = expanded && group.apps.size > 1,
-                                enter = expandVertically() + fadeIn(),
-                                exit = shrinkVertically() + fadeOut()
-                            ) {
-                                Column {
-                                    group.apps.forEach { app ->
-                                        SimpleAppItem(app = app)
-                                    }
-                                    Spacer(Modifier.height(6.dp))
-                                }
-                            }
-                        }
-                    }
-                    item {
-                        Spacer(Modifier.height(bottomInnerPadding))
-                    }
-                }
-            }
         }
 
         val expandedSearchUids = remember { mutableStateOf(setOf<Int>()) }
@@ -382,6 +328,124 @@ fun SuperUserPagerMiuix(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/**
+ * 超级用户主列表。单独拆成 composable 是为了让它在搜索状态变化时保持
+ * 参数相等、从而被 Compose 跳过：搜索展开只应该重组顶栏和搜索层，不应该
+ * 把整页应用列表重新组合一遍。
+ */
+@Immutable
+private data class SuperUserMainListModel(
+    val groupedApps: List<GroupedApps>,
+    val isRefreshing: Boolean,
+    val sortConfig: AppSortConfig,
+    val showSystemApps: Boolean,
+    val showOnlyPrimaryUserApps: Boolean,
+    val bottomInnerPadding: Dp,
+    val actions: SuperUserActions,
+    val backdrop: LayerBackdrop?,
+    val scrollBehavior: ScrollBehavior,
+    val lazyListState: LazyListState,
+    val paddingStart: Dp,
+    val paddingEnd: Dp,
+    val paddingTop: Dp,
+    val paddingBottom: Dp,
+)
+
+@Composable
+private fun SuperUserMainListMiuix(
+    model: SuperUserMainListModel,
+) {
+    val groupedApps = model.groupedApps
+    val isRefreshing = model.isRefreshing
+    val sortConfig = model.sortConfig
+    val showSystemApps = model.showSystemApps
+    val showOnlyPrimaryUserApps = model.showOnlyPrimaryUserApps
+    val actions = model.actions
+    val backdrop = model.backdrop
+    val scrollBehavior = model.scrollBehavior
+    val lazyListState = model.lazyListState
+    val bottomInnerPadding = model.bottomInnerPadding
+    val paddingStart = model.paddingStart
+    val paddingEnd = model.paddingEnd
+    val paddingTop = model.paddingTop
+    val paddingBottom = model.paddingBottom
+    val contentPadding = PaddingValues(top = paddingTop + 6.dp, bottom = paddingBottom)
+    val refreshTick = remember { mutableIntStateOf(0) }
+    val latestGroupedApps = rememberUpdatedState(groupedApps)
+    val latestRefreshing = rememberUpdatedState(isRefreshing)
+    ScrollToTopOnChange(
+        lazyListState,
+        sortConfig,
+        showSystemApps,
+        showOnlyPrimaryUserApps,
+        refreshTick.intValue,
+        isBusy = { latestRefreshing.value },
+    ) { latestGroupedApps.value }
+    val pullToRefreshState = rememberPullToRefreshState()
+    val refreshTexts = listOf(
+        stringResource(R.string.refresh_pulling),
+        stringResource(R.string.refresh_release),
+        stringResource(R.string.refresh_refresh),
+        stringResource(R.string.refresh_complete),
+    )
+    val expandedUids = remember { mutableStateOf(setOf<Int>()) }
+    PullToRefresh(
+        modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+            .padding(start = paddingStart, end = paddingEnd),
+        isRefreshing = isRefreshing,
+        pullToRefreshState = pullToRefreshState,
+        onRefresh = {
+            actions.onRefresh()
+            refreshTick.intValue++
+        },
+        refreshTexts = refreshTexts,
+        contentPadding = contentPadding,
+    ) {
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier
+                .fillMaxHeight()
+                .scrollEndHaptic()
+                .overScrollTopAppBar(scrollBehavior)
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentPadding = contentPadding,
+            overscrollEffect = null,
+        ) {
+            items(groupedApps, key = { it.uid }, contentType = { "group" }) { group ->
+                val expanded = expandedUids.value.contains(group.uid)
+                Column {
+                    GroupItem(
+                        group = group,
+                        onToggleExpand = {
+                            if (group.apps.size > 1) {
+                                expandedUids.value =
+                                    if (expanded) expandedUids.value - group.uid else expandedUids.value + group.uid
+                            }
+                        }
+                    ) {
+                        actions.onOpenProfile(group)
+                    }
+                    AnimatedVisibility(
+                        visible = expanded && group.apps.size > 1,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column {
+                            group.apps.forEach { app ->
+                                SimpleAppItem(app = app)
+                            }
+                            Spacer(Modifier.height(6.dp))
+                        }
+                    }
+                }
+            }
+            item {
+                Spacer(Modifier.height(bottomInnerPadding))
             }
         }
     }

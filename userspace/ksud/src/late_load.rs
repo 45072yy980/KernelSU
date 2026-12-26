@@ -188,6 +188,21 @@ pub fn run(package_name: &String, kmi: Option<String>, allow_shell: bool) -> Res
         warn!("init features failed: {e}");
     }
 
+    // 下面这些配置的内核状态都会随模块重载归零；late-load 不经过
+    // on_post_fs_data，所以必须在把管理器拉起来之前补一遍。
+    if let Err(e) = crate::dynamic_manager::replay_on_boot() {
+        warn!("replay dynamic manager signatures failed: {e:#}");
+    }
+    if let Err(e) = crate::runtime_config::replay_all() {
+        warn!("replay runtime kernel configs failed: {e:#}");
+    }
+    if crate::susfs::get_susfs_status()
+        && crate::susfs::has_saved_config()
+        && let Err(e) = crate::susfs::apply_saved()
+    {
+        warn!("replay saved susfs config failed: {e:#}");
+    }
+
     // 8. Execute late-load stage scripts with a shared boot deadline
     let wait = ScriptWait::Until(Instant::now() + defs::BOOT_STAGE_TIMEOUT);
     init_event::run_stage("late-load", wait);

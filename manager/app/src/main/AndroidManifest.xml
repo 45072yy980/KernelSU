@@ -191,6 +191,11 @@
             </intent-filter>
         </receiver>
 
+        <service
+            android:name="me.diksu.ultra.shizuku.ShizukuAutostartJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- 内置 Shizuku：授权确认界面，由 Shizuku server 通过广播拉起 -->
         <activity
             android:name="me.diksu.ultra.shizuku.ShizukuPermissionActivity"

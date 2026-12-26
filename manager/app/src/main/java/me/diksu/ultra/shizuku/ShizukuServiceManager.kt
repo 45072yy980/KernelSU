@@ -29,6 +29,7 @@ object ShizukuServiceManager {
 
     /** 开关持久化 key */
     const val PREF_SHIZUKU_ENABLED = "shizuku_service_enabled"
+    private const val PREF_SHELL_ONLY_UIDS = "shizuku_shell_only_uids"
 
     /** shizuku server 进程名（app_process --nice-name） */
     private const val SERVER_PROCESS_NAME = "shizuku_server"
@@ -248,6 +249,9 @@ object ShizukuServiceManager {
                     if (!result.isSuccess) continue
                     if (waitForBinder(SERVER_START_TIMEOUT_MS)) {
                         logDiag("[start] attempt #${index + 1} succeeded, binder is ready")
+                        // 恢复管理器做过、但可能因 shizuku.json 被删/坏掉的
+                        // 「降级为 shell」分权记录；普通授权仍以 server 配置为准。
+                        reapplyShellOnlyBackup()
                         return true
                     }
                     // binder 未就绪：把 server 侧日志文件内容抓回来，秒崩也能看到原因
@@ -434,6 +438,7 @@ object ShizukuServiceManager {
      */
     fun resetPermissions(context: Context): Boolean {
         return try {
+            clearShellOnlyBackup()
             // server 以 root/shell 身份运行，配置文件在 shell 的 de 目录。
             val file = "/data/user_de/0/com.android.shell/shizuku.json"
             val out = ArrayList<String>()
@@ -484,20 +489,63 @@ object ShizukuServiceManager {
     }
 
     fun setShellOnly(uid: Int, shellOnly: Boolean) {
-        if (!Shizuku.pingBinder()) return
+        if (transactSetShellOnly(uid, shellOnly)) {
+            rememberShellOnly(uid, shellOnly)
+        }
+    }
+
+    private fun transactSetShellOnly(uid: Int, shellOnly: Boolean): Boolean {
+        if (!Shizuku.pingBinder()) return false
         val data = Parcel.obtain()
         val reply = Parcel.obtain()
-        try {
+        return try {
             data.writeInterfaceToken("moe.shizuku.server.IShizukuService")
             data.writeInt(uid)
             data.writeInt(if (shellOnly) 1 else 0)
             Shizuku.getBinder()!!.transact(ServerConstants.BINDER_TRANSACTION_setShellOnly, data, reply, 0)
             reply.readException()
+            true
         } catch (t: Throwable) {
             Log.e(TAG, "setShellOnly failed", t)
+            false
         } finally {
             reply.recycle()
             data.recycle()
+        }
+    }
+
+    /**
+     * 「降级为 shell」的 uid 集合在管理器侧留一份备份。
+     *
+     * 真正的权威仍然是 server 的 shizuku.json；但该文件属于 shell 用户、目录
+     * 与权限都在系统侧，硬重启/重装 shell 环境后可能被清掉。分权开关是用户
+     * 在管理器里做的选择，丢一次会很难受，所以这里额外记一份，server 启动
+     * 后重新下发。普通允许/拒绝授权不在这里备份，避免覆盖客户端主动请求。
+     */
+    private fun rememberShellOnly(uid: Int, shellOnly: Boolean) {
+        val current = prefs().getStringSet(PREF_SHELL_ONLY_UIDS, emptySet())
+            ?.toMutableSet() ?: mutableSetOf()
+        val changed = if (shellOnly) {
+            current.add(uid.toString())
+        } else {
+            current.remove(uid.toString())
+        }
+        if (changed) {
+            prefs().edit().putStringSet(PREF_SHELL_ONLY_UIDS, current).commit()
+        }
+    }
+
+    private fun clearShellOnlyBackup() {
+        prefs().edit().remove(PREF_SHELL_ONLY_UIDS).commit()
+    }
+
+    private fun reapplyShellOnlyBackup() {
+        val uids = prefs().getStringSet(PREF_SHELL_ONLY_UIDS, emptySet()).orEmpty()
+        for (raw in uids) {
+            val uid = raw.toIntOrNull() ?: continue
+            if (!transactSetShellOnly(uid, true)) {
+                Log.w(TAG, "reapply shellOnly failed for uid $uid")
+            }
         }
     }
 

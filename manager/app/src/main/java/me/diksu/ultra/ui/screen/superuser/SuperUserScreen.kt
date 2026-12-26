@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,28 +61,25 @@ fun SuperUserPager(
         onPauseOrDispose {}
     }
 
-    val onSearchTextChange: (String) -> Unit = viewModel::updateSearchText
-    val onToggleShowSystemApps: () -> Unit = {
-        viewModel.toggleShowSystemApps()
+    // The panel is recreated on every search-status update. Remembering this
+    // object keeps the heavy main list's parameters equal across those
+    // recompositions, so Compose can skip it while the search transition runs.
+    val actions = remember(viewModel, navigator) {
+        SuperUserActions(
+            onRefresh = { viewModel.loadAppList(force = true) },
+            onOpenSulog = { navigator.push(Route.Sulog) },
+            onSearchTextChange = { viewModel.updateSearchText(it) },
+            onSearchStatusChange = { viewModel.updateSearchStatus(it) },
+            onClearSearch = { viewModel.updateSearchText("") },
+            onToggleShowSystemApps = { viewModel.toggleShowSystemApps() },
+            onToggleShowOnlyPrimaryUserApps = { viewModel.toggleShowOnlyPrimaryUserApps() },
+            onUpdateSortConfig = { viewModel.updateSortConfig(it) },
+            onOpenProfile = { group ->
+                navigator.push(Route.AppProfile(group.uid))
+                viewModel.markNeedRefresh()
+            },
+        )
     }
-    val onToggleShowOnlyPrimaryUserApps: () -> Unit = {
-        viewModel.toggleShowOnlyPrimaryUserApps()
-    }
-    val onOpenProfile: (GroupedApps) -> Unit = { group ->
-        navigator.push(Route.AppProfile(group.uid))
-        viewModel.markNeedRefresh()
-    }
-    val actions = SuperUserActions(
-        onRefresh = { viewModel.loadAppList(force = true) },
-        onOpenSulog = { navigator.push(Route.Sulog) },
-        onSearchTextChange = onSearchTextChange,
-        onSearchStatusChange = viewModel::updateSearchStatus,
-        onClearSearch = { onSearchTextChange("") },
-        onToggleShowSystemApps = onToggleShowSystemApps,
-        onToggleShowOnlyPrimaryUserApps = onToggleShowOnlyPrimaryUserApps,
-        onUpdateSortConfig = { viewModel.updateSortConfig(it) },
-        onOpenProfile = onOpenProfile,
-    )
 
     when (LocalUiMode.current) {
         UiMode.Miuix, UiMode.MiuixStock -> SuperUserPagerMiuix(

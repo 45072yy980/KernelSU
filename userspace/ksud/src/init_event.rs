@@ -103,6 +103,11 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("replay dynamic manager signatures failed: {e:#}");
     }
 
+    // UTS view / netisolate 只在内存里；硬重启或软重启后必须重新下发。
+    if let Err(e) = crate::runtime_config::replay_all() {
+        warn!("replay runtime kernel configs failed: {e:#}");
+    }
+
     /*
      * 上一次启动有没有在哪一步崩掉？
      *

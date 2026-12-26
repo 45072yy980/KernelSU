@@ -488,6 +488,7 @@
     <string name="shizuku_source_package_replaced">應用程式更新後</string>
     <string name="shizuku_source_manual">手動</string>
     <string name="shizuku_source_enable_toggle">開啟開關時</string>
+    <string name="shizuku_source_app_start">管理器啟動</string>
     <string name="shizuku_source_unknown">未知</string>
     <string name="shizuku_autostart_attempting">正在嘗試自動啟動…</string>
     <string name="shizuku_autostart_never">本次安裝後尚未嘗試過自動啟動</string>

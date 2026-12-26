@@ -350,6 +350,7 @@ private fun attemptSourceLabel(source: String): String = when (source) {
     "package-replaced" -> stringResource(R.string.shizuku_source_package_replaced)
     "manual" -> stringResource(R.string.shizuku_source_manual)
     "enable-toggle" -> stringResource(R.string.shizuku_source_enable_toggle)
+    "app-start" -> stringResource(R.string.shizuku_source_app_start)
     else -> {
         val unknown = stringResource(R.string.shizuku_source_unknown)
         source.ifBlank { unknown }

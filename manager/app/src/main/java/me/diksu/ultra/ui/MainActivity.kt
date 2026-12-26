@@ -74,6 +74,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.Natives
+import me.diksu.ultra.shizuku.ShizukuAutostart
 import me.diksu.ultra.ui.component.miuix.GlassMenuHost
 import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.component.miuix.PageBackdrop
@@ -229,6 +230,9 @@ open class MainActivity : ComponentActivity() {
         if (isManager) {
             val self = packageName
             lifecycleScope.launch(Dispatchers.IO) { ManagerHider.revokeTemporaryGrant(self) }
+            // 越狱/软重启后 ksud 会把管理器重新拉起；此时 root 已经回来，
+            // 不能等下一次 BOOT_COMPLETED，所以在这里补一次 Shizuku 自启。
+            lifecycleScope.launch(Dispatchers.IO) { ShizukuAutostart.runOnAppStart(this@MainActivity) }
         }
 
         // A renamed copy is launched with the rest of the hide to do: drop the package that still

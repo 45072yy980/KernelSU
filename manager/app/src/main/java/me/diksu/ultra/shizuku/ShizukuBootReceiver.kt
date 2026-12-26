@@ -1,12 +1,13 @@
 package me.diksu.ultra.shizuku
 
+import android.app.job.JobInfo
+import android.app.job.JobScheduler
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import android.util.Log
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /**
  * 内置 Shizuku 的开机自启入口。
@@ -29,9 +30,7 @@ class ShizukuBootReceiver : BroadcastReceiver() {
 
         /** 面板"立即自启"用的一次性动作。 */
         const val ACTION_START_NOW = "me.diksu.ultra.action.START_SHIZUKU"
-
-        /** 开机等待 `sys.boot_completed` 的上限：60 秒足够，收到广播时通常已是 1。 */
-        private const val BOOT_WAIT_SECONDS = 60
+        private const val JOB_ID = 0x53485A4B
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -47,38 +46,29 @@ class ShizukuBootReceiver : BroadcastReceiver() {
             return
         }
 
-        val pending = goAsync()
         val appContext = context.applicationContext
-        CoroutineScope(Dispatchers.IO).launch {
-            try {
-                if (action == Intent.ACTION_BOOT_COMPLETED) {
-                    waitForBootCompleted()
-                }
-                val source = when (action) {
-                    Intent.ACTION_BOOT_COMPLETED -> "boot"
-                    Intent.ACTION_MY_PACKAGE_REPLACED -> "package-replaced"
-                    else -> "manual"
-                }
-                val maxAttempts = if (action == ACTION_START_NOW) 1 else 5
-                ShizukuAutostart.run(appContext, source, maxAttempts)
-            } catch (t: Throwable) {
-                Log.e(TAG, "autostart crashed ($action)", t)
-            } finally {
-                runCatching { pending.finish() }
-            }
+        val scheduler = appContext.getSystemService(JobScheduler::class.java)
+        if (scheduler == null) {
+            Log.w(TAG, "JobScheduler unavailable, cannot schedule Shizuku autostart")
+            return
         }
-    }
-
-    /** 等到系统真的启动完成，避免在 SystemServer 还没稳的时候去拉 app_process。 */
-    private fun waitForBootCompleted() {
-        repeat(BOOT_WAIT_SECONDS) {
-            val completed = runCatching {
-                Runtime.getRuntime()
-                    .exec(arrayOf("getprop", "sys.boot_completed"))
-                    .inputStream.bufferedReader().readText().trim()
-            }.getOrDefault("")
-            if (completed == "1") return
-            runCatching { Thread.sleep(1_000L) }
+        val source = when (action) {
+            Intent.ACTION_BOOT_COMPLETED -> "boot"
+            Intent.ACTION_MY_PACKAGE_REPLACED -> "package-replaced"
+            else -> "manual"
         }
+        val extras = Bundle().apply {
+            putString(ShizukuAutostartJobService.EXTRA_SOURCE, source)
+        }
+        val job = JobInfo.Builder(
+            JOB_ID,
+            ComponentName(appContext, ShizukuAutostartJobService::class.java),
+        )
+            .setMinimumLatency(if (action == ACTION_START_NOW) 0L else 1_000L)
+            .setOverrideDeadline(10_000L)
+            .setExtras(extras)
+            .build()
+        val scheduled = scheduler.schedule(job)
+        Log.i(TAG, "Shizuku autostart job scheduled ($action): $scheduled")
     }
 }
