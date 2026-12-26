@@ -265,8 +265,10 @@ asm(
     "dfroot_ko_15_6_6_start:\n.incbin \"ko/dfroot-android15-6.6.ko\"\ndfroot_ko_15_6_6_end:\n"
     ".global dfroot_ko_16_6_12_start\n.global dfroot_ko_16_6_12_end\n"
     "dfroot_ko_16_6_12_start:\n.incbin \"ko/dfroot-android16-6.12.ko\"\ndfroot_ko_16_6_12_end:\n"
-    ".global dfroot_ko_17_6_18_start\n.global dfroot_ko_17_6_18_end\n"
-    "dfroot_ko_17_6_18_start:\n.incbin \"ko/dfroot-android17-6.18.ko\"\ndfroot_ko_17_6_18_end:\n"
+    ".global dfroot_ko_17_6_18_kg5_start\n.global dfroot_ko_17_6_18_kg5_end\n"
+    "dfroot_ko_17_6_18_kg5_start:\n.incbin \"ko/dfroot-android17-6.18-kg5.ko\"\ndfroot_ko_17_6_18_kg5_end:\n"
+    ".global dfroot_ko_17_6_18_kg6_start\n.global dfroot_ko_17_6_18_kg6_end\n"
+    "dfroot_ko_17_6_18_kg6_start:\n.incbin \"ko/dfroot-android17-6.18-kg6.ko\"\ndfroot_ko_17_6_18_kg6_end:\n"
 );
 
 asm(
@@ -282,33 +284,47 @@ extern char dfroot_ko_14_5_15_start[], dfroot_ko_14_5_15_end[];
 extern char dfroot_ko_14_6_1_start[],  dfroot_ko_14_6_1_end[];
 extern char dfroot_ko_15_6_6_start[],  dfroot_ko_15_6_6_end[];
 extern char dfroot_ko_16_6_12_start[], dfroot_ko_16_6_12_end[];
-extern char dfroot_ko_17_6_18_start[], dfroot_ko_17_6_18_end[];
+extern char dfroot_ko_17_6_18_kg5_start[], dfroot_ko_17_6_18_kg5_end[];
+extern char dfroot_ko_17_6_18_kg6_start[], dfroot_ko_17_6_18_kg6_end[];
 extern char splice_helper_start[], splice_helper_end[];
 
-struct KoImage { int android_release, kver_major, kver_minor; const char *start, *end; };
+struct KoImage { int android_release, kver_major, kver_minor, kmi_generation; const char *start, *end; };
 
-static const struct KoImage *select_ko_image(int andr, int major, int minor) {
+static const struct KoImage *select_ko_image(int andr, int major, int minor, int generation) {
     static const struct KoImage imgs[] = {
-        {12, 5, 10, dfroot_ko_12_5_10_start, dfroot_ko_12_5_10_end},
-        {13, 5, 10, dfroot_ko_13_5_10_start, dfroot_ko_13_5_10_end},
-        {13, 5, 15, dfroot_ko_13_5_15_start, dfroot_ko_13_5_15_end},
-        {14, 5, 15, dfroot_ko_14_5_15_start, dfroot_ko_14_5_15_end},
-        {14, 6,  1, dfroot_ko_14_6_1_start,  dfroot_ko_14_6_1_end},
-        {15, 6,  6, dfroot_ko_15_6_6_start,  dfroot_ko_15_6_6_end},
-        {16, 6, 12, dfroot_ko_16_6_12_start, dfroot_ko_16_6_12_end},
-        {17, 6, 18, dfroot_ko_17_6_18_start, dfroot_ko_17_6_18_end},
+        {12, 5, 10, 0, dfroot_ko_12_5_10_start, dfroot_ko_12_5_10_end},
+        {13, 5, 10, 0, dfroot_ko_13_5_10_start, dfroot_ko_13_5_10_end},
+        {13, 5, 15, 0, dfroot_ko_13_5_15_start, dfroot_ko_13_5_15_end},
+        {14, 5, 15, 0, dfroot_ko_14_5_15_start, dfroot_ko_14_5_15_end},
+        {14, 6,  1, 0, dfroot_ko_14_6_1_start,  dfroot_ko_14_6_1_end},
+        {15, 6,  6, 0, dfroot_ko_15_6_6_start,  dfroot_ko_15_6_6_end},
+        {16, 6, 12, 0, dfroot_ko_16_6_12_start, dfroot_ko_16_6_12_end},
+        {17, 6, 18, 5, dfroot_ko_17_6_18_kg5_start, dfroot_ko_17_6_18_kg5_end},
+        {17, 6, 18, 6, dfroot_ko_17_6_18_kg6_start, dfroot_ko_17_6_18_kg6_end},
     };
     const struct KoImage *fb = NULL;
+    const struct KoImage *first_split = NULL;
+    const struct KoImage *split = NULL;
     for (size_t i = 0; i < sizeof(imgs)/sizeof(imgs[0]); i++) {
         if (imgs[i].kver_major != major || imgs[i].kver_minor != minor) continue;
-        if (imgs[i].android_release == andr) return &imgs[i];
-        if (!fb) fb = &imgs[i];
+        if (imgs[i].android_release != andr) {
+            if (!fb) fb = &imgs[i];
+            continue;
+        }
+        if (imgs[i].kmi_generation == 0) return &imgs[i];
+        if (!first_split) first_split = &imgs[i];
+        if (generation == 0 || imgs[i].kmi_generation <= generation) {
+            if (!split || imgs[i].kmi_generation > split->kmi_generation) split = &imgs[i];
+        }
     }
+    if (split) return split;
+    if (first_split) return first_split;
     return fb;
 }
 
-static int read_device_versions(int *andr, int *major, int *minor) {
+static int read_device_versions(int *andr, int *major, int *minor, int *generation) {
     struct utsname u;
+    *generation = 0;
     if (uname(&u) != 0) return -1;
     if (sscanf(u.release, "%d.%d", major, minor) != 2) return -1;
     const char *m = strstr(u.release, "android");
@@ -336,6 +352,11 @@ static int read_device_versions(int *andr, int *major, int *minor) {
         return 0;
     }
     *andr = atoi(m + strlen("android"));
+    const char *dash = strchr(m, '-');
+    if (dash) {
+        int gen = 0;
+        if (sscanf(dash + 1, "%d", &gen) == 1) *generation = gen;
+    }
     return (*andr > 0) ? 0 : -1;
 }
 
@@ -375,16 +396,20 @@ static int patch_helper(void) {
 }
 
 static int patch_ko(void) {
-    int andr = 0, major = 0, minor = 0;
-    if (read_device_versions(&andr, &major, &minor) != 0) {
+    int andr = 0, major = 0, minor = 0, generation = 0;
+    if (read_device_versions(&andr, &major, &minor, &generation) != 0) {
         printf("Can't parse kernel version - Non-GKI device? (unsupported)\n"); return 1;
     }
-    const struct KoImage *ko = select_ko_image(andr, major, minor);
+    const struct KoImage *ko = select_ko_image(andr, major, minor, generation);
     if (!ko) {
         printf("Unsupported kernel %d.%d android %d\n", major, minor, andr); return 1;
     }
-    printf("Using KMI: android%d-%d.%d\n",
-             ko->android_release, ko->kver_major, ko->kver_minor);
+    if (ko->kmi_generation)
+        printf("Using KMI: android%d-%d.%d-kg%d\n",
+                 ko->android_release, ko->kver_major, ko->kver_minor, ko->kmi_generation);
+    else
+        printf("Using KMI: android%d-%d.%d\n",
+                 ko->android_release, ko->kver_major, ko->kver_minor);
 
     size_t len;
     char *buf = pad16(ko->start, (size_t)(ko->end - ko->start), &len);
