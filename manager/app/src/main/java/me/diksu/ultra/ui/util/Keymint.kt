@@ -150,7 +150,7 @@ object Keymint {
             // The manager's list is normally already loaded; when it is not, load it here — and let
             // the reason a load failed reach the panel instead of showing an empty list.
             runBlocking { SuperUserRepositoryImpl().getAppList() }
-                .onSuccess { list = it.first }
+                .onSuccess { list = it.suApps }
                 .onFailure { throw it }
         }
         // The manager's list spans every user, so the same package can show up more than once.
