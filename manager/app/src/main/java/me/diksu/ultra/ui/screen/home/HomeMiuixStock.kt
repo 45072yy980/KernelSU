@@ -9,9 +9,10 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
@@ -279,6 +278,7 @@ private fun TopBar(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusCard(
     state: HomeUiState,
@@ -317,107 +317,94 @@ private fun StatusCard(
                 }
                 val workingText = "${stringResource(id = R.string.home_working)}$workingState"
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    verticalAlignment = Alignment.CenterVertically,
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.defaultColors(
+                        color = when {
+                            isDynamicColor -> colorScheme.secondaryContainer
+                            isInDarkTheme() -> Color(0xFF1A3825)
+                            else -> Color(0xFFDFFAE4)
+                        }
+                    ),
+                    onClick = {
+                        if (state.hasVersionMismatch) {
+                            showKsudDialog = true
+                        } else if (!state.isLateLoadMode) {
+                            actions.onInstallClick()
+                        }
+                    },
+                    showIndication = state.hasVersionMismatch || !state.isLateLoadMode,
+                    pressFeedbackType = PressFeedbackType.Tilt
                 ) {
-                    Card(
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = CardDefaults.defaultColors(
-                            color = when {
-                                isDynamicColor -> colorScheme.secondaryContainer
-                                isInDarkTheme() -> Color(0xFF1A3825)
-                                else -> Color(0xFFDFFAE4)
-                            }
-                        ),
-                        onClick = {
-                            if (state.hasVersionMismatch) {
-                                showKsudDialog = true
-                            } else if (!state.isLateLoadMode) {
-                                actions.onInstallClick()
-                            }
-                        },
-                        showIndication = state.hasVersionMismatch || !state.isLateLoadMode,
-                        pressFeedbackType = PressFeedbackType.Tilt
-                    ) {
-                        Box {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .offset(27.dp, 31.dp),
-                                contentAlignment = Alignment.BottomEnd
+                    Box {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .offset(27.dp, 31.dp),
+                            contentAlignment = Alignment.BottomEnd
+                        ) {
+                            Icon(
+                                modifier = Modifier.size(110.dp),
+                                imageVector = Icons.Rounded.CheckCircleOutline,
+                                tint = if (isDynamicColor) {
+                                    colorScheme.primary.copy(alpha = 0.8f)
+                                } else {
+                                    Color(0xFF36D167)
+                                },
+                            contentDescription = null
+                        )
+                    }
+                    // 右下角大勾偏移后伸进卡片约 83dp；文字列右侧留 92dp，标题变长或
+                    // LKM 行出现时只会把卡片撑高，不会压到版本文字和装饰图标。
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                                .padding(start = 16.dp, top = 14.dp, end = 92.dp, bottom = 14.dp),
+                        ) {
+                            Text(
+                                text = workingText,
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Spacer(Modifier.height(2.dp))
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Icon(
-                                    modifier = Modifier.size(110.dp),
-                                    imageVector = Icons.Rounded.CheckCircleOutline,
-                                    tint = if (isDynamicColor) {
-                                        colorScheme.primary.copy(alpha = 0.8f)
-                                    } else {
-                                        Color(0xFF36D167)
-                                    },
-                                    contentDescription = null
+                                Text(
+                                    text = stringResource(
+                                        R.string.home_working_version,
+                                        "${state.ksuVersion}-${state.kernelUAPIVersion}"
+                                    ),
+                                    fontSize = 15.sp,
                                 )
+                                if (state.showCustomLkmBadge) {
+                                    StatusTag(
+                                        label = stringResource(R.string.home_lkm_custom),
+                                        contentColor = if (isDynamicColor) {
+                                            colorScheme.onTertiaryContainer
+                                        } else if (isInDarkTheme()) {
+                                            Color(0xFFB8E8C5)
+                                        } else {
+                                            Color(0xFF164A29)
+                                        },
+                                        backgroundColor = if (isDynamicColor) {
+                                            colorScheme.tertiaryContainer
+                                        } else if (isInDarkTheme()) {
+                                            Color(0xFF315D3E)
+                                        } else {
+                                            Color(0xFFB8E8C5)
+                                        },
+                                    )
+                                }
                             }
                             if (workingMode != null) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(16.dp, 10.dp),
-                                    contentAlignment = Alignment.BottomStart,
-                                ) {
-                                    Text(
-                                        text = workingMode,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Medium,
-                                    )
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp, 14.dp),
-                                contentAlignment = Alignment.TopStart,
-                            ) {
-                                Column {
-                                    Text(
-                                        text = workingText,
-                                        fontSize = 22.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                    )
-                                    Spacer(Modifier.height(1.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            text = stringResource(
-                                                R.string.home_working_version,
-                                                "${state.ksuVersion}-${state.kernelUAPIVersion}"
-                                            ),
-                                            modifier = Modifier.weight(1f, fill = false),
-                                            fontSize = 15.sp,
-                                        )
-                                        if (state.showCustomLkmBadge) {
-                                            Spacer(Modifier.width(8.dp))
-                                            StatusTag(
-                                                label = stringResource(R.string.home_lkm_custom),
-                                                contentColor = if (isDynamicColor) {
-                                                    colorScheme.onTertiaryContainer
-                                                } else if (isInDarkTheme()) {
-                                                    Color(0xFFB8E8C5)
-                                                } else {
-                                                    Color(0xFF164A29)
-                                                },
-                                                backgroundColor = if (isDynamicColor) {
-                                                    colorScheme.tertiaryContainer
-                                                } else if (isInDarkTheme()) {
-                                                    Color(0xFF315D3E)
-                                                } else {
-                                                    Color(0xFFB8E8C5)
-                                                },
-                                            )
-                                        }
-                                    }
-                                }
+                                Spacer(Modifier.height(6.dp))
+                                Text(
+                                    text = workingMode,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
                             }
                         }
                     }

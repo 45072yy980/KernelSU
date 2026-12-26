@@ -8,11 +8,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -300,6 +300,7 @@ private fun UpdateCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StatusCard(
     state: HomeUiState,
@@ -449,10 +450,12 @@ private fun StatusCard(
                                     contentDescription = null,
                                 )
                             }
+                            // 右下角大勾偏移 27/31 后仍会伸进卡片约 83dp；右侧留出 92dp，
+                            // 让长标题、版本和自定义徽标只换行，不会被图标压住。
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = 16.dp, top = 14.dp, end = 12.dp, bottom = 14.dp),
+                                    .padding(start = 16.dp, top = 14.dp, end = 92.dp, bottom = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
@@ -463,18 +466,19 @@ private fun StatusCard(
                                         color = statusTitleColor,
                                     )
                                     Spacer(Modifier.height(2.dp))
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    ) {
                                         Text(
                                             text = stringResource(
                                                 R.string.home_working_version,
                                                 "${state.ksuVersion}-${state.kernelUAPIVersion}"
                                             ),
-                                            modifier = Modifier.weight(1f, fill = false),
                                             fontSize = 15.sp,
                                             color = statusSubColor,
                                         )
                                         if (state.showCustomLkmBadge) {
-                                            Spacer(Modifier.width(8.dp))
                                             StatusTag(
                                                 label = stringResource(R.string.home_lkm_custom),
                                                 contentColor = colorScheme.onTertiaryContainer,
