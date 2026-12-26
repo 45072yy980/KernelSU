@@ -6684,8 +6684,10 @@ static bool full_run_leak_stage(struct full_leak_stage *stage,
 	config.port_offset = full_stage_port_offset(false, stage_index);
 
 	error_number = make_aux_pair(filter, &stage->aux);
-	if (error_number != 0)
+	if (error_number != 0) {
+		fprintf(stderr, "LEAKAUX_PAIR_FAIL errno=%d\n", error_number);
 		distinct_quarantine("leak aux pair allocation failed", false);
+	}
 	/* aux.rx ends up with the freed B skb linked in its receive queue
 	 * after the leak; park duplicates in the keeper before any purge so
 	 * a fatal signal can never close the last reference. */
