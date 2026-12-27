@@ -72,6 +72,11 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object UmountPaths : Route
 
+    /** CPU 身份与 KernelSU 版本伪装。 */
+    @Parcelize
+    @Serializable
+    data object Spoof : Route
+
     /** 环境检测：以未授权 UID 的视角探测 root 痕迹。 */
     @Parcelize
     @Serializable

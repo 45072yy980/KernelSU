@@ -105,6 +105,15 @@ bool get_allow_list(struct ksu_new_get_allow_list_cmd *cmd) {
     return ksuctl(KSU_IOCTL_NEW_GET_ALLOW_LIST, cmd) == 0;
 }
 
+int get_uid_policy_snapshot(struct ksu_get_uid_policy_snapshot_cmd *cmd) {
+    return ksuctl(KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, cmd);
+}
+
+int get_uid_policy_event_fd(uint64_t generation) {
+    struct ksu_get_uid_policy_event_fd_cmd cmd = {.generation = generation};
+    return ksuctl(KSU_IOCTL_GET_UID_POLICY_EVENT_FD, &cmd);
+}
+
 bool get_hook_type(char *buff) {
     struct ksu_hook_type_cmd cmd = {};
     if (ksuctl(KSU_IOCTL_HOOK_TYPE, &cmd) != 0) {

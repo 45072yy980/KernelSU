@@ -14,7 +14,8 @@
 // 4: add KSU_GET_INFO_FLAG_BUNDLED
 // 5: add EVENT_SERVICES with a start/skip result
 // 6: add KSU_IOCTL_LOOKUP_SYMBOLS and KSU_GET_INFO_FLAG_PREINIT; modules.rc and preinit may live under /metadata/vold/ksu
-static const __u32 KERNEL_SU_UAPI_VERSION = 6;
+// 7: add KSU_IOCTL_SPOOF_CPU / VERSION_SPOOF / APP_COMPAT and UID policy snapshots
+static const __u32 KERNEL_SU_UAPI_VERSION = 7;
 
 /* Magic numbers for reboot hook to install fd */
 static const __u32 KSU_INSTALL_MAGIC1 = 0xDEADBEEF;
@@ -170,6 +171,46 @@ struct ksu_get_sulog_fd_cmd {
     __u32 flags; /* Input: reserved for future use, must be 0 */
 };
 
+/* UID grants do not include checks that depend on a particular process. */
+struct ksu_uid_policy {
+    __u32 uid;
+    __u8 allow_su; /* Effective UID grant */
+    __u8 umount_modules; /* Effective module unmount policy */
+    __u16 reserved;
+};
+
+/*
+ * Returns all recorded UIDs except the default profile at UID 9999.
+ * Entries and metadata describe one generation. Entry order is not defined.
+ * Generations belong to the current kernel module instance, not persistent storage.
+ * On ENOSPC, count and metadata are returned without copying any entries.
+ */
+struct ksu_get_uid_policy_snapshot_cmd {
+    __aligned_u64 entries; /* Input: pointer to ksu_uid_policy array */
+    __aligned_u64 generation; /* Output: snapshot generation */
+    __u32 capacity; /* Input: array capacity in entries */
+    __u32 count; /* Output: required entry count */
+    __u32 manager_appid; /* Output: 0xffffffff if no manager */
+    __u8 default_umount_modules; /* Output: default for ordinary unrecorded UIDs */
+    __u8 reserved[3]; /* Input: must be 0; output: 0 */
+};
+
+/*
+ * Returns a CLOEXEC fd. poll reports POLLIN when generation has changed.
+ * read returns one ksu_uid_policy_event and only then advances this fd's
+ * generation. Read the event before fetching a new snapshot. Changes may be
+ * combined. Independent fds have independent cursors; dup shares a cursor.
+ */
+struct ksu_get_uid_policy_event_fd_cmd {
+    __aligned_u64 generation; /* Input: last snapshot generation, or 0 for an initial event */
+    __u32 flags; /* Input: must be 0 */
+    __u32 reserved; /* Input: must be 0 */
+};
+
+struct ksu_uid_policy_event {
+    __aligned_u64 generation;
+};
+
 /*
  * Batch kernel image symbol lookup. Returns the number of symbols found; the
  * address of a symbol that does not exist in the running kernel is set to 0.
@@ -312,8 +353,50 @@ struct ksu_hook_type_cmd {
     char hook_type[32]; /* Output: "Tracepoint Syscall Redirect" 或 "Syscall Table Patch" */
 };
 
+/* CPU identity spoof: write one CPU's MIDR and (for CPU 0) global timing/hwcap data. */
+struct ksu_spoof_cpu_cmd {
+    __u32 cpu_index;
+    __u32 midr;
+    __u32 bogomips;
+    __u32 reserved;
+    __aligned_u64 hwcap;
+    __aligned_u64 hwcap2;
+};
+
+static const __u32 KSU_VERSION_SPOOF_IO_GET = 0;
+static const __u32 KSU_VERSION_SPOOF_IO_SET = 1;
+static const __u32 KSU_VERSION_SPOOF_IO_RESET = 2;
+static const __u32 KSU_VERSION_SPOOF_WORKING_VERSION = (1U << 0);
+static const __u32 KSU_VERSION_SPOOF_UAPI_VERSION = (1U << 1);
+
+struct ksu_version_spoof_cmd {
+    __u32 op; /* Input: KSU_VERSION_SPOOF_IO_* */
+    __u32 mask; /* Input/Output: KSU_VERSION_SPOOF_* bits */
+    __u32 working_version;
+    __u32 uapi_version;
+    __u32 default_working_version; /* Output for GET */
+    __u32 default_uapi_version; /* Output for GET */
+};
+
+#define KSU_APP_COMPAT_MAX 64
+
+/* Per-app KernelSU version compatibility override. op 0 = set, 1 = delete, 2 = clear. */
+struct ksu_app_compat_cmd {
+    __u32 op;
+    __u32 appid;
+    __u32 version;
+    __u32 uapi_version;
+    char package[KSU_MAX_PACKAGE_NAME];
+};
+
 static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS = _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
 static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS = _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
 static const __u32 KSU_IOCTL_HOOK_TYPE = _IOR('K', 34, struct ksu_hook_type_cmd);
+static const __u32 KSU_IOCTL_SPOOF_CPU = _IOW('K', 35, struct ksu_spoof_cpu_cmd);
+static const __u32 KSU_IOCTL_VERSION_SPOOF = _IOWR('K', 36, struct ksu_version_spoof_cmd);
+static const __u32 KSU_IOCTL_APP_COMPAT = _IOW('K', 37, struct ksu_app_compat_cmd);
+/* 24 号原本空着；25-27 被 DikSU 隐身模式占用，所以 event fd 顺延到 38。 */
+static const __u32 KSU_IOCTL_GET_UID_POLICY_SNAPSHOT = _IOWR('K', 24, struct ksu_get_uid_policy_snapshot_cmd);
+static const __u32 KSU_IOCTL_GET_UID_POLICY_EVENT_FD = _IOW('K', 38, struct ksu_get_uid_policy_event_fd_cmd);
 
 #endif

@@ -97,6 +97,7 @@ import me.diksu.ultra.ui.screen.envcheck.EnvCheckScreen
 import me.diksu.ultra.ui.screen.dynamicmanager.DynamicManagerScreen
 import me.diksu.ultra.ui.screen.netisolate.NetisolateScreen
 import me.diksu.ultra.ui.screen.umount.UmountPathsScreen
+import me.diksu.ultra.ui.screen.spoof.SpoofScreen
 import me.diksu.ultra.ui.screen.uts.UtsScreen
 import me.diksu.ultra.ui.screen.appprofile.AppProfileScreen
 import me.diksu.ultra.ui.screen.colorpalette.ColorPaletteScreen
@@ -255,6 +256,7 @@ open class MainActivity : ComponentActivity() {
 
         setContent {
             val viewModel = viewModel<MainActivityViewModel>()
+            val moduleViewModel = viewModel<ModuleViewModel>()
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val selectedMainPage by viewModel.selectedMainPage.collectAsStateWithLifecycle()
             val appSettings = uiState.appSettings
@@ -353,6 +355,7 @@ open class MainActivity : ComponentActivity() {
                     val mainScreenEntry = @Composable {
                         MainScreen(
                             initialPage = selectedMainPage,
+                            moduleViewModel = moduleViewModel,
                             pagerInterceptionMode = uiState.pagerInterceptionMode,
                             onPageChanged = viewModel::setSelectedMainPage,
                         )
@@ -360,7 +363,7 @@ open class MainActivity : ComponentActivity() {
 
                     // 模块仓库页要把「已安装的模块」与仓库列表对照，所以这个
                     // ViewModel 得在导航作用域外先取出来，再传进两个 entry。
-                    val repoModuleViewModel = viewModel<ModuleViewModel>()
+                    val repoModuleViewModel = moduleViewModel
                     val navDisplay = @Composable {
                         NavDisplay(
                             backStack = navigator.backStack,
@@ -387,6 +390,7 @@ open class MainActivity : ComponentActivity() {
                             entry<Route.Uts>(swipeDismiss = swipeDismiss) { UtsScreen() }
                             entry<Route.Netisolate>(swipeDismiss = swipeDismiss) { NetisolateScreen() }
                             entry<Route.UmountPaths>(swipeDismiss = swipeDismiss) { UmountPathsScreen() }
+                            entry<Route.Spoof>(swipeDismiss = swipeDismiss) { SpoofScreen() }
                             entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { EnvCheckScreen() }
 
                             entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { DynamicManagerScreen() }
@@ -410,6 +414,10 @@ open class MainActivity : ComponentActivity() {
                                     key.flashIt,
                                     onBackEnabledChange = { enabled ->
                                         if (navigator.current() == key) flashBackEnabled = enabled
+                                    },
+                                    onModuleFlashFinished = {
+                                        moduleViewModel.markNeedRefresh()
+                                        moduleViewModel.fetchModuleList()
                                     },
                                 )
                             }
@@ -532,6 +540,7 @@ private val MIN_PANEL_TOP = 32.dp
 @Composable
 fun MainScreen(
     initialPage: Int = 0,
+    moduleViewModel: ModuleViewModel,
     pagerInterceptionMode: Int = PagerInterceptionMode.Native.ordinal,
     onPageChanged: (Int) -> Unit = {},
 ) {
@@ -561,7 +570,6 @@ fun MainScreen(
     val enableNavigationBadge = LocalEnableNavigationBadge.current
     // 徽标同样只跟用户设置走：内核没加载时计数本来就是 0，没必要把整个徽标关掉。
     val badgeEnabled = enableNavigationBadge
-    val moduleViewModel = viewModel<ModuleViewModel>()
     val moduleUiState by moduleViewModel.uiState.collectAsStateWithLifecycle()
 
     val superUserViewModel = viewModel<SuperUserViewModel>()
@@ -586,7 +594,6 @@ fun MainScreen(
         if (isFullFeatured) {
             val moduleState = moduleViewModel.uiState.value
             if (!moduleState.hasLoaded && !moduleState.isRefreshing) {
-                moduleViewModel.initializePreferences()
                 moduleViewModel.fetchModuleList()
             }
             val superUserState = superUserViewModel.uiState.value
@@ -681,7 +688,7 @@ fun MainScreen(
                     when (page) {
                         0 -> if (contentReady || isCurrentPage) HomePager(navController, bottomInnerPadding, isCurrentPage)
                         1 -> if (contentReady || isCurrentPage) SuperUserPager(navController, bottomInnerPadding, isCurrentPage)
-                        2 -> if (contentReady || isCurrentPage) ModulePager(bottomInnerPadding, isCurrentPage)
+                        2 -> if (contentReady || isCurrentPage) ModulePager(bottomInnerPadding, isCurrentPage, moduleViewModel)
                         3 -> if (contentReady || isCurrentPage) SettingPager(navController, bottomInnerPadding, isCurrentPage)
                     }
                 }

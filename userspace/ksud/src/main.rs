@@ -72,6 +72,8 @@ mod runtime_config;
 mod sepolicy;
 #[cfg(target_os = "android")]
 mod soft_reboot;
+#[cfg(target_os = "android")]
+mod spoof;
 #[cfg(any(target_os = "android", test))]
 mod startup_epoch;
 #[cfg(target_os = "android")]

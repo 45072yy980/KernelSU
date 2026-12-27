@@ -1143,4 +1143,40 @@
     <string name="umount_paths_unsupported">The current ksud does not support reading the umount path list; update ksud first.</string>
     <string name="umount_paths_note_title">About</string>
     <string name="umount_paths_note">When an app starts, the kernel unmounts these exact mount points. Changes take effect immediately and are replayed after reboot or re-jailbreak.</string>
+    <string name="spoof_title">CPU &amp; version spoof</string>
+    <string name="spoof_cpu_title">CPU identity</string>
+    <string name="spoof_version_title">KernelSU version spoof</string>
+    <string name="spoof_app_title">Per-app version compatibility</string>
+    <string name="spoof_field_midr">MIDR</string>
+    <string name="spoof_field_bogomips">BogoMIPS</string>
+    <string name="spoof_field_hwcap">hwcap</string>
+    <string name="spoof_field_hwcap2">hwcap2</string>
+    <string name="spoof_field_cores">CPU cores</string>
+    <string name="spoof_field_kernel_version">KernelSU version</string>
+    <string name="spoof_field_uapi">UAPI version</string>
+    <string name="spoof_all_cores">Apply to all CPUs</string>
+    <string name="spoof_all_cores_summary">Write the same MIDR to every CPU</string>
+    <string name="spoof_cpu_index">CPU index</string>
+    <string name="spoof_cpu_apply">Apply CPU spoof</string>
+    <string name="spoof_cpu_warning">CPU spoof changes kernel memory immediately and is lost after reboot or module reload.</string>
+    <string name="spoof_invalid_number">Invalid number</string>
+    <string name="spoof_invalid_cpu_index">CPU index is out of range</string>
+    <string name="spoof_cpu_applied">Applied to %1$d CPU(s)</string>
+    <string name="spoof_global_version">Global KernelSU version (0 = real)</string>
+    <string name="spoof_global_uapi">Global UAPI version (0 = real)</string>
+    <string name="spoof_version_hint">Leave a field empty to keep the real value. Changes persist and replay after reboot/re-jailbreak.</string>
+    <string name="spoof_version_saved">Saved</string>
+    <string name="spoof_reset">Reset all version overrides</string>
+    <string name="spoof_reset_done">Version overrides cleared</string>
+    <string name="spoof_app_empty">No per-app overrides</string>
+    <string name="spoof_app_delete">Delete</string>
+    <string name="spoof_app_version">Version override (0 = real)</string>
+    <string name="spoof_app_uapi">UAPI override (0 = real)</string>
+    <string name="spoof_app_save">Save app override</string>
+    <string name="spoof_select_app">Select an app first</string>
+    <string name="spoof_app_needs_value">Set at least a version or UAPI value</string>
+    <string name="spoof_app_saved">Per-app override saved</string>
+    <string name="spoof_app_deleted">Per-app override deleted</string>
+    <string name="spoof_summary">CPU identity and KernelSU version compatibility spoofing</string>
+    <string name="spoof_save">Save</string>
 </resources>

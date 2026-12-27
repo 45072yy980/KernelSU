@@ -91,6 +91,7 @@ fun OtherFeaturesScreen() {
     val onOpenUts = dropUnlessResumed { navigator.push(Route.Uts) }
     val onOpenNetisolate = dropUnlessResumed { navigator.push(Route.Netisolate) }
     val onOpenUmountPaths = dropUnlessResumed { navigator.push(Route.UmountPaths) }
+    val onOpenSpoof = dropUnlessResumed { navigator.push(Route.Spoof) }
     val onOpenEnvCheck = dropUnlessResumed { navigator.push(Route.EnvCheck) }
     val onOpenDynamicManager = dropUnlessResumed { navigator.push(Route.DynamicManager) }
     val onOpenMaintenance = dropUnlessResumed { navigator.push(Route.Maintenance) }
@@ -240,6 +241,7 @@ fun OtherFeaturesScreen() {
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
             onOpenUmountPaths = onOpenUmountPaths,
+            onOpenSpoof = onOpenSpoof,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -262,6 +264,7 @@ fun OtherFeaturesScreen() {
             onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
             onOpenUmountPaths = onOpenUmountPaths,
+            onOpenSpoof = onOpenSpoof,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -319,6 +322,7 @@ private fun OtherFeaturesMaterial(
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
     onOpenUmountPaths: () -> Unit = {},
+    onOpenSpoof: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -465,6 +469,14 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
+                            onClick = onOpenSpoof,
+                            headlineContent = { Text(stringResource(R.string.spoof_title)) },
+                            supportingContent = { Text(stringResource(R.string.spoof_summary)) },
+                            leadingContent = { Icon(Icons.Filled.Badge, null) },
+                        )
+                    }
+                    add {
+                        SegmentedListItem(
                             onClick = onOpenEnvCheck,
                             headlineContent = { Text(stringResource(R.string.envcheck_title)) },
                             supportingContent = { Text(stringResource(R.string.envcheck_summary)) },
@@ -529,6 +541,7 @@ private fun OtherFeaturesMiuix(
     onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
     onOpenUmountPaths: () -> Unit = {},
+    onOpenSpoof: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -701,6 +714,19 @@ private fun OtherFeaturesMiuix(
                             )
                         },
                         onClick = onOpenUmountPaths,
+                    )
+                    ArrowPreference(
+                        title = stringResource(R.string.spoof_title),
+                        summary = stringResource(R.string.spoof_summary),
+                        startAction = {
+                            MiuixIcon(
+                                imageVector = Icons.Filled.Badge,
+                                contentDescription = null,
+                                tint = colorScheme.onBackground,
+                                modifier = Modifier.padding(end = 6.dp),
+                            )
+                        },
+                        onClick = onOpenSpoof,
                     )
                     ArrowPreference(
                         title = stringResource(R.string.envcheck_title),

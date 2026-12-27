@@ -22,6 +22,26 @@ fn read_stdin_json() -> Result<String> {
     Ok(buffer)
 }
 
+fn parse_u32(text: &str) -> Result<u32> {
+    let text = text.trim();
+    if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        u32::from_str_radix(hex, 16).with_context(|| format!("无法解析 32 位十六进制数: {text}"))
+    } else {
+        text.parse::<u32>()
+            .with_context(|| format!("无法解析 32 位整数: {text}"))
+    }
+}
+
+fn parse_u64(text: &str) -> Result<u64> {
+    let text = text.trim();
+    if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+        u64::from_str_radix(hex, 16).with_context(|| format!("无法解析 64 位十六进制数: {text}"))
+    } else {
+        text.parse::<u64>()
+            .with_context(|| format!("无法解析 64 位整数: {text}"))
+    }
+}
+
 /// KernelSU userspace cli
 #[derive(Parser, Debug)]
 #[command(author, version = defs::FULL_VERSION, about, long_about = None)]
@@ -140,6 +160,29 @@ enum Commands {
     /// 「检测方能看到什么」，而不是「root 能看到什么」。
     /// 结果三态：暴露 / 干净 / 未验证 —— 未验证绝不等同于安全。
     Envcheck,
+
+    /// CPU 身份伪装：改写 MIDR/BogoMIPS/hwcap/vDSO clock mode
+    SpoofCpu {
+        /// CPU index (0..n-1)
+        cpu: u32,
+        /// MIDR in hex, e.g. 0x410fd0c0
+        midr: String,
+        /// BogoMIPS value (only applied to CPU 0)
+        #[arg(long, default_value_t = 0)]
+        bogomips: u32,
+        /// ELF hwcap (hex, only applied to CPU 0)
+        #[arg(long, default_value = "0x0")]
+        hwcap: String,
+        /// ELF hwcap2 (hex, only applied to CPU 0)
+        #[arg(long, default_value = "0x0")]
+        hwcap2: String,
+    },
+
+    /// KernelSU 版本/UAPI 伪装与按应用版本兼容覆盖
+    VersionSpoof {
+        #[command(subcommand)]
+        command: VersionSpoof,
+    },
 
     /// 动态管理器签名：让重签名后的管理器仍能被内核认出来
     ///
@@ -559,6 +602,42 @@ enum DynamicManager {
     Clear,
     /// 把持久化的表重新推给内核
     Replay,
+}
+
+#[derive(clap::Subcommand, Debug)]
+enum VersionSpoof {
+    /// Print the current kernel version and saved overrides as JSON
+    Get,
+    /// Set global version/uapi overrides
+    Set {
+        /// KERNEL_SU_VERSION override (0 clears)
+        #[arg(long, default_value_t = 0)]
+        version: u32,
+        /// KERNEL_SU_UAPI_VERSION override (0 clears)
+        #[arg(long, default_value_t = 0)]
+        uapi: u32,
+        /// Clear all global and per-app overrides
+        #[arg(long, default_value_t = false)]
+        reset: bool,
+    },
+    /// Set a per-app version compatibility override
+    AppSet {
+        /// Appid (uid % 100000)
+        appid: u32,
+        /// Package name
+        package: String,
+        /// KernelSU version override (0 keeps real)
+        #[arg(long, default_value_t = 0)]
+        version: u32,
+        /// UAPI version override (0 keeps real)
+        #[arg(long, default_value_t = 0)]
+        uapi: u32,
+    },
+    /// Remove a per-app override
+    AppDel {
+        /// Appid (uid % 100000)
+        appid: u32,
+    },
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1055,6 +1134,54 @@ pub fn run() -> Result<()> {
             Stealth::Toggle => crate::stealth::toggle(),
         },
 
+        Commands::SpoofCpu {
+            cpu,
+            midr,
+            bogomips,
+            hwcap,
+            hwcap2,
+        } => {
+            let midr = parse_u32(&midr)?;
+            let hwcap = parse_u64(&hwcap)?;
+            let hwcap2 = parse_u64(&hwcap2)?;
+            println!(
+                "{}",
+                crate::spoof::spoof_cpu(cpu, midr, bogomips, hwcap, hwcap2)?
+            );
+            Ok(())
+        }
+        Commands::VersionSpoof { command } => match command {
+            VersionSpoof::Get => {
+                println!("{}", crate::spoof::version_get()?);
+                Ok(())
+            }
+            VersionSpoof::Set {
+                version,
+                uapi,
+                reset,
+            } => {
+                let version = (version != 0).then_some(version);
+                let uapi = (uapi != 0).then_some(uapi);
+                println!("{}", crate::spoof::version_set(version, uapi, reset)?);
+                Ok(())
+            }
+            VersionSpoof::AppSet {
+                appid,
+                package,
+                version,
+                uapi,
+            } => {
+                println!(
+                    "{}",
+                    crate::spoof::app_compat_set(appid, &package, version, uapi)?
+                );
+                Ok(())
+            }
+            VersionSpoof::AppDel { appid } => {
+                println!("{}", crate::spoof::app_compat_del(appid)?);
+                Ok(())
+            }
+        },
         Commands::Uts { command } => match command {
             Uts::Get => {
                 println!("{}", crate::uts::get()?);

@@ -367,6 +367,43 @@ pub fn set_netisolate(cmd: &mut ksu_uapi::ksu_netisolate_config) -> Result<i32> 
     ksuctl(ksu_uapi::KSU_IOCTL_SET_NETISOLATE, cmd)
 }
 
+/// CPU 身份伪装：写一个 CPU 的 MIDR（CPU 0 同时写全局 BogoMIPS/hwcap/vDSO）。
+pub fn spoof_cpu(cmd: &mut ksu_uapi::ksu_spoof_cpu_cmd) -> Result<i32> {
+    ksuctl(ksu_uapi::KSU_IOCTL_SPOOF_CPU, cmd)
+}
+
+/// KernelSU 版本/UAPI 伪装：读/写/重置。
+pub fn version_spoof(cmd: &mut ksu_uapi::ksu_version_spoof_cmd) -> Result<i32> {
+    ksuctl(ksu_uapi::KSU_IOCTL_VERSION_SPOOF, cmd)
+}
+
+/// 按应用覆盖 KernelSU 版本兼容信息。
+pub fn app_compat(cmd: &mut ksu_uapi::ksu_app_compat_cmd) -> Result<i32> {
+    ksuctl(ksu_uapi::KSU_IOCTL_APP_COMPAT, cmd)
+}
+
+/// 读取 UID 策略快照。
+pub fn get_uid_policy_snapshot(
+    cmd: &mut ksu_uapi::ksu_get_uid_policy_snapshot_cmd,
+    entries: &mut [ksu_uapi::ksu_uid_policy],
+) -> Result<()> {
+    cmd.entries = entries.as_mut_ptr() as u64;
+    cmd.capacity = u32::try_from(entries.len())?;
+    cmd.reserved = [0; 3];
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, cmd)?;
+    Ok(())
+}
+
+/// 打开 UID 策略变化通知 fd。
+pub fn get_uid_policy_event_fd(generation: u64) -> Result<std::os::fd::RawFd> {
+    let mut cmd = ksu_uapi::ksu_get_uid_policy_event_fd_cmd {
+        generation,
+        flags: 0,
+        reserved: 0,
+    };
+    ksuctl(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_EVENT_FD, &raw mut cmd)
+}
+
 /// Set feature value in kernel
 /// Note: kernel may set the value successfully but return EAGAIN (os error 11).
 /// We verify the value after setting and treat it as success if the value matches.

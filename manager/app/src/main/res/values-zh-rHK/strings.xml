@@ -659,4 +659,40 @@
     <string name="umount_paths_unsupported">目前 ksud 不支援讀取 umount 路徑列表；請先更新 ksud。</string>
     <string name="umount_paths_note_title">說明</string>
     <string name="umount_paths_note">應用程式啟動時，核心會卸載列表中的精確掛載點；修改立即生效，重啟/再越獄後自動重放。</string>
+    <string name="spoof_title">CPU 與版本偽裝</string>
+    <string name="spoof_cpu_title">CPU 身份</string>
+    <string name="spoof_version_title">KernelSU 版本偽裝</string>
+    <string name="spoof_app_title">按應用版本相容覆蓋</string>
+    <string name="spoof_field_midr">MIDR</string>
+    <string name="spoof_field_bogomips">BogoMIPS</string>
+    <string name="spoof_field_hwcap">hwcap</string>
+    <string name="spoof_field_hwcap2">hwcap2</string>
+    <string name="spoof_field_cores">CPU 核心數</string>
+    <string name="spoof_field_kernel_version">KernelSU 版本</string>
+    <string name="spoof_field_uapi">UAPI 版本</string>
+    <string name="spoof_all_cores">套用到所有 CPU</string>
+    <string name="spoof_all_cores_summary">給每個 CPU 寫入相同的 MIDR</string>
+    <string name="spoof_cpu_index">CPU 序號</string>
+    <string name="spoof_cpu_apply">套用 CPU 偽裝</string>
+    <string name="spoof_cpu_warning">CPU 偽裝會立即改寫核心記憶體，重新啟動或模組重載後恢復真實值。</string>
+    <string name="spoof_invalid_number">數字格式不正確</string>
+    <string name="spoof_invalid_cpu_index">CPU 序號超出範圍</string>
+    <string name="spoof_cpu_applied">已套用到 %1$d 個 CPU</string>
+    <string name="spoof_global_version">全域 KernelSU 版本（0 = 真實值）</string>
+    <string name="spoof_global_uapi">全域 UAPI 版本（0 = 真實值）</string>
+    <string name="spoof_version_hint">留空表示保持真實值；修改會持久化，重新啟動/再越獄後自動重放。</string>
+    <string name="spoof_version_saved">已儲存</string>
+    <string name="spoof_reset">重設全部版本覆蓋</string>
+    <string name="spoof_reset_done">已清除版本覆蓋</string>
+    <string name="spoof_app_empty">還沒有按應用覆蓋</string>
+    <string name="spoof_app_delete">刪除</string>
+    <string name="spoof_app_version">版本覆蓋（0 = 真實值）</string>
+    <string name="spoof_app_uapi">UAPI 覆蓋（0 = 真實值）</string>
+    <string name="spoof_app_save">儲存應用覆蓋</string>
+    <string name="spoof_select_app">請先選擇應用</string>
+    <string name="spoof_app_needs_value">版本和 UAPI 至少填一個</string>
+    <string name="spoof_app_saved">已儲存應用覆蓋</string>
+    <string name="spoof_app_deleted">已刪除應用覆蓋</string>
+    <string name="spoof_summary">CPU 身份與 KernelSU 版本相容偽裝</string>
+    <string name="spoof_save">儲存</string>
 </resources>
