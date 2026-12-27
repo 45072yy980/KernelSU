@@ -4,6 +4,7 @@ import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -106,10 +107,12 @@ class ModuleRepoViewModel(
         }
     }
 
-    private fun refreshSearchResults() {
+    private suspend fun refreshSearchResults() {
         val state = _uiState.value
         val text = state.searchStatus.searchText
-        val results = sortModules(filterModules(state.modules, text), state.sortOrder)
+        val results = withContext(Dispatchers.Default) {
+            sortModules(filterModules(state.modules, text), state.sortOrder)
+        }
         _uiState.update {
             it.copy(
                 searchResults = results,
@@ -130,36 +133,35 @@ class ModuleRepoViewModel(
             }
             val result = repo.fetchModules()
 
-            withContext(Dispatchers.Main) {
-                result.onSuccess { list ->
-                    if (list.error != null) {
-                        Toast.makeText(ksuApp, errorMessage(list.error, cached = true), Toast.LENGTH_SHORT).show()
-                    }
-                    listMutex.withLock {
-                        val order = _uiState.value.sortOrder
-                        val sorted = withContext(Dispatchers.Default) { sortModules(list.modules, order) }
-                        _uiState.update {
-                            it.copy(
-                                hasLoaded = true,
-                                modules = sorted,
-                                stale = list.stale,
-                                error = list.error,
-                                offline = !isNetworkAvailable(ksuApp)
-                            )
-                        }
-                        refreshSearchResults()
-                    }
-                    _uiState.update { it.copy(isRefreshing = false) }
-                }.onFailure { e ->
-                    Log.e(TAG, "fetch modules failed", e)
-                    Toast.makeText(ksuApp, errorMessage(e, cached = false), Toast.LENGTH_SHORT).show()
+            result.onSuccess { list ->
+                if (list.error != null) {
+                    Toast.makeText(ksuApp, errorMessage(list.error, cached = true), Toast.LENGTH_SHORT).show()
+                }
+                listMutex.withLock {
+                    val order = _uiState.value.sortOrder
+                    val sorted = withContext(Dispatchers.Default) { sortModules(list.modules, order) }
                     _uiState.update {
                         it.copy(
-                            isRefreshing = false,
-                            error = e,
+                            hasLoaded = true,
+                            modules = sorted,
+                            stale = list.stale,
+                            error = list.error,
                             offline = !isNetworkAvailable(ksuApp)
                         )
                     }
+                    refreshSearchResults()
+                }
+                _uiState.update { it.copy(isRefreshing = false) }
+            }.onFailure { e ->
+                if (e is CancellationException) throw e
+                Log.e(TAG, "fetch modules failed", e)
+                Toast.makeText(ksuApp, errorMessage(e, cached = false), Toast.LENGTH_SHORT).show()
+                _uiState.update {
+                    it.copy(
+                        isRefreshing = false,
+                        error = e,
+                        offline = !isNetworkAvailable(ksuApp)
+                    )
                 }
             }
         }

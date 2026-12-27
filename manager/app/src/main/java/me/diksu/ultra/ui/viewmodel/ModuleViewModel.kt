@@ -103,6 +103,7 @@ class ModuleViewModel(
     private val updateInfoInFlight = mutableMapOf<String, ModuleUpdateRequest>()
 
     private var fetchJob: Job? = null
+    private var backgroundUpdateJob: Job? = null
     private var searchJob: Job? = null
     private var confirmationJob: Job? = null
     private var appliedSearchText = ""
@@ -314,7 +315,9 @@ class ModuleViewModel(
                 if (_uiState.value.checkModuleUpdate) {
                     when (updateCheck) {
                         UpdateCheck.Skip -> Unit
-                        UpdateCheck.Background -> viewModelScope.launch { syncModuleUpdateInfo() }
+                        UpdateCheck.Background -> if (backgroundUpdateJob?.isActive != true) {
+                            backgroundUpdateJob = viewModelScope.launch { syncModuleUpdateInfo() }
+                        }
                         UpdateCheck.Await -> syncModuleUpdateInfo()
                         UpdateCheck.Force -> syncModuleUpdateInfo(force = true)
                     }

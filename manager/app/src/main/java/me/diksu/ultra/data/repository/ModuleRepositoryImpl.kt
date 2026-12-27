@@ -1,5 +1,6 @@
 package me.diksu.ultra.data.repository
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.data.model.Module
@@ -70,5 +71,5 @@ class ModuleRepositoryImpl : ModuleRepository {
         } else {
             ModuleUpdateInfo(zipUrl, version, changelog, versionCode)
         }
-    }
+    }.onFailure { if (it is CancellationException) throw it }
 }

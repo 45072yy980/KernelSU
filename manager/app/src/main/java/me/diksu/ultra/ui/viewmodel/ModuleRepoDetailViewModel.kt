@@ -2,6 +2,7 @@ package me.diksu.ultra.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,7 @@ class ModuleRepoDetailViewModel(
                     _state.update { it.copy(detail = detail, notInIndex = false, loadFailed = false, loaded = true) }
                 }
                 .onFailure { e ->
+                    if (e is CancellationException) throw e
                     _state.update {
                         if (e is ModuleNotInIndexException) {
                             it.copy(detail = null, notInIndex = true, loaded = true)

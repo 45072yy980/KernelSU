@@ -249,13 +249,13 @@ private val iconCache = LruCache<String, ImageBitmap>(128)
 
 private val iconClient by lazy {
     // Icons are content-hashed registry assets: no redirects, registry origin only.
-    ksuApp.okhttpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    ksuApp.updateHttpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
 }
 
 private suspend fun loadRegistryIcon(url: String): ImageBitmap? {
     if (!RegistryUrls.isAllowedRestrictedResource(url, RegistryUrls.DEFAULT_BASE_URL)) return null
     return runCatching {
-        val (bytes, svg) = iconClient.newCall(Request.Builder().url(url).build()).readBody { body ->
+        val (bytes, svg) = iconClient.newCall(Request.Builder().url(url).build()).readBody(timeoutMillis = 5_000) { body ->
             val source = body.source()
             if (source.request(MAX_ICON_BYTES + 1)) return@readBody null
             val type = body.contentType()
