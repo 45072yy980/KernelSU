@@ -1051,18 +1051,16 @@ pub fn install_module(zip: &str, force: bool) -> Result<()> {
     ksucalls::ensure_uapi_version_matched()?;
 
     /*
-     * 安全模式下拒绝安装模块。
+     * 安全模式下无条件拒绝安装模块，--force 也不能绕过。
      *
      * 安全模式存在的意义就是「上一轮开机出了问题，这次把模块全部停掉」。
      * 在这种状态下再装新模块，等于往一个已知不稳定的系统里加变量 ——
      * 而且装完还要重启，重启后如果又出问题，用户很难判断是哪一步造成的。
-     *
-     * force 是我们自己的扩展（面板上的「强制安装」），显式传了就放行：
-     * 用户明确知道自己要做什么。
+     * force 只保留给分区保护里的 yellow 确认跳过，不再兼职安全模式逃生口。
      */
     ensure!(
-        force || !crate::utils::is_safe_mode(),
-        "安全模式下不允许安装模块；如果确实要装，请用强制安装"
+        !crate::utils::is_safe_mode(),
+        "安全模式下不允许安装模块；请先退出安全模式"
     );
 
     let module_id =
