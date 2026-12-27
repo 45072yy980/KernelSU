@@ -98,6 +98,7 @@ import me.diksu.ultra.ui.screen.dynamicmanager.DynamicManagerScreen
 import me.diksu.ultra.ui.screen.netisolate.NetisolateScreen
 import me.diksu.ultra.ui.screen.umount.UmountPathsScreen
 import me.diksu.ultra.ui.screen.spoof.SpoofScreen
+import me.diksu.ultra.ui.screen.kerneltools.KernelToolsScreen
 import me.diksu.ultra.ui.screen.uts.UtsScreen
 import me.diksu.ultra.ui.screen.appprofile.AppProfileScreen
 import me.diksu.ultra.ui.screen.colorpalette.ColorPaletteScreen
@@ -391,6 +392,7 @@ open class MainActivity : ComponentActivity() {
                             entry<Route.Netisolate>(swipeDismiss = swipeDismiss) { NetisolateScreen() }
                             entry<Route.UmountPaths>(swipeDismiss = swipeDismiss) { UmountPathsScreen() }
                             entry<Route.Spoof>(swipeDismiss = swipeDismiss) { SpoofScreen() }
+                            entry<Route.KernelTools>(swipeDismiss = swipeDismiss) { KernelToolsScreen() }
                             entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { EnvCheckScreen() }
 
                             entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { DynamicManagerScreen() }
@@ -563,9 +565,10 @@ fun MainScreen(
     val interceptPagerGestures = pagerMode == PagerInterceptionMode.CrossAxis
     // The "disable pager swipe" switch: read it here and fold it into the pager's
     // scroll flag, otherwise the setting is stored and provided but never acted on.
-    // 4.2：内核是否 full-featured 不再连带关闭翻页——不可用入口在导航层拦截，而不是禁用整个 Pager。
+    // 1C：保留 4 页和设置入口（设置永远可达），但内核未就绪时关闭滑动手势，
+    // 防止用户滑进被 NavGate 置灰的超级用户/模块页；底部导航仍可按入口判定跳转。
     val disablePagerSwipe = LocalDisablePagerSwipe.current
-    val userScrollEnabled = !disablePagerSwipe
+    val userScrollEnabled = isFullFeatured && !disablePagerSwipe
 
     val enableNavigationBadge = LocalEnableNavigationBadge.current
     // 徽标同样只跟用户设置走：内核没加载时计数本来就是 0，没必要把整个徽标关掉。

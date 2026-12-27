@@ -38,3 +38,26 @@ Diksu Ultra 使用 Magisk 模块格式，但模块能否工作取决于其脚本
 
 - 普通卸载：删掉模块目录，下次开机消失。
 - 立即生效：卸载后「重载模块」。
+
+## 软重启
+
+Diksu Ultra 支持模拟软重启（管理器「维护」里的软重启，或 `ksud soft-reboot`），无需重启内核即可重启 Android 用户空间并重新执行用户空间启动阶段。待生效的模块安装、更新、卸载和启用/禁用变更会在软重启中应用；越狱（late-load）模式下也适用，不会卸载内核模块。
+
+```txt
+ksud soft-reboot:
+  1. 重置 sys.boot_completed
+  2. 执行 emulated-soft-reboot 阶段（阻塞，最多 5 秒）
+  3. 停止 Android 用户空间服务并等待退出
+  4. 执行 post-fs-data 阶段
+  5. 启动 Android 用户空间服务
+  6. 执行 service 阶段（非阻塞）
+  7. 等待 sys.boot_completed 后执行 boot-completed 阶段（非阻塞）
+```
+
+因为 init 不会重启，`preinit` 和 `initrc` 注入不会在软重启中重新执行（相关改动需要下次完整重启）；已加载的 `sepolicy.rule` 仍保留在内核中。
+
+### emulated-soft-reboot.sh
+
+模块可以在根目录提供 `emulated-soft-reboot.sh`，在用户空间服务停止、`post-fs-data` 重新执行前做清理工作（例如停止守护进程、释放资源）。通用脚本也可以放在 `/data/adb/emulated-soft-reboot.d/`（需要可执行权限）。
+
+脚本在全局 mount 命名空间中以 BusyBox `ash` 独立模式执行，顺序为：`emulated-soft-reboot.d/` → 元模块 → 已启用的常规模块。整个阶段共享 5 秒超时；超时后 `ksud` 停止等待并继续后续流程，不会杀掉仍在运行的脚本。
