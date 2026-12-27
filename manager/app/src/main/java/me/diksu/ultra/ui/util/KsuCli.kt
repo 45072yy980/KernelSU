@@ -255,14 +255,14 @@ fun listModules(requireSuccess: Boolean = false): String {
 }
 
 fun getSuperuserCount(): Int {
-    val snapshot = Natives.getUidPolicySnapshot()
+    val snapshot = runCatching { Natives.getUidPolicySnapshot() }.getOrNull()
     if (snapshot != null) {
         val manager = snapshot.managerAppid
         return snapshot.entries.count { entry ->
             entry.allowSu && (manager == 0xffffffff.toInt() || entry.uid % 100000 != manager)
         }
     }
-    return Natives.getSuperuserCount()
+    return runCatching { Natives.getSuperuserCount() }.getOrDefault(0)
 }
 
 fun toggleModule(id: String, enable: Boolean): Boolean {

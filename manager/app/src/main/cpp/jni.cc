@@ -370,18 +370,36 @@ Java_me_diksu_ultra_Natives_getUidPolicySnapshot(JNIEnv *env, jobject) {
     }
 
     auto entryCls = env->FindClass("me/diksu/ultra/Natives$UidPolicyEntry");
-    if (!entryCls) return nullptr;
+    if (!entryCls) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     auto entryCtor = env->GetMethodID(entryCls, "<init>", "(IZZ)V");
-    if (!entryCtor) return nullptr;
+    if (!entryCtor) {
+        env->ExceptionClear();
+        return nullptr;
+    }
 
     auto listCls = env->FindClass("java/util/ArrayList");
-    if (!listCls) return nullptr;
+    if (!listCls) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     auto listCtor = env->GetMethodID(listCls, "<init>", "(I)V");
-    if (!listCtor) return nullptr;
+    if (!listCtor) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     auto list = env->NewObject(listCls, listCtor, static_cast<jint>(count));
-    if (!list) return nullptr;
+    if (!list) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     auto add = env->GetMethodID(listCls, "add", "(Ljava/lang/Object;)Z");
-    if (!add) return nullptr;
+    if (!add) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     for (const auto &entry : entries) {
         auto item = env->NewObject(entryCls, entryCtor, static_cast<jint>(entry.uid),
                                    entry.allow_su != 0, entry.umount_modules != 0);
@@ -391,11 +409,23 @@ Java_me_diksu_ultra_Natives_getUidPolicySnapshot(JNIEnv *env, jobject) {
     }
 
     auto snapshotCls = env->FindClass("me/diksu/ultra/Natives$UidPolicySnapshot");
-    if (!snapshotCls) return nullptr;
+    if (!snapshotCls) {
+        env->ExceptionClear();
+        return nullptr;
+    }
     auto snapshotCtor = env->GetMethodID(snapshotCls, "<init>", "(JIZLjava/util/List;)V");
-    if (!snapshotCtor) return nullptr;
-    return env->NewObject(snapshotCls, snapshotCtor, static_cast<jlong>(cmd.generation),
-                          static_cast<jint>(cmd.manager_appid), cmd.default_umount_modules != 0, list);
+    if (!snapshotCtor) {
+        env->ExceptionClear();
+        return nullptr;
+    }
+    auto snapshot = env->NewObject(snapshotCls, snapshotCtor, static_cast<jlong>(cmd.generation),
+                                   static_cast<jint>(cmd.manager_appid),
+                                   cmd.default_umount_modules != 0, list);
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return nullptr;
+    }
+    return snapshot;
 }
 
 extern "C"

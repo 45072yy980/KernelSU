@@ -144,7 +144,7 @@ class SuperUserRepositoryImpl : SuperUserRepository {
             // One ioctl for the whole list instead of one JNI call per app. The snapshot is
             // the kernel's effective allow_su/umount policy; a missing snapshot (old kernel)
             // falls back to the per-app profile lookup.
-            val snapshot = Natives.getUidPolicySnapshot()
+            val snapshot = runCatching { Natives.getUidPolicySnapshot() }.getOrNull()
             val allowSu = snapshot?.allowSuByUid.orEmpty()
             currentApps.map { app ->
                 val profile = withEffectiveAllowSu(

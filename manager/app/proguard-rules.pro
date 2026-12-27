@@ -35,3 +35,9 @@
 # 导出的示例会缺词条 —— 而缺词条在界面上完全看不出来。所以整个 R 都留着。
 -keep class **.R { *; }
 -keep class **.R$* { *; }
+
+# ===== Natives UID policy JNI payloads =====
+# jni.cc builds these by hard-coded class name; R8 renaming them makes
+# FindClass fail on startup (getSuperuserCount is called from MainActivity).
+-keep class me.diksu.ultra.Natives$UidPolicyEntry { *; }
+-keep class me.diksu.ultra.Natives$UidPolicySnapshot { *; }

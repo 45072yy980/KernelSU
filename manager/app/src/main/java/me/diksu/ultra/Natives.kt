@@ -80,12 +80,14 @@ object Natives {
      */
     external fun getUidPolicyEventFd(generation: Long): Int
 
+    @Keep
     data class UidPolicyEntry(
         val uid: Int,
         val allowSu: Boolean,
         val umountModules: Boolean,
     )
 
+    @Keep
     data class UidPolicySnapshot(
         val generation: Long,
         val managerAppid: Int,
