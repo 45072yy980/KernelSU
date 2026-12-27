@@ -1,6 +1,7 @@
 package me.diksu.ultra.ui.viewmodel
 
 import android.content.pm.ApplicationInfo
+import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,10 +11,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -31,6 +34,9 @@ import me.diksu.ultra.ui.screen.superuser.SuperUserUiState
 import me.diksu.ultra.ui.util.PinyinUtil
 import me.diksu.ultra.ui.util.ownerNameForUid
 import me.diksu.ultra.ui.util.pickPrimary
+import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.text.Collator
 import java.util.Locale
 
@@ -133,6 +139,9 @@ class SuperUserViewModel(
     private val refreshMutex = Mutex()
     private val searchQuery = MutableStateFlow("")
     private var sortJob: Job? = null
+    private var policyWatchJob: Job? = null
+    private var policyWatchFd: ParcelFileDescriptor? = null
+    private var policyRefreshJob: Job? = null
     var isNeedRefresh = false
         private set
 
@@ -142,6 +151,63 @@ class SuperUserViewModel(
 
     fun markNeedRefresh() {
         isNeedRefresh = true
+    }
+
+    /** 超级用户页可见时临时监听内核 UID 策略变化；离开页面就关闭 fd。 */
+    fun startPolicyWatch() {
+        if (policyWatchJob?.isActive == true) return
+        policyWatchJob = viewModelScope.launch(Dispatchers.IO) {
+            var pfd: ParcelFileDescriptor? = null
+            try {
+                val snapshot = repo.getUidPolicySnapshot() ?: return@launch
+                val fd = Natives.getUidPolicyEventFd(snapshot.generation)
+                if (fd < 0) return@launch
+                pfd = ParcelFileDescriptor.adoptFd(fd)
+                policyWatchFd = pfd
+                val input = FileInputStream(pfd.fileDescriptor)
+                val buffer = ByteArray(8)
+                while (isActive) {
+                    var read = 0
+                    while (read < buffer.size) {
+                        val count = input.read(buffer, read, buffer.size - read)
+                        if (count < 0) return@launch
+                        read += count
+                    }
+                    // 内核写入的是本机字节序的 u64 generation。
+                    ByteBuffer.wrap(buffer).order(ByteOrder.nativeOrder()).long
+                    onPolicyChanged()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "UID policy watch ended: ${e.message}")
+            } finally {
+                runCatching { pfd?.close() }
+                if (policyWatchFd === pfd) policyWatchFd = null
+            }
+        }
+    }
+
+    fun stopPolicyWatch() {
+        runCatching { policyWatchFd?.close() }
+        policyWatchFd = null
+        policyWatchJob?.cancel()
+        policyWatchJob = null
+        policyRefreshJob?.cancel()
+        policyRefreshJob = null
+    }
+
+    private fun onPolicyChanged() {
+        policyRefreshJob?.cancel()
+        policyRefreshJob = viewModelScope.launch {
+            delay(150)
+            loadAppList(resort = false)
+        }
+    }
+
+    override fun onCleared() {
+        stopPolicyWatch()
+        super.onCleared()
     }
 
     fun initializePreferences() {
@@ -298,8 +364,19 @@ class SuperUserViewModel(
         }
     }
 
-    private fun buildCachedGroups(apps: List<AppInfo>): List<GroupedApps> {
-        return buildGroups(apps.filter { it.packageName != ksuApp.packageName })
+    private fun umountResolver(snapshot: Natives.UidPolicySnapshot?): (Int) -> Boolean {
+        val byUid = snapshot?.umountByUid.orEmpty()
+        val defaultUmount = snapshot?.defaultUmountModules
+        return { uid ->
+            byUid[uid] ?: defaultUmount ?: Natives.uidShouldUmount(uid)
+        }
+    }
+
+    private fun buildCachedGroups(
+        apps: List<AppInfo>,
+        umount: (Int) -> Boolean = { Natives.uidShouldUmount(it) },
+    ): List<GroupedApps> {
+        return buildGroups(apps.filter { it.packageName != ksuApp.packageName }, umount)
     }
 
     private fun buildGroups(
@@ -362,10 +439,11 @@ class SuperUserViewModel(
 
             loadApps(useCache = false, repo = repo).onSuccess { list ->
                 val newApps = list.suApps
+                val snapshot = repo.getUidPolicySnapshot()
                 val (cachedGroups, grouped) = withContext(Dispatchers.IO) {
-                    val cached = buildCachedGroups(newApps)
-                    val umountByUid = cached.associate { it.uid to it.shouldUmount }
-                    cached to buildGroups(filterApps(newApps)) { umountByUid[it] ?: Natives.uidShouldUmount(it) }
+                    val umount = umountResolver(snapshot)
+                    val cached = buildCachedGroups(newApps, umount)
+                    cached to buildGroups(filterApps(newApps), umount)
                 }
 
                 updateCachedGroupedApps(cachedGroups)
@@ -398,18 +476,17 @@ class SuperUserViewModel(
                     cachedAppList?.suApps.orEmpty()
                 }
 
+                val snapshot = repo.getUidPolicySnapshot()
                 val (cachedGroups, grouped) = withContext(Dispatchers.IO) {
-                    val cached = buildCachedGroups(updatedApps)
-                    val umountByUid = cached.associate { it.uid to it.shouldUmount }
-                    val visible = buildGroups(filterApps(updatedApps)) {
-                        umountByUid[it] ?: Natives.uidShouldUmount(it)
-                    }
+                    val umount = umountResolver(snapshot)
+                    val cached = buildCachedGroups(updatedApps, umount)
+                    val visible = buildGroups(filterApps(updatedApps), umount)
                     val result = if (resort) {
                         visible
                     } else {
                         val byUid = visible.associateBy { it.uid }
                         _uiState.value.groupedApps.map { group ->
-                            byUid[group.uid] ?: group.copy(shouldUmount = Natives.uidShouldUmount(group.uid))
+                            byUid[group.uid] ?: group.copy(shouldUmount = umount(group.uid))
                         }
                     }
                     cached to result

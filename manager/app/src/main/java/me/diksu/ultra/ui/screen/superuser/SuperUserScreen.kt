@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import me.diksu.ultra.Natives
 import me.diksu.ultra.ui.component.SearchStatus
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
@@ -40,6 +41,15 @@ fun SuperUserPager(
         } else if (!uiState.searchStatus.isCollapsed()) {
             viewModel.updateSearchStatus(uiState.searchStatus.copy(searchText = "", current = SearchStatus.Status.COLLAPSED))
         }
+    }
+
+    // 方案 3C：snapshot 为主；只在本页可见时临时打开 UID policy event fd，
+    // 离开页面或退到后台立即关闭，避免长期持有一个会被 ksud unload 清理的 fd。
+    LifecycleResumeEffect(isCurrentPage) {
+        if (isCurrentPage && Natives.isFullFeatured()) {
+            viewModel.startPolicyWatch()
+        }
+        onPauseOrDispose { viewModel.stopPolicyWatch() }
     }
 
     LifecycleResumeEffect(Unit) {

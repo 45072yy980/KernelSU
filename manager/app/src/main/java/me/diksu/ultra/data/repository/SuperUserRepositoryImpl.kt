@@ -31,6 +31,14 @@ class SuperUserRepositoryImpl : SuperUserRepository {
 
     companion object {
         private const val TAG = "SuperUserRepository"
+
+        private fun withEffectiveAllowSu(
+            profile: Natives.Profile?,
+            effective: Boolean?,
+        ): Natives.Profile? {
+            if (profile == null || effective == null || profile.allowSu == effective) return profile
+            return profile.copy(allowSu = effective)
+        }
     }
 
     override suspend fun getAppList(): Result<AppList> = withContext(Dispatchers.IO) {
@@ -77,6 +85,8 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                     iface.getPackages(0)
                 }
 
+                val policySnapshot = runCatching { Natives.getUidPolicySnapshot() }.getOrNull()
+                val effectiveAllowSu = policySnapshot?.allowSuByUid.orEmpty()
                 val webUIPackages = mutableListOf<InstalledPackage>()
                 val suApps = mutableListOf<AppInfo>()
                 for (pkg in slice.list) {
@@ -91,7 +101,10 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                     suApps += AppInfo(
                         label = installed.label,
                         packageInfo = pkg,
-                        profile = Natives.getAppProfile(pkg.packageName, app.uid),
+                        profile = withEffectiveAllowSu(
+                            Natives.getAppProfile(pkg.packageName, app.uid),
+                            effectiveAllowSu[app.uid],
+                        ),
                     )
                 }
 
@@ -106,7 +119,10 @@ class SuperUserRepositoryImpl : SuperUserRepository {
                 suApps += AppInfo(
                     label = "WebView Zygote",
                     packageInfo = placeholder,
-                    profile = Natives.getAppProfile(WEBVIEW_ZYGOTE_PROFILE_KEY, WEBVIEW_ZYGOTE_UID),
+                    profile = withEffectiveAllowSu(
+                        Natives.getAppProfile(WEBVIEW_ZYGOTE_PROFILE_KEY, WEBVIEW_ZYGOTE_UID),
+                        effectiveAllowSu[WEBVIEW_ZYGOTE_UID],
+                    ),
                     profileKey = WEBVIEW_ZYGOTE_PROFILE_KEY,
                     special = true,
                 )
@@ -125,11 +141,23 @@ class SuperUserRepositoryImpl : SuperUserRepository {
         runCatching {
             if (currentApps.isEmpty()) return@runCatching emptyList()
 
-            currentApps.map {
-                val profile = Natives.getAppProfile(it.profileKey, it.uid)
-                it.copy(profile = profile)
+            // One ioctl for the whole list instead of one JNI call per app. The snapshot is
+            // the kernel's effective allow_su/umount policy; a missing snapshot (old kernel)
+            // falls back to the per-app profile lookup.
+            val snapshot = Natives.getUidPolicySnapshot()
+            val allowSu = snapshot?.allowSuByUid.orEmpty()
+            currentApps.map { app ->
+                val profile = withEffectiveAllowSu(
+                    Natives.getAppProfile(app.profileKey, app.uid),
+                    allowSu[app.uid],
+                )
+                app.copy(profile = profile)
             }
         }
+    }
+
+    override suspend fun getUidPolicySnapshot(): Natives.UidPolicySnapshot? = withContext(Dispatchers.IO) {
+        runCatching { Natives.getUidPolicySnapshot() }.getOrNull()
     }
 
     private suspend inline fun connectKsuService(

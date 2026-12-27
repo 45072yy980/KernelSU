@@ -8,6 +8,8 @@
 
 #include <android/log.h>
 #include <cstring>
+#include <cerrno>
+#include <vector>
 
 #include "ksu.h"
 #include "logging.h"
@@ -341,6 +343,61 @@ Java_me_diksu_ultra_Natives_setAppProfile(JNIEnv *env, jobject clazz, jobject pr
 
     return set_app_profile(&p);
 }
+extern "C"
+JNIEXPORT jint JNICALL
+Java_me_diksu_ultra_Natives_getUidPolicyEventFd(JNIEnv *env, jobject, jlong generation) {
+    int fd = get_uid_policy_event_fd(static_cast<uint64_t>(generation));
+    if (fd < 0) return -1;
+    // Java owns the descriptor from here on; JNI has no other way to hand one over.
+    return fd;
+}
+
+extern "C"
+JNIEXPORT jobject JNICALL
+Java_me_diksu_ultra_Natives_getUidPolicySnapshot(JNIEnv *env, jobject) {
+    struct ksu_get_uid_policy_snapshot_cmd cmd = {};
+    if (get_uid_policy_snapshot(&cmd) != 0 && errno != ENOSPC) {
+        return nullptr;
+    }
+    uint32_t count = cmd.count;
+    std::vector<struct ksu_uid_policy> entries(count);
+    if (count > 0) {
+        cmd.entries = static_cast<__u64>(reinterpret_cast<uintptr_t>(entries.data()));
+        cmd.capacity = count;
+        if (get_uid_policy_snapshot(&cmd) != 0) {
+            return nullptr;
+        }
+    }
+
+    auto entryCls = env->FindClass("me/diksu/ultra/Natives$UidPolicyEntry");
+    if (!entryCls) return nullptr;
+    auto entryCtor = env->GetMethodID(entryCls, "<init>", "(IZZ)V");
+    if (!entryCtor) return nullptr;
+
+    auto listCls = env->FindClass("java/util/ArrayList");
+    if (!listCls) return nullptr;
+    auto listCtor = env->GetMethodID(listCls, "<init>", "(I)V");
+    if (!listCtor) return nullptr;
+    auto list = env->NewObject(listCls, listCtor, static_cast<jint>(count));
+    if (!list) return nullptr;
+    auto add = env->GetMethodID(listCls, "add", "(Ljava/lang/Object;)Z");
+    if (!add) return nullptr;
+    for (const auto &entry : entries) {
+        auto item = env->NewObject(entryCls, entryCtor, static_cast<jint>(entry.uid),
+                                   entry.allow_su != 0, entry.umount_modules != 0);
+        if (!item) continue;
+        env->CallBooleanMethod(list, add, item);
+        env->DeleteLocalRef(item);
+    }
+
+    auto snapshotCls = env->FindClass("me/diksu/ultra/Natives$UidPolicySnapshot");
+    if (!snapshotCls) return nullptr;
+    auto snapshotCtor = env->GetMethodID(snapshotCls, "<init>", "(JIZLjava/util/List;)V");
+    if (!snapshotCtor) return nullptr;
+    return env->NewObject(snapshotCls, snapshotCtor, static_cast<jlong>(cmd.generation),
+                          static_cast<jint>(cmd.manager_appid), cmd.default_umount_modules != 0, list);
+}
+
 extern "C"
 JNIEXPORT jboolean JNICALL
 Java_me_diksu_ultra_Natives_uidShouldUmount(JNIEnv *env, jobject thiz, jint uid) {

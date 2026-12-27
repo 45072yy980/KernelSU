@@ -69,6 +69,34 @@ object Natives {
     external fun uidShouldUmount(uid: Int): Boolean
 
     /**
+     * 内核 UID 策略快照（授权 / 卸载策略 / generation）。
+     * 旧内核没有这个 ioctl 时返回 null。
+     */
+    external fun getUidPolicySnapshot(): UidPolicySnapshot?
+
+    /**
+     * 打开 UID 策略变化通知 fd。返回 -1 表示内核不支持或打开失败。
+     * 调用方负责关闭返回的 fd。
+     */
+    external fun getUidPolicyEventFd(generation: Long): Int
+
+    data class UidPolicyEntry(
+        val uid: Int,
+        val allowSu: Boolean,
+        val umountModules: Boolean,
+    )
+
+    data class UidPolicySnapshot(
+        val generation: Long,
+        val managerAppid: Int,
+        val defaultUmountModules: Boolean,
+        val entries: List<UidPolicyEntry>,
+    ) {
+        val allowSuByUid: Map<Int, Boolean> get() = entries.associate { it.uid to it.allowSu }
+        val umountByUid: Map<Int, Boolean> get() = entries.associate { it.uid to it.umountModules }
+    }
+
+    /**
      * Get the profile of the given package.
      * @param key usually the package name
      * @return return null if failed.
