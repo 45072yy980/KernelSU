@@ -1,8 +1,8 @@
 //! CPU 身份伪装与 KernelSU 版本/UAPI 伪装。
 //!
-//! CPU 伪装是内核内存里的即时改写，不持久化（重启/重载后恢复真实值）。
-//! 版本伪装和按应用覆盖保存到 /data/adb/ksu，由 runtime_config 在开机/
-//! late-load 后重放；按应用覆盖按包名和 appid 匹配。
+//! CPU 伪装配置保存到 /data/adb/ksu/cpu_spoof.json，版本伪装和按应用覆盖保存到
+//! version_spoof.json；两者都由 runtime_config 在开机/late-load 后重放。
+//! 清除保存的 CPU 配置不会立即恢复当前内核值，重载或重启后恢复真实值。
 
 use anyhow::{Context, Result, bail};
 use serde::{Deserialize, Serialize};
@@ -33,6 +33,39 @@ pub struct AppCompat {
     pub uapi: u32,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CpuEntry {
+    pub cpu: u32,
+    pub midr: u32,
+    #[serde(default)]
+    pub bogomips: u32,
+    #[serde(default)]
+    pub hwcap: u64,
+    #[serde(default)]
+    pub hwcap2: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CpuConfig {
+    #[serde(default = "default_cpu_config_version")]
+    pub version: u32,
+    #[serde(default)]
+    pub entries: Vec<CpuEntry>,
+}
+
+fn default_cpu_config_version() -> u32 {
+    1
+}
+
+impl Default for CpuConfig {
+    fn default() -> Self {
+        Self {
+            version: 1,
+            entries: Vec::new(),
+        }
+    }
+}
+
 fn version_config_path() -> std::path::PathBuf {
     crate::runtime_config::version_spoof_config_path()
 }
@@ -53,6 +86,56 @@ fn save_config(config: &VersionConfig) -> Result<()> {
     let bytes = serde_json::to_vec_pretty(config).context("序列化版本伪装配置失败")?;
     crate::runtime_config::atomic_write(&version_config_path(), &bytes)
         .context("持久化版本伪装配置失败")
+}
+
+fn cpu_config_path() -> std::path::PathBuf {
+    crate::runtime_config::cpu_spoof_config_path()
+}
+
+fn load_cpu_config() -> Result<CpuConfig> {
+    let path = cpu_config_path();
+    let bytes = match std::fs::read(&path) {
+        Ok(bytes) => bytes,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Ok(CpuConfig::default());
+        }
+        Err(error) => return Err(error).context("读取 CPU 伪装配置失败"),
+    };
+    let config: CpuConfig = serde_json::from_slice(&bytes).context("解析 CPU 伪装配置失败")?;
+    if config.version != 1 {
+        bail!("不支持的 CPU 伪装配置版本 {}", config.version);
+    }
+    if config.entries.len() > 64 {
+        bail!("CPU 伪装条目过多");
+    }
+    for entry in &config.entries {
+        if entry.cpu > 255 {
+            bail!("非法的 CPU 序号: {}", entry.cpu);
+        }
+        if entry.midr == 0 && entry.bogomips == 0 && entry.hwcap == 0 && entry.hwcap2 == 0 {
+            bail!("CPU {} 的伪装配置为空", entry.cpu);
+        }
+    }
+    Ok(config)
+}
+
+fn save_cpu_config(config: &CpuConfig) -> Result<()> {
+    let bytes = serde_json::to_vec_pretty(config).context("序列化 CPU 伪装配置失败")?;
+    crate::runtime_config::atomic_write(&cpu_config_path(), &bytes)
+        .context("持久化 CPU 伪装配置失败")
+}
+
+fn apply_cpu_entry(entry: &CpuEntry) -> Result<()> {
+    let mut cmd = ksu_uapi::ksu_spoof_cpu_cmd {
+        cpu_index: entry.cpu,
+        midr: entry.midr,
+        bogomips: entry.bogomips,
+        reserved: 0,
+        hwcap: entry.hwcap,
+        hwcap2: entry.hwcap2,
+    };
+    ksucalls::spoof_cpu(&mut cmd).with_context(|| format!("CPU {} 身份伪装失败", entry.cpu))?;
+    Ok(())
 }
 
 fn apply_global(config: &VersionConfig) -> Result<()> {
@@ -181,23 +264,75 @@ pub fn app_compat_del(appid: u32) -> Result<String> {
 }
 
 pub fn replay_saved() -> Result<()> {
-    let config = load_config()?;
-    if config.version.is_some() || config.uapi.is_some() || !config.apps.is_empty() {
-        apply_config(&config)?;
+    let mut errors = Vec::new();
+
+    match load_config() {
+        Ok(config) => {
+            if config.version.is_some() || config.uapi.is_some() || !config.apps.is_empty() {
+                if let Err(error) = apply_config(&config) {
+                    errors.push(format!("version spoof: {error:#}"));
+                }
+            }
+        }
+        Err(error) => errors.push(format!("version spoof: {error:#}")),
     }
-    Ok(())
+
+    match load_cpu_config() {
+        Ok(config) => {
+            for entry in &config.entries {
+                if let Err(error) = apply_cpu_entry(entry) {
+                    errors.push(format!("cpu spoof: {error:#}"));
+                }
+            }
+        }
+        Err(error) => errors.push(format!("cpu spoof: {error:#}")),
+    }
+
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        bail!(errors.join("; "))
+    }
 }
 
-#[cfg(target_os = "android")]
+/// 保存并立即应用一个 CPU 伪装条目。
 pub fn spoof_cpu(cpu: u32, midr: u32, bogomips: u32, hwcap: u64, hwcap2: u64) -> Result<String> {
-    let mut cmd = ksu_uapi::ksu_spoof_cpu_cmd {
-        cpu_index: cpu,
+    if cpu > 255 {
+        bail!("CPU 序号超出范围");
+    }
+    let entry = CpuEntry {
+        cpu,
         midr,
         bogomips,
-        reserved: 0,
         hwcap,
         hwcap2,
     };
-    ksucalls::spoof_cpu(&mut cmd).with_context(|| format!("CPU {cpu} 身份伪装失败"))?;
+    apply_cpu_entry(&entry)?;
+
+    let mut config = load_cpu_config()?;
+    config.entries.retain(|item| item.cpu != cpu);
+    config.entries.push(entry);
+    config.entries.sort_by_key(|item| item.cpu);
+    save_cpu_config(&config)?;
+    Ok("{\"ok\":true}".to_string())
+}
+
+/// 读取已保存的 CPU 伪装配置 JSON。
+pub fn cpu_get() -> Result<String> {
+    let config = load_cpu_config()?;
+    serde_json::to_string_pretty(&config).context("序列化 CPU 伪装配置失败")
+}
+
+/// 删除某个 CPU 的已保存配置（不会立即恢复当前内核值）。
+pub fn cpu_del(cpu: u32) -> Result<String> {
+    let mut config = load_cpu_config()?;
+    config.entries.retain(|item| item.cpu != cpu);
+    save_cpu_config(&config)?;
+    Ok("{\"ok\":true}".to_string())
+}
+
+/// 清空全部已保存的 CPU 伪装配置（不会立即恢复当前内核值）。
+pub fn cpu_reset() -> Result<String> {
+    save_cpu_config(&CpuConfig::default())?;
     Ok("{\"ok\":true}".to_string())
 }

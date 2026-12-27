@@ -171,19 +171,8 @@ enum Commands {
 
     /// CPU 身份伪装：改写 MIDR/BogoMIPS/hwcap/vDSO clock mode
     SpoofCpu {
-        /// CPU index (0..n-1)
-        cpu: u32,
-        /// MIDR in hex, e.g. 0x410fd0c0
-        midr: String,
-        /// BogoMIPS value (only applied to CPU 0)
-        #[arg(long, default_value_t = 0)]
-        bogomips: u32,
-        /// ELF hwcap (hex, only applied to CPU 0)
-        #[arg(long, default_value = "0x0")]
-        hwcap: String,
-        /// ELF hwcap2 (hex, only applied to CPU 0)
-        #[arg(long, default_value = "0x0")]
-        hwcap2: String,
+        #[command(subcommand)]
+        command: SpoofCpuOp,
     },
 
     /// KernelSU 版本/UAPI 伪装与按应用版本兼容覆盖
@@ -610,6 +599,35 @@ enum DynamicManager {
     Clear,
     /// 把持久化的表重新推给内核
     Replay,
+}
+
+#[derive(clap::Subcommand, Debug)]
+enum SpoofCpuOp {
+    /// Apply a CPU spoof entry and persist it for boot/late-load replay
+    Set {
+        /// CPU index (0..n-1)
+        cpu: u32,
+        /// MIDR in hex, e.g. 0x410fd0c0
+        midr: String,
+        /// BogoMIPS value (only applied to CPU 0)
+        #[arg(long, default_value_t = 0)]
+        bogomips: u32,
+        /// ELF hwcap (hex, only applied to CPU 0)
+        #[arg(long, default_value = "0x0")]
+        hwcap: String,
+        /// ELF hwcap2 (hex, only applied to CPU 0)
+        #[arg(long, default_value = "0x0")]
+        hwcap2: String,
+    },
+    /// Print the saved CPU spoof configuration as JSON
+    Get,
+    /// Remove one CPU from the saved configuration
+    Del {
+        /// CPU index to remove
+        cpu: u32,
+    },
+    /// Clear all saved CPU spoof entries
+    Reset,
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1156,22 +1174,36 @@ pub fn run() -> Result<()> {
             Stealth::Toggle => crate::stealth::toggle(),
         },
 
-        Commands::SpoofCpu {
-            cpu,
-            midr,
-            bogomips,
-            hwcap,
-            hwcap2,
-        } => {
-            let midr = parse_u32(&midr)?;
-            let hwcap = parse_u64(&hwcap)?;
-            let hwcap2 = parse_u64(&hwcap2)?;
-            println!(
-                "{}",
-                crate::spoof::spoof_cpu(cpu, midr, bogomips, hwcap, hwcap2)?
-            );
-            Ok(())
-        }
+        Commands::SpoofCpu { command } => match command {
+            SpoofCpuOp::Set {
+                cpu,
+                midr,
+                bogomips,
+                hwcap,
+                hwcap2,
+            } => {
+                let midr = parse_u32(&midr)?;
+                let hwcap = parse_u64(&hwcap)?;
+                let hwcap2 = parse_u64(&hwcap2)?;
+                println!(
+                    "{}",
+                    crate::spoof::spoof_cpu(cpu, midr, bogomips, hwcap, hwcap2)?
+                );
+                Ok(())
+            }
+            SpoofCpuOp::Get => {
+                println!("{}", crate::spoof::cpu_get()?);
+                Ok(())
+            }
+            SpoofCpuOp::Del { cpu } => {
+                println!("{}", crate::spoof::cpu_del(cpu)?);
+                Ok(())
+            }
+            SpoofCpuOp::Reset => {
+                println!("{}", crate::spoof::cpu_reset()?);
+                Ok(())
+            }
+        },
         Commands::VersionSpoof { command } => match command {
             VersionSpoof::Get => {
                 println!("{}", crate::spoof::version_get()?);

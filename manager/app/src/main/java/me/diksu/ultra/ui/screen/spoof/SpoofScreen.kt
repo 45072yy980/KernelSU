@@ -2,6 +2,7 @@ package me.diksu.ultra.ui.screen.spoof
 
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +30,7 @@ import me.diksu.ultra.R
 import me.diksu.ultra.data.spoof.AppCompatEntry
 import me.diksu.ultra.data.spoof.CpuIdentity
 import me.diksu.ultra.data.spoof.CpuIdentityReader
+import me.diksu.ultra.data.spoof.CpuSpoofEntry
 import me.diksu.ultra.data.spoof.SpoofRepository
 import me.diksu.ultra.data.spoof.VersionSpoofState
 import me.diksu.ultra.ksuApp
@@ -38,6 +40,7 @@ import me.diksu.ultra.ui.component.FeatureActionButton
 import me.diksu.ultra.ui.component.FeatureCard
 import me.diksu.ultra.ui.component.FeatureMessage
 import me.diksu.ultra.ui.component.FeatureProgress
+import me.diksu.ultra.ui.component.FeatureRadioRow
 import me.diksu.ultra.ui.component.FeatureScaffold
 import me.diksu.ultra.ui.component.FeatureSectionTitle
 import me.diksu.ultra.ui.component.FeatureSwitchRow
@@ -59,6 +62,7 @@ internal data class SpoofUiState(
     val bogomips: String = "",
     val hwcap: String = "0x0",
     val hwcap2: String = "0x0",
+    val savedCpu: List<CpuSpoofEntry> = emptyList(),
     val version: VersionSpoofState = VersionSpoofState(),
     val globalVersion: String = "",
     val globalUapi: String = "",
@@ -85,6 +89,7 @@ internal class SpoofViewModel : ViewModel() {
         viewModelScope.launch {
             _state.update { it.copy(loading = true, message = null, messageIsError = false) }
             val cpu = withContext(Dispatchers.IO) { CpuIdentityReader.read() }
+            val savedCpu = withContext(Dispatchers.IO) { repository.readCpuConfig().getOrDefault(emptyList()) }
             val version = withContext(Dispatchers.IO) { repository.readVersion() }
             val apps = withContext(Dispatchers.IO) { loadApps() }
             version.onSuccess { info ->
@@ -92,6 +97,7 @@ internal class SpoofViewModel : ViewModel() {
                     it.copy(
                         loading = false,
                         cpu = cpu,
+                        savedCpu = savedCpu,
                         midr = "0x" + cpu.midr.toUInt().toString(16),
                         bogomips = cpu.bogomips.toString(),
                         hwcap = "0x" + cpu.hwcap.toULong().toString(16),
@@ -109,6 +115,7 @@ internal class SpoofViewModel : ViewModel() {
                     it.copy(
                         loading = false,
                         cpu = cpu,
+                        savedCpu = savedCpu,
                         apps = apps,
                         message = error.message ?: error::class.java.simpleName,
                         messageIsError = true,
@@ -163,10 +170,52 @@ internal class SpoofViewModel : ViewModel() {
                     }
                 }
             }
+            val savedCpu = withContext(Dispatchers.IO) {
+                repository.readCpuConfig().getOrDefault(_state.value.savedCpu)
+            }
             _state.update {
                 it.copy(
                     busy = false,
+                    savedCpu = savedCpu,
                     message = error ?: ksuApp.getString(R.string.spoof_cpu_applied, indices.size),
+                    messageIsError = error != null,
+                )
+            }
+        }
+    }
+
+    fun removeSavedCpu(entry: CpuSpoofEntry) {
+        if (_state.value.busy || _state.value.loading) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, message = null, messageIsError = false) }
+            val error = withContext(Dispatchers.IO) { repository.cpuDel(entry.cpu) }
+            val savedCpu = withContext(Dispatchers.IO) {
+                repository.readCpuConfig().getOrDefault(_state.value.savedCpu)
+            }
+            _state.update {
+                it.copy(
+                    busy = false,
+                    savedCpu = savedCpu,
+                    message = error ?: ksuApp.getString(R.string.spoof_cpu_deleted),
+                    messageIsError = error != null,
+                )
+            }
+        }
+    }
+
+    fun resetSavedCpu() {
+        if (_state.value.busy || _state.value.loading) return
+        viewModelScope.launch {
+            _state.update { it.copy(busy = true, message = null, messageIsError = false) }
+            val error = withContext(Dispatchers.IO) { repository.cpuReset() }
+            val savedCpu = withContext(Dispatchers.IO) {
+                repository.readCpuConfig().getOrDefault(emptyList())
+            }
+            _state.update {
+                it.copy(
+                    busy = false,
+                    savedCpu = savedCpu,
+                    message = error ?: ksuApp.getString(R.string.spoof_cpu_reset_done),
                     messageIsError = error != null,
                 )
             }
@@ -325,11 +374,14 @@ private fun parseHexLong(text: String): Long? {
 }
 
 @Composable
-fun SpoofScreen() {
-    val vm: SpoofViewModel = viewModel()
-    val state by vm.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
+internal fun SpoofContent(
+    vm: SpoofViewModel,
+    state: SpoofUiState,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val canEdit = !state.loading && !state.busy
+    val canEditCpu = canEdit && state.cpu.supported
     val visibleApps = remember(state.apps, state.query) {
         if (state.query.isBlank()) state.apps.take(MAX_SEARCH_RESULTS)
         else state.apps.filter {
@@ -337,16 +389,10 @@ fun SpoofScreen() {
         }.take(MAX_SEARCH_RESULTS)
     }
 
-    FeatureScaffold(
-        title = stringResource(R.string.spoof_title),
-        onBack = { navigator.pop() },
-        onRefresh = vm::refresh,
-        refreshEnabled = !state.loading && !state.busy,
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = padding,
-        ) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
+    ) {
             item {
                 Spacer(Modifier.height(4.dp))
                 FeatureProgress(state.loading)
@@ -367,39 +413,42 @@ fun SpoofScreen() {
             }
             item {
                 FeatureCard {
+                    if (!state.cpu.supported) {
+                        FeatureMessage(text = stringResource(R.string.spoof_cpu_unsupported), error = true)
+                    }
                     SusfsTextField(
                         value = state.midr,
                         onValueChange = vm::setMidr,
                         label = stringResource(R.string.spoof_field_midr),
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                     SusfsTextField(
                         value = state.bogomips,
                         onValueChange = vm::setBogomips,
                         label = stringResource(R.string.spoof_field_bogomips),
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                     SusfsTextField(
                         value = state.hwcap,
                         onValueChange = vm::setHwcap,
                         label = stringResource(R.string.spoof_field_hwcap),
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                     SusfsTextField(
                         value = state.hwcap2,
                         onValueChange = vm::setHwcap2,
                         label = stringResource(R.string.spoof_field_hwcap2),
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                     FeatureSwitchRow(
                         title = stringResource(R.string.spoof_all_cores),
                         summary = stringResource(R.string.spoof_all_cores_summary),
                         checked = state.allCores,
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         onCheckedChange = vm::setAllCores,
                     )
                     if (!state.allCores) {
@@ -407,14 +456,20 @@ fun SpoofScreen() {
                             value = state.cpuIndex,
                             onValueChange = vm::setCpuIndex,
                             label = stringResource(R.string.spoof_cpu_index),
-                            enabled = canEdit,
+                            enabled = canEditCpu,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                         )
                     }
+                    FeatureText(
+                        text = stringResource(R.string.spoof_cpu_global_hint),
+                        muted = true,
+                        size = 12,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                     FeatureActionButton(
                         text = stringResource(R.string.spoof_cpu_apply),
                         onClick = vm::applyCpu,
-                        enabled = canEdit,
+                        enabled = canEditCpu,
                         modifier = Modifier.padding(8.dp),
                     )
                     FeatureText(
@@ -423,6 +478,58 @@ fun SpoofScreen() {
                         size = 12,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     )
+                }
+            }
+
+            item {
+                FeatureSectionTitle(stringResource(R.string.spoof_cpu_presets_title))
+                FeatureCard {
+                    listOf(
+                        "Cortex-A76" to "0x410fd0b0",
+                        "Cortex-A55" to "0x410fd050",
+                        "Neoverse-N1" to "0x410fd0c0",
+                    ).forEach { (name, midr) ->
+                        FeatureRadioRow(
+                            title = name,
+                            summary = midr,
+                            selected = state.midr.equals(midr, ignoreCase = true),
+                            enabled = canEditCpu,
+                            onClick = { vm.setMidr(midr) },
+                        )
+                    }
+                }
+            }
+
+            item {
+                FeatureSectionTitle(stringResource(R.string.spoof_cpu_saved_title))
+                FeatureCard {
+                    if (state.savedCpu.isEmpty()) {
+                        FeatureText(
+                            text = stringResource(R.string.spoof_cpu_saved_empty),
+                            muted = true,
+                            size = 13,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    } else {
+                        state.savedCpu.forEach { entry ->
+                            FeatureValueRow(
+                                label = "CPU ${entry.cpu}",
+                                value = "0x" + entry.midr.toUInt().toString(16),
+                            )
+                            FeatureActionButton(
+                                text = stringResource(R.string.spoof_cpu_delete),
+                                onClick = { vm.removeSavedCpu(entry) },
+                                enabled = canEdit,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
+                        }
+                        FeatureActionButton(
+                            text = stringResource(R.string.spoof_cpu_reset),
+                            onClick = vm::resetSavedCpu,
+                            enabled = canEdit,
+                            modifier = Modifier.padding(8.dp),
+                        )
+                    }
                 }
             }
 
@@ -540,6 +647,21 @@ fun SpoofScreen() {
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
-        }
+    }
+}
+
+@Composable
+fun SpoofScreen() {
+    val vm: SpoofViewModel = viewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+
+    FeatureScaffold(
+        title = stringResource(R.string.spoof_title),
+        onBack = { navigator.pop() },
+        onRefresh = vm::refresh,
+        refreshEnabled = !state.loading && !state.busy,
+    ) { padding ->
+        SpoofContent(vm, state, Modifier.padding(horizontal = 12.dp), padding)
     }
 }

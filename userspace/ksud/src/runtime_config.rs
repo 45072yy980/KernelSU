@@ -29,6 +29,10 @@ pub fn version_spoof_config_path() -> PathBuf {
     Path::new(crate::defs::WORKING_DIR).join("version_spoof.json")
 }
 
+pub fn cpu_spoof_config_path() -> PathBuf {
+    Path::new(crate::defs::WORKING_DIR).join("cpu_spoof.json")
+}
+
 /// 原子写配置文件：先写同目录临时文件并 fsync，再改名。
 pub fn atomic_write(path: &Path, data: &[u8]) -> Result<()> {
     let parent = path.parent().context("配置路径没有父目录")?;

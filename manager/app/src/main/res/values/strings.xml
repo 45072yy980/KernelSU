@@ -1158,7 +1158,7 @@
     <string name="spoof_all_cores_summary">Write the same MIDR to every CPU</string>
     <string name="spoof_cpu_index">CPU index</string>
     <string name="spoof_cpu_apply">Apply CPU spoof</string>
-    <string name="spoof_cpu_warning">CPU spoof changes kernel memory immediately and is lost after reboot or module reload.</string>
+    <string name="spoof_cpu_warning">CPU spoof rewrites kernel memory immediately. Saved entries are replayed after boot or late-load; clearing them restores the real values after reload or reboot.</string>
     <string name="spoof_invalid_number">Invalid number</string>
     <string name="spoof_invalid_cpu_index">CPU index is out of range</string>
     <string name="spoof_cpu_applied">Applied to %1$d CPU(s)</string>
@@ -1179,4 +1179,18 @@
     <string name="spoof_app_deleted">Per-app override deleted</string>
     <string name="spoof_summary">CPU identity and KernelSU version compatibility spoofing</string>
     <string name="spoof_save">Save</string>
+    <string name="spoof_cpu_global_hint">BogoMIPS, hwcap and hwcap2 only apply to CPU 0; other cores only get the MIDR.</string>
+    <string name="spoof_cpu_presets_title">MIDR presets</string>
+    <string name="spoof_cpu_saved_title">Saved CPU spoof</string>
+    <string name="spoof_cpu_saved_empty">No CPU spoof saved yet. Applied entries are replayed after boot or late-load.</string>
+    <string name="spoof_cpu_delete">Delete entry</string>
+    <string name="spoof_cpu_reset">Clear saved CPU spoof</string>
+    <string name="spoof_cpu_reset_done">Saved CPU spoof cleared; the live values return after reload or reboot</string>
+    <string name="spoof_cpu_deleted">CPU entry removed</string>
+    <string name="spoof_cpu_unsupported">CPU spoof is only available on ARM64</string>
+    <string name="kernel_tools_title">Kernel disguise &amp; mounts</string>
+    <string name="kernel_tools_summary">UTS view, CPU &amp; version spoof, and umount paths</string>
+    <string name="kernel_tools_tab_uts">UTS view</string>
+    <string name="kernel_tools_tab_spoof">CPU &amp; version</string>
+    <string name="kernel_tools_tab_umount">Umount paths</string>
 </resources>

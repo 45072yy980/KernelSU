@@ -27,6 +27,14 @@ data class VersionSpoofState(
     val hasOverrides: Boolean get() = hasGlobalOverride || apps.isNotEmpty()
 }
 
+data class CpuSpoofEntry(
+    val cpu: Int,
+    val midr: Int,
+    val bogomips: Int = 0,
+    val hwcap: Long = 0,
+    val hwcap2: Long = 0,
+)
+
 /** 读当前 CPU 身份（/proc/cpuinfo + /proc/self/auxv）。 */
 data class CpuIdentity(
     val coreCount: Int = 1,
@@ -34,6 +42,7 @@ data class CpuIdentity(
     val bogomips: Int = 0,
     val hwcap: Long = 0,
     val hwcap2: Long = 0,
+    val supported: Boolean = true,
 )
 
 object CpuIdentityReader {
@@ -56,12 +65,14 @@ object CpuIdentityReader {
         val bogomips = field("BogoMIPS")?.substringBefore('.')?.toIntOrNull() ?: 0
         val coreCount = text.lineSequence().count { it.trim().startsWith("processor") }.coerceAtLeast(1)
         val auxv = readAuxv()
+        val supported = android.os.Build.SUPPORTED_ABIS.any { it == "arm64-v8a" }
         return CpuIdentity(
             coreCount = coreCount,
             midr = midr,
             bogomips = bogomips,
             hwcap = auxv.first,
             hwcap2 = auxv.second,
+            supported = supported,
         )
     }
 
@@ -138,8 +149,34 @@ class SpoofRepository {
         hwcap2: Long,
     ): String? = withContext(Dispatchers.IO) {
         runCommand(
-            "spoof-cpu $cpu ${hex(midr)} --bogomips $bogomips --hwcap ${hex(hwcap)} --hwcap2 ${hex(hwcap2)}"
+            "spoof-cpu set $cpu ${hex(midr)} --bogomips $bogomips --hwcap ${hex(hwcap)} --hwcap2 ${hex(hwcap2)}"
         )
+    }
+
+    suspend fun readCpuConfig(): Result<List<CpuSpoofEntry>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val json = JSONObject(execute("spoof-cpu get"))
+            val array = json.optJSONArray("entries")
+            if (array == null) emptyList()
+            else (0 until array.length()).mapNotNull { index ->
+                val item = array.optJSONObject(index) ?: return@mapNotNull null
+                CpuSpoofEntry(
+                    cpu = item.optInt("cpu"),
+                    midr = item.optLong("midr").toInt(),
+                    bogomips = item.optInt("bogomips"),
+                    hwcap = item.optLong("hwcap"),
+                    hwcap2 = item.optLong("hwcap2"),
+                )
+            }
+        }
+    }
+
+    suspend fun cpuDel(cpu: Int): String? = withContext(Dispatchers.IO) {
+        runCommand("spoof-cpu del $cpu")
+    }
+
+    suspend fun cpuReset(): String? = withContext(Dispatchers.IO) {
+        runCommand("spoof-cpu reset")
     }
 
     private fun runCommand(args: String): String? {

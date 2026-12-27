@@ -1121,7 +1121,7 @@
     <string name="spoof_all_cores_summary">给每个 CPU 写相同的 MIDR</string>
     <string name="spoof_cpu_index">CPU 序号</string>
     <string name="spoof_cpu_apply">应用 CPU 伪装</string>
-    <string name="spoof_cpu_warning">CPU 伪装会立即改写内核内存，重启或模块重载后恢复真实值。</string>
+    <string name="spoof_cpu_warning">CPU 伪装会立即改写内核内存；保存后会在开机/重载后自动重放。清除保存后，当前值会在重载或重启后恢复真实值。</string>
     <string name="spoof_invalid_number">数字格式不正确</string>
     <string name="spoof_invalid_cpu_index">CPU 序号超出范围</string>
     <string name="spoof_cpu_applied">已应用到 %1$d 个 CPU</string>
@@ -1142,4 +1142,18 @@
     <string name="spoof_app_deleted">已删除应用覆盖</string>
     <string name="spoof_summary">CPU 身份与 KernelSU 版本兼容伪装</string>
     <string name="spoof_save">保存</string>
+    <string name="spoof_cpu_global_hint">BogoMIPS、hwcap 和 hwcap2 只对 CPU 0 生效；其他核心只应用 MIDR。</string>
+    <string name="spoof_cpu_presets_title">MIDR 预设</string>
+    <string name="spoof_cpu_saved_title">已保存的 CPU 伪装</string>
+    <string name="spoof_cpu_saved_empty">还没有保存 CPU 伪装；应用后会在开机或重载后自动重放。</string>
+    <string name="spoof_cpu_delete">删除保存项</string>
+    <string name="spoof_cpu_reset">清空已保存 CPU 配置</string>
+    <string name="spoof_cpu_reset_done">已清空保存的 CPU 配置；当前内核值会在重载或重启后恢复</string>
+    <string name="spoof_cpu_deleted">已删除该 CPU 的保存项</string>
+    <string name="spoof_cpu_unsupported">当前不是 ARM64 设备，CPU 伪装不可用</string>
+    <string name="kernel_tools_title">内核伪装与挂载</string>
+    <string name="kernel_tools_summary">UTS 视图、CPU 与版本伪装、Umount 路径管理</string>
+    <string name="kernel_tools_tab_uts">UTS 视图</string>
+    <string name="kernel_tools_tab_spoof">CPU 与版本</string>
+    <string name="kernel_tools_tab_umount">Umount 路径</string>
 </resources>
