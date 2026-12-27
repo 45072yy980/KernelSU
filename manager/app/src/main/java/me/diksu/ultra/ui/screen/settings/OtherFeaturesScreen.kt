@@ -88,10 +88,8 @@ fun OtherFeaturesScreen() {
     val onOpenKeymint = dropUnlessResumed { navigator.push(Route.Keymint) }
     val onOpenShizuku = dropUnlessResumed { navigator.push(Route.Shizuku) }
     val onOpenBackup = dropUnlessResumed { navigator.push(Route.Backup) }
-    val onOpenUts = dropUnlessResumed { navigator.push(Route.Uts) }
     val onOpenNetisolate = dropUnlessResumed { navigator.push(Route.Netisolate) }
-    val onOpenUmountPaths = dropUnlessResumed { navigator.push(Route.UmountPaths) }
-    val onOpenSpoof = dropUnlessResumed { navigator.push(Route.Spoof) }
+    val onOpenKernelTools = dropUnlessResumed { navigator.push(Route.KernelTools) }
     val onOpenEnvCheck = dropUnlessResumed { navigator.push(Route.EnvCheck) }
     val onOpenDynamicManager = dropUnlessResumed { navigator.push(Route.DynamicManager) }
     val onOpenMaintenance = dropUnlessResumed { navigator.push(Route.Maintenance) }
@@ -238,10 +236,8 @@ fun OtherFeaturesScreen() {
             onCalculatorChange = onCalculatorChange,
             onOpenShizuku = onOpenShizuku,
             onOpenBackup = onOpenBackup,
-            onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
-            onOpenUmountPaths = onOpenUmountPaths,
-            onOpenSpoof = onOpenSpoof,
+            onOpenKernelTools = onOpenKernelTools,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -261,10 +257,8 @@ fun OtherFeaturesScreen() {
             onCalculatorChange = onCalculatorChange,
             onOpenShizuku = onOpenShizuku,
             onOpenBackup = onOpenBackup,
-            onOpenUts = onOpenUts,
             onOpenNetisolate = onOpenNetisolate,
-            onOpenUmountPaths = onOpenUmountPaths,
-            onOpenSpoof = onOpenSpoof,
+            onOpenKernelTools = onOpenKernelTools,
             onOpenEnvCheck = onOpenEnvCheck,
             onOpenDynamicManager = onOpenDynamicManager,
             onOpenMaintenance = onOpenMaintenance,
@@ -319,10 +313,8 @@ private fun OtherFeaturesMaterial(
     onCalculatorChange: (Boolean) -> Unit,
     onOpenShizuku: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
-    onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
-    onOpenUmountPaths: () -> Unit = {},
-    onOpenSpoof: () -> Unit = {},
+    onOpenKernelTools: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -445,14 +437,6 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
-                            onClick = onOpenUts,
-                            headlineContent = { Text(stringResource(R.string.uts_title)) },
-                            supportingContent = { Text(stringResource(R.string.uts_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Terminal, null) },
-                        )
-                    }
-                    add {
-                        SegmentedListItem(
                             onClick = onOpenNetisolate,
                             headlineContent = { Text(stringResource(R.string.netisolate_title)) },
                             supportingContent = { Text(stringResource(R.string.netisolate_summary)) },
@@ -461,18 +445,10 @@ private fun OtherFeaturesMaterial(
                     }
                     add {
                         SegmentedListItem(
-                            onClick = onOpenUmountPaths,
-                            headlineContent = { Text(stringResource(R.string.umount_paths_title)) },
-                            supportingContent = { Text(stringResource(R.string.umount_paths_summary)) },
+                            onClick = onOpenKernelTools,
+                            headlineContent = { Text(stringResource(R.string.kernel_tools_title)) },
+                            supportingContent = { Text(stringResource(R.string.kernel_tools_summary)) },
                             leadingContent = { Icon(Icons.Filled.Layers, null) },
-                        )
-                    }
-                    add {
-                        SegmentedListItem(
-                            onClick = onOpenSpoof,
-                            headlineContent = { Text(stringResource(R.string.spoof_title)) },
-                            supportingContent = { Text(stringResource(R.string.spoof_summary)) },
-                            leadingContent = { Icon(Icons.Filled.Badge, null) },
                         )
                     }
                     add {
@@ -538,10 +514,8 @@ private fun OtherFeaturesMiuix(
     onCalculatorChange: (Boolean) -> Unit,
     onOpenShizuku: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
-    onOpenUts: () -> Unit = {},
     onOpenNetisolate: () -> Unit = {},
-    onOpenUmountPaths: () -> Unit = {},
-    onOpenSpoof: () -> Unit = {},
+    onOpenKernelTools: () -> Unit = {},
     onOpenEnvCheck: () -> Unit = {},
     onOpenDynamicManager: () -> Unit = {},
     onOpenMaintenance: () -> Unit = {},
@@ -677,19 +651,6 @@ private fun OtherFeaturesMiuix(
                         onClick = onOpenShizuku,
                     )
                     ArrowPreference(
-                        title = stringResource(R.string.uts_title),
-                        summary = stringResource(R.string.uts_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Terminal,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenUts,
-                    )
-                    ArrowPreference(
                         title = stringResource(R.string.netisolate_title),
                         summary = stringResource(R.string.netisolate_summary),
                         startAction = {
@@ -703,8 +664,8 @@ private fun OtherFeaturesMiuix(
                         onClick = onOpenNetisolate,
                     )
                     ArrowPreference(
-                        title = stringResource(R.string.umount_paths_title),
-                        summary = stringResource(R.string.umount_paths_summary),
+                        title = stringResource(R.string.kernel_tools_title),
+                        summary = stringResource(R.string.kernel_tools_summary),
                         startAction = {
                             MiuixIcon(
                                 imageVector = Icons.Filled.Layers,
@@ -713,20 +674,7 @@ private fun OtherFeaturesMiuix(
                                 modifier = Modifier.padding(end = 6.dp),
                             )
                         },
-                        onClick = onOpenUmountPaths,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.spoof_title),
-                        summary = stringResource(R.string.spoof_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Badge,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenSpoof,
+                        onClick = onOpenKernelTools,
                     )
                     ArrowPreference(
                         title = stringResource(R.string.envcheck_title),

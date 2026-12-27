@@ -1,6 +1,7 @@
 package me.diksu.ultra.ui.screen.umount
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -193,23 +194,19 @@ internal class UmountPathsViewModel : ViewModel() {
 }
 
 @Composable
-fun UmountPathsScreen() {
-    val vm: UmountPathsViewModel = viewModel()
-    val state by vm.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
+internal fun UmountContent(
+    vm: UmountPathsViewModel,
+    state: UmountPathsUiState,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val canEdit = state.supported && !state.loading && !state.busy
     var confirmWipe by remember { mutableStateOf(false) }
 
-    FeatureScaffold(
-        title = stringResource(R.string.umount_paths_title),
-        onBack = { navigator.pop() },
-        onRefresh = vm::refresh,
-        refreshEnabled = !state.loading && !state.busy,
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = padding,
-        ) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
+    ) {
             item {
                 Spacer(Modifier.height(4.dp))
                 FeatureProgress(state.loading)
@@ -304,7 +301,6 @@ fun UmountPathsScreen() {
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
-        }
     }
 
     if (confirmWipe) {
@@ -320,6 +316,22 @@ fun UmountPathsScreen() {
         ) {
             FeatureText(text = stringResource(R.string.umount_paths_wipe_summary))
         }
+    }
+}
+
+@Composable
+fun UmountPathsScreen() {
+    val vm: UmountPathsViewModel = viewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+
+    FeatureScaffold(
+        title = stringResource(R.string.umount_paths_title),
+        onBack = { navigator.pop() },
+        onRefresh = vm::refresh,
+        refreshEnabled = !state.loading && !state.busy,
+    ) { padding ->
+        UmountContent(vm, state, Modifier.padding(horizontal = 12.dp), padding)
     }
 }
 

@@ -173,15 +173,14 @@ internal class UtsViewModel : ViewModel() {
 }
 
 @Composable
-fun UtsScreen() {
-    val vm: UtsViewModel = viewModel()
-    val state by vm.state.collectAsStateWithLifecycle()
-    val navigator = LocalNavigator.current
-    val title = stringResource(R.string.uts_title)
+internal fun UtsContent(
+    vm: UtsViewModel,
+    state: UtsUiState,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) {
     val canEdit = state.supported && !state.loading && !state.busy
     val dirty = state.hasChanges
-    var confirmBack by remember { mutableStateOf(false) }
-    var confirmRefresh by remember { mutableStateOf(false) }
     val selectedCount = state.config.targetUids.size
     val visibleApps = remember(state.apps, state.query, state.config.targetUids) {
         if (state.query.isBlank()) {
@@ -205,16 +204,10 @@ fun UtsScreen() {
     }
     val applied = state.appliedConfig ?: state.config
 
-    FeatureScaffold(
-        title = title,
-        onBack = { if (dirty) confirmBack = true else navigator.pop() },
-        onRefresh = { if (dirty) confirmRefresh = true else vm.refresh() },
-        refreshEnabled = !state.busy && !state.loading,
-    ) { padding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = padding,
-        ) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = contentPadding,
+    ) {
             item { Spacer(Modifier.height(4.dp)) }
             item { FeatureProgress(state.loading) }
             item {
@@ -354,7 +347,25 @@ fun UtsScreen() {
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
-        }
+    }
+}
+
+@Composable
+fun UtsScreen() {
+    val vm: UtsViewModel = viewModel()
+    val state by vm.state.collectAsStateWithLifecycle()
+    val navigator = LocalNavigator.current
+    val dirty = state.hasChanges
+    var confirmBack by remember { mutableStateOf(false) }
+    var confirmRefresh by remember { mutableStateOf(false) }
+
+    FeatureScaffold(
+        title = stringResource(R.string.uts_title),
+        onBack = { if (dirty) confirmBack = true else navigator.pop() },
+        onRefresh = { if (dirty) confirmRefresh = true else vm.refresh() },
+        refreshEnabled = !state.busy && !state.loading,
+    ) { padding ->
+        UtsContent(vm, state, Modifier.padding(horizontal = 12.dp), padding)
     }
 
     if (confirmBack) {

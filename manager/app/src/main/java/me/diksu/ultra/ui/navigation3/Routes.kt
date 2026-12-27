@@ -77,6 +77,11 @@ sealed interface Route : NavKey, Parcelable {
     @Serializable
     data object Spoof : Route
 
+    /** 合并入口：UTS 视图 / CPU 与版本伪装 / Umount 路径管理。 */
+    @Parcelize
+    @Serializable
+    data object KernelTools : Route
+
     /** 环境检测：以未授权 UID 的视角探测 root 痕迹。 */
     @Parcelize
     @Serializable
