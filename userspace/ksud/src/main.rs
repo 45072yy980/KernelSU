@@ -85,6 +85,8 @@ mod sulog;
 #[cfg(target_os = "android")]
 mod susfs;
 #[cfg(target_os = "android")]
+mod uid_policy;
+#[cfg(target_os = "android")]
 mod umount_paths;
 #[cfg(target_os = "android")]
 mod unload;

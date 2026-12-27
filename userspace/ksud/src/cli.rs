@@ -150,6 +150,12 @@ enum Commands {
         command: Uts,
     },
 
+    /// UID 策略：读取内核授权/卸载策略快照，或监听变化
+    UidPolicy {
+        #[command(subcommand)]
+        command: UidPolicyOp,
+    },
+
     /// 网络隔离：按 uid 拒绝对外 connect(2)
     Netisolate {
         #[command(subcommand)]
@@ -648,6 +654,20 @@ enum Uts {
     Get,
     /// Read a JSON config from stdin and apply it
     Set,
+}
+
+#[derive(clap::Subcommand, Debug)]
+enum UidPolicyOp {
+    /// Print the current UID policy snapshot as JSON
+    Snapshot,
+    /// Open a UID policy change event fd and print it
+    EventFd {
+        /// Last snapshot generation, or 0 for an initial event
+        #[arg(long, default_value_t = 0)]
+        generation: u64,
+    },
+    /// Watch UID policy changes and print each generation as JSON
+    Watch,
 }
 
 #[derive(clap::Subcommand, Debug)]
@@ -1194,6 +1214,17 @@ pub fn run() -> Result<()> {
                 println!("{}", crate::uts::set(&text)?);
                 Ok(())
             }
+        },
+        Commands::UidPolicy { command } => match command {
+            UidPolicyOp::Snapshot => {
+                println!("{}", crate::uid_policy::snapshot()?);
+                Ok(())
+            }
+            UidPolicyOp::EventFd { generation } => {
+                println!("{}", crate::uid_policy::event_fd(generation)?);
+                Ok(())
+            }
+            UidPolicyOp::Watch => crate::uid_policy::watch(),
         },
         Commands::Netisolate { command } => match command {
             Netisolate::Get => {

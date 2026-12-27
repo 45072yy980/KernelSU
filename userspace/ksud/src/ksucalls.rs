@@ -1,5 +1,5 @@
 #![allow(clippy::unreadable_literal)]
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use crate::ksu_uapi;
 use std::cell::Cell;
@@ -382,7 +382,81 @@ pub fn app_compat(cmd: &mut ksu_uapi::ksu_app_compat_cmd) -> Result<i32> {
     ksuctl(ksu_uapi::KSU_IOCTL_APP_COMPAT, cmd)
 }
 
-/// 读取 UID 策略快照。
+/// 与 ksuctl 相同，但把 ioctl 错误原样返回给调用方。
+///
+/// UID policy snapshot 在容量不足时返回 ENOSPC，同时已经把 count/generation
+/// 写回 cmd；ksuctl 会 bail 并丢掉这个信息，所以这里需要单独一套。
+fn ksuctl_raw<T>(request: u32, arg: *mut T) -> io::Result<i32> {
+    let fd = *DRIVER_FD.get_or_init(|| init_driver_fd().unwrap_or(-1));
+    if fd < 0 {
+        return Err(io::Error::from_raw_os_error(libc::ENODEV));
+    }
+    let mut last_err: Option<io::Error> = None;
+    for attempt in 0..5 {
+        unsafe {
+            let ret = libc::ioctl(fd as libc::c_int, request as i32, arg);
+            if ret >= 0 {
+                return Ok(ret);
+            }
+            let err = io::Error::last_os_error();
+            let raw = err.raw_os_error().unwrap_or(0);
+            if (raw == 11 || raw == 4) && attempt < 4 {
+                last_err = Some(err);
+                std::thread::sleep(std::time::Duration::from_millis(100));
+                continue;
+            }
+            return Err(err);
+        }
+    }
+    Err(last_err.unwrap_or_else(|| io::Error::from_raw_os_error(libc::EIO)))
+}
+
+/// UID 策略快照的完整结果。
+pub struct UidPolicySnapshot {
+    pub generation: u64,
+    pub manager_appid: u32,
+    pub default_umount_modules: bool,
+    pub entries: Vec<ksu_uapi::ksu_uid_policy>,
+}
+
+/// 读取 UID 策略快照，自动处理 ENOSPC 并按内核返回的 count 重试。
+pub fn get_uid_policy_snapshot_all() -> Result<UidPolicySnapshot> {
+    let mut capacity: u32 = 0;
+    for _ in 0..3 {
+        let mut entries: Vec<ksu_uapi::ksu_uid_policy> = Vec::with_capacity(capacity as usize);
+        for _ in 0..capacity {
+            entries.push(unsafe { std::mem::zeroed() });
+        }
+        let mut cmd: ksu_uapi::ksu_get_uid_policy_snapshot_cmd = unsafe { std::mem::zeroed() };
+        cmd.entries = entries.as_mut_ptr() as u64;
+        cmd.capacity = capacity;
+        cmd.reserved = [0; 3];
+        match ksuctl_raw(ksu_uapi::KSU_IOCTL_GET_UID_POLICY_SNAPSHOT, &raw mut cmd) {
+            Ok(_) => {
+                let count = (cmd.count as usize).min(entries.len());
+                entries.truncate(count);
+                return Ok(UidPolicySnapshot {
+                    generation: cmd.generation,
+                    manager_appid: cmd.manager_appid,
+                    default_umount_modules: cmd.default_umount_modules != 0,
+                    entries,
+                });
+            }
+            Err(err) if err.raw_os_error() == Some(libc::ENOSPC) => {
+                let needed = cmd.count;
+                if needed <= capacity {
+                    bail!(
+                        "UID policy snapshot: 内核返回 ENOSPC 但没有给出更大的 count ({needed} <= {capacity})"
+                    );
+                }
+                capacity = needed;
+            }
+            Err(err) => return Err(err).context("读取 UID 策略快照失败"),
+        }
+    }
+    bail!("UID 策略快照容量反复变化，放弃")
+}
+
 #[allow(dead_code)]
 pub fn get_uid_policy_snapshot(
     cmd: &mut ksu_uapi::ksu_get_uid_policy_snapshot_cmd,
@@ -396,7 +470,6 @@ pub fn get_uid_policy_snapshot(
 }
 
 /// 打开 UID 策略变化通知 fd。
-#[allow(dead_code)]
 pub fn get_uid_policy_event_fd(generation: u64) -> Result<std::os::fd::RawFd> {
     let mut cmd = ksu_uapi::ksu_get_uid_policy_event_fd_cmd {
         generation,
