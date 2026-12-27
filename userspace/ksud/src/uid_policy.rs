@@ -5,6 +5,7 @@
 
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
+use std::io::Write;
 use std::os::fd::RawFd;
 
 use crate::ksucalls;
@@ -90,7 +91,6 @@ pub fn watch() -> Result<()> {
         if poll_fd.revents & libc::POLLIN != 0 {
             let generation = read_generation(fd)?;
             println!("{}", json!({"generation": generation}));
-            use std::io::Write;
             let _ = std::io::stdout().flush();
         }
     }

@@ -53,7 +53,7 @@ pub struct CpuConfig {
     pub entries: Vec<CpuEntry>,
 }
 
-fn default_cpu_config_version() -> u32 {
+const fn default_cpu_config_version() -> u32 {
     1
 }
 
@@ -269,8 +269,9 @@ pub fn replay_saved() -> Result<()> {
     match load_config() {
         Ok(config) => {
             if config.version.is_some() || config.uapi.is_some() || !config.apps.is_empty() {
-                if let Err(error) = apply_config(&config) {
-                    errors.push(format!("version spoof: {error:#}"));
+                match apply_config(&config) {
+                    Ok(()) => {}
+                    Err(error) => errors.push(format!("version spoof: {error:#}")),
                 }
             }
         }
