@@ -76,7 +76,7 @@ fn apply_apps(config: &VersionConfig) -> Result<()> {
     ksucalls::app_compat(&mut clear).context("清空按应用兼容配置失败")?;
 
     for app in &config.apps {
-        if app.appid == 0 || app.appid >= 100000 || app.package.len() > MAX_COMPAT_PACKAGE {
+        if app.appid == 0 || app.appid >= 100_000 || app.package.len() > MAX_COMPAT_PACKAGE {
             bail!(
                 "非法的按应用兼容配置: appid={} package={}",
                 app.appid,
@@ -150,7 +150,7 @@ pub fn version_set(version: Option<u32>, uapi: Option<u32>, reset: bool) -> Resu
 }
 
 pub fn app_compat_set(appid: u32, package: &str, version: u32, uapi: u32) -> Result<String> {
-    if appid == 0 || appid >= 100000 {
+    if appid == 0 || appid >= 100_000 {
         bail!("appid 必须在 1..99999 之间");
     }
     if package.is_empty() || package.len() > MAX_COMPAT_PACKAGE {

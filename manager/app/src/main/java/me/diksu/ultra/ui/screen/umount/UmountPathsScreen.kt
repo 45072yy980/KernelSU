@@ -184,7 +184,7 @@ internal class UmountPathsViewModel : ViewModel() {
 
     private fun validatePath(path: String): Int? {
         if (path.isEmpty() || !path.startsWith('/') || path.toByteArray().size > MAX_PATH_BYTES ||
-            path.any { it == '\n' || it == '\r' || it == '\0' }
+            path.any { it == '\n' || it == '\r' || it == '\u0000' }
         ) {
             return R.string.umount_paths_invalid_path
         }

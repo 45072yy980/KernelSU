@@ -46,12 +46,10 @@ int ksu_version_spoof_ioctl(struct ksu_version_spoof_cmd *cmd)
     if (cmd->op == KSU_VERSION_SPOOF_IO_GET) {
         mutex_lock(&version_spoof_lock);
         cmd->mask = version_spoof.mask;
-        cmd->working_version = version_spoof.mask & KSU_VERSION_SPOOF_WORKING_VERSION
-                                   ? version_spoof.working_version
-                                   : KERNEL_SU_VERSION;
-        cmd->uapi_version = version_spoof.mask & KSU_VERSION_SPOOF_UAPI_VERSION
-                                ? version_spoof.uapi_version
-                                : KERNEL_SU_UAPI_VERSION;
+        cmd->working_version =
+            version_spoof.mask & KSU_VERSION_SPOOF_WORKING_VERSION ? version_spoof.working_version : KERNEL_SU_VERSION;
+        cmd->uapi_version =
+            version_spoof.mask & KSU_VERSION_SPOOF_UAPI_VERSION ? version_spoof.uapi_version : KERNEL_SU_UAPI_VERSION;
         cmd->default_working_version = KERNEL_SU_VERSION;
         cmd->default_uapi_version = KERNEL_SU_UAPI_VERSION;
         mutex_unlock(&version_spoof_lock);
@@ -103,12 +101,10 @@ int ksu_app_compat_ioctl(struct ksu_app_compat_cmd *cmd)
     }
     if (cmd->appid == 0 || cmd->appid >= KSU_PER_USER_RANGE)
         return -EINVAL;
-    if (cmd->op == 0 &&
-        (cmd->version == 0 && cmd->uapi_version == 0))
+    if (cmd->op == 0 && (cmd->version == 0 && cmd->uapi_version == 0))
         return -EINVAL;
     if (cmd->op == 0 &&
-        (cmd->package[0] == '\0' ||
-         strnlen(cmd->package, sizeof(cmd->package)) >= sizeof(cmd->package)))
+        (cmd->package[0] == '\0' || strnlen(cmd->package, sizeof(cmd->package)) >= sizeof(cmd->package)))
         return -EINVAL;
 
     mutex_lock(&version_spoof_lock);

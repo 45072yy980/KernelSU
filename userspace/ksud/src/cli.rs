@@ -22,6 +22,7 @@ fn read_stdin_json() -> Result<String> {
     Ok(buffer)
 }
 
+#[allow(clippy::option_if_let_else)]
 fn parse_u32(text: &str) -> Result<u32> {
     let text = text.trim();
     if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
@@ -32,6 +33,7 @@ fn parse_u32(text: &str) -> Result<u32> {
     }
 }
 
+#[allow(clippy::option_if_let_else)]
 fn parse_u64(text: &str) -> Result<u64> {
     let text = text.trim();
     if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {

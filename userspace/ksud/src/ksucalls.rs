@@ -383,6 +383,7 @@ pub fn app_compat(cmd: &mut ksu_uapi::ksu_app_compat_cmd) -> Result<i32> {
 }
 
 /// 读取 UID 策略快照。
+#[allow(dead_code)]
 pub fn get_uid_policy_snapshot(
     cmd: &mut ksu_uapi::ksu_get_uid_policy_snapshot_cmd,
     entries: &mut [ksu_uapi::ksu_uid_policy],
@@ -395,6 +396,7 @@ pub fn get_uid_policy_snapshot(
 }
 
 /// 打开 UID 策略变化通知 fd。
+#[allow(dead_code)]
 pub fn get_uid_policy_event_fd(generation: u64) -> Result<std::os::fd::RawFd> {
     let mut cmd = ksu_uapi::ksu_get_uid_policy_event_fd_cmd {
         generation,
