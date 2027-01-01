@@ -134,7 +134,6 @@ fun FlashScreenMiuix(
                 onSave = actions.onSaveLog,
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-                isContentScrolled = scrollState.canScrollBackward,
             )
         },
         floatingActionButton = {
@@ -217,14 +216,15 @@ private fun TopBar(
     onSave: () -> Unit = {},
     backdrop: LayerBackdrop?,
     scrollBehavior: ScrollBehavior,
-    isContentScrolled: Boolean,
 ) {
     GlassTopAppBar(
         backdrop = backdrop,
         progressiveBlur = true,
         expandable = false,
         scrollBehavior = scrollBehavior,
-        isContentScrolled = isContentScrolled,
+        // 日志页一打开就应当有磨砂顶栏；默认的 canScrollBackward 在刚进入、
+        // 内容还没滚动时是 false，模糊带会整条不显示。
+        isContentScrolled = true,
         title = stringResource(
             if (isJailbreak) {
                 when (status) {

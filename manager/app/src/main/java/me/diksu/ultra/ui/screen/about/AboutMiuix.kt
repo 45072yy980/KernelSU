@@ -59,14 +59,12 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.onEach
 import androidx.compose.ui.res.stringResource
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.miuix.effect.BgEffectBackground
-import me.diksu.ultra.ui.component.miuix.effect.ColorBlendToken
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.isInDarkTheme
 import me.diksu.ultra.ui.util.BlurredBar
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -197,10 +195,6 @@ private fun AboutContent(
     val effectBackground =
         remember(enableBlur) { isRuntimeShaderSupported() && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM }
 
-    val blendColors = remember(isInDark) {
-        if (isInDark) ColorBlendToken.Overlay_Thin_Light
-        else ColorBlendToken.Pured_Regular_Light
-    }
     val logoBlend = remember(isInDark) {
         if (isInDark) {
             listOf(
@@ -414,24 +408,9 @@ private fun AboutContent(
                         .fillParentMaxHeight()
                         .padding(bottom = innerPadding.calculateBottomPadding() + 12.dp),
                 ) {
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
-                            .padding(horizontal = 12.dp)
-                            .then(
-                                if (enableBlur) {
-                                    Modifier.textureBlur(
-                                        backdrop = backdrop,
-                                        shape = RoundedCornerShape(16.dp),
-                                        blurRadius = 60f,
-                                        colors = BlurColors(blendColors = blendColors),
-                                        enabled = true,
-                                    )
-                                } else Modifier
-                            ),
-                        colors = CardDefaults.defaultColors(
-                            if (enableBlur) Color.Transparent else colorScheme.surfaceContainer,
-                            Color.Transparent,
-                        ),
+                            .padding(horizontal = 12.dp),
                     ) {
                         state.links.forEach {
                             ArrowPreference(
@@ -445,25 +424,10 @@ private fun AboutContent(
                     // Where the code comes from. Kept in its own card so it reads as a citation
                     // rather than as another support link.
                     if (state.provenance.isNotEmpty()) {
-                        Card(
+                        MiuixGlassCard(
                             modifier = Modifier
                                 .padding(horizontal = 12.dp)
-                                .padding(top = 12.dp)
-                                .then(
-                                    if (enableBlur) {
-                                        Modifier.textureBlur(
-                                            backdrop = backdrop,
-                                            shape = RoundedCornerShape(16.dp),
-                                            blurRadius = 60f,
-                                            colors = BlurColors(blendColors = blendColors),
-                                            enabled = true,
-                                        )
-                                    } else Modifier
-                                ),
-                            colors = CardDefaults.defaultColors(
-                                if (enableBlur) Color.Transparent else colorScheme.surfaceContainer,
-                                Color.Transparent,
-                            ),
+                                .padding(top = 12.dp),
                         ) {
                             state.provenance.forEach {
                                 ArrowPreference(
@@ -477,25 +441,10 @@ private fun AboutContent(
                     }
                     // Where the three versions (manager / kernel module / ksud) sit next to
                     // each other, so a mismatch in jailbreak mode has somewhere to be read.
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
-                            .padding(top = 12.dp)
-                            .then(
-                                if (enableBlur) {
-                                    Modifier.textureBlur(
-                                        backdrop = backdrop,
-                                        shape = RoundedCornerShape(16.dp),
-                                        blurRadius = 60f,
-                                        colors = BlurColors(blendColors = blendColors),
-                                        enabled = true,
-                                    )
-                                } else Modifier
-                            ),
-                        colors = CardDefaults.defaultColors(
-                            if (enableBlur) Color.Transparent else colorScheme.surfaceContainer,
-                            Color.Transparent,
-                        ),
+                            .padding(top = 12.dp),
                     ) {
                         ArrowPreference(
                             title = stringResource(id = R.string.about_version_details),
@@ -504,25 +453,10 @@ private fun AboutContent(
                     }
                     // The generated licence list. Its own card for the same reason as the
                     // provenance above: it is not a place to go, it is a thing to read.
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(horizontal = 12.dp)
-                            .padding(top = 12.dp)
-                            .then(
-                                if (enableBlur) {
-                                    Modifier.textureBlur(
-                                        backdrop = backdrop,
-                                        shape = RoundedCornerShape(16.dp),
-                                        blurRadius = 60f,
-                                        colors = BlurColors(blendColors = blendColors),
-                                        enabled = true,
-                                    )
-                                } else Modifier
-                            ),
-                        colors = CardDefaults.defaultColors(
-                            if (enableBlur) Color.Transparent else colorScheme.surfaceContainer,
-                            Color.Transparent,
-                        ),
+                            .padding(top = 12.dp),
                     ) {
                         ArrowPreference(
                             title = stringResource(id = R.string.about_open_source_license),

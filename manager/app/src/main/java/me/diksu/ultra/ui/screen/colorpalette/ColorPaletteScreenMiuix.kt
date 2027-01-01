@@ -76,6 +76,7 @@ import me.diksu.ultra.ui.theme.rememberDynamicColorScheme
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail
 import me.diksu.ultra.ui.component.LocalOpaqueSurface
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.miuix.ScaleDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.keyColorOptions
@@ -85,7 +86,6 @@ import me.diksu.ultra.ui.util.SecondaryWallpaperPreference
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -177,7 +177,7 @@ fun ColorPaletteScreenMiuix(
                     // The three picture rows sit on their own, above the effect switches: they are
                     // what the rest of the page's look hangs off — the mode follows whether one is
                     // set — so they lead rather than trail the list.
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -186,7 +186,7 @@ fun ColorPaletteScreenMiuix(
                         SecondaryWallpaperPreference()
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -222,7 +222,7 @@ fun ColorPaletteScreenMiuix(
                         )
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -247,7 +247,7 @@ fun ColorPaletteScreenMiuix(
                     // 一言：首页状态卡下面那条语录，属于外观的一部分，和壁纸、界面模式是一类东西。
                     QuoteThemeSettingsMiuix()
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -369,7 +369,7 @@ fun ColorPaletteScreenMiuix(
                         }
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -392,7 +392,7 @@ fun ColorPaletteScreenMiuix(
                         )
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -495,7 +495,7 @@ fun ColorPaletteScreenMiuix(
                         )
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -546,7 +546,7 @@ fun ColorPaletteScreenMiuix(
                         )
                     }
 
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),

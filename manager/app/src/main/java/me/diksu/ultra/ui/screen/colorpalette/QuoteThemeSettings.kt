@@ -14,13 +14,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.material.SegmentedColumn
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.material.SegmentedDropdownItem
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.util.QuoteInterval
 import me.diksu.ultra.ui.util.quoteIntervalLabel
 import me.diksu.ultra.ui.util.rememberQuoteSettingsState
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -43,7 +43,7 @@ import androidx.compose.material3.Text as MaterialText
 @Composable
 fun QuoteThemeSettingsMiuix() {
     val state = rememberQuoteSettingsState()
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .padding(top = 12.dp)
             .fillMaxWidth(),

@@ -642,8 +642,6 @@ fun MainScreen(
         UiMode.Material -> MaterialTheme.colorScheme.surface // Blur is not used in Material, this is just a placeholder
         UiMode.Miuix, UiMode.MiuixStock -> MiuixTheme.colorScheme.surface
     }
-    val blurBackdrop = rememberBlurBackdrop(enableBlur)
-
     // 0.9.5 起 rememberLayerBackdrop 只收底色，不再跑绘制 lambda：
     // 原来 drawRect(surfaceColor) + drawContent() 的写法等价于 backgroundColor。
     val backdrop = rememberLayerBackdrop(backgroundColor = surfaceColor)
@@ -669,6 +667,10 @@ fun MainScreen(
         LocalMainPagerState provides mainPagerState,
         LocalWallpaperBackdrop provides if (uiMode == UiMode.Miuix) pageBackdrop else null,
     ) {
+        // 必须在 LocalWallpaperBackdrop 的作用域里创建：它要把面板的壁纸层当作
+        // underlay，否则 rememberBlurBackdrop 只能退回不透明 surface 底色，整块
+        // 面板会被这层 backdrop 盖成纯黑。
+        val blurBackdrop = rememberBlurBackdrop(enableBlur)
         val contentReady = rememberContentReady()
         // 新版 pagerGestureOverride 要求显式传入 flingBehavior（自己接管翻页时用它
         // 决定松手后的吸附动画），这里用 miuix 提供的弹簧曲线。

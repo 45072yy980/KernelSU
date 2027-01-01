@@ -114,7 +114,6 @@ fun ExecuteModuleActionScreenMiuix(
                 title = state.title ?: stringResource(R.string.action),
                 backdrop = backdrop,
                 scrollBehavior = scrollBehavior,
-                isContentScrolled = scrollState.canScrollBackward,
             )
         },
         popupHost = { },
@@ -191,14 +190,14 @@ private fun TopBar(
     title: String,
     backdrop: LayerBackdrop?,
     scrollBehavior: ScrollBehavior,
-    isContentScrolled: Boolean,
 ) {
     GlassTopAppBar(
         backdrop = backdrop,
         progressiveBlur = true,
         expandable = false,
         scrollBehavior = scrollBehavior,
-        isContentScrolled = isContentScrolled,
+        // 与刷写日志页一致：模块动作日志打开即显示磨砂顶栏。
+        isContentScrolled = true,
         title = title,
         navigationIcon = {
             GlassIconButton(

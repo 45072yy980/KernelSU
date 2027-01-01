@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.drawLayer
+import me.diksu.ultra.ui.component.LocalOpaqueSurface
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -54,15 +56,33 @@ fun BlurredBar(
     blurActive: Boolean = true,
     content: @Composable () -> Unit,
 ) {
+    // 有壁纸的美化版页面：顶栏应该像二级页那样直接磨壁纸，不再压一层 87% 的
+    // 不透明 surface（那正是顶栏看着发黑的原因）。没有壁纸时沿用原来的深色底，
+    // 保证文字在主题渐变上仍然可读。
+    val glassOverWallpaper = LocalWallpaperBackdrop.current != null && rememberWallpaperSet()
+    val tint = if (glassOverWallpaper) {
+        Color.Transparent
+    } else {
+        (LocalOpaqueSurface.current ?: MiuixTheme.colorScheme.surface).copy(0.87f)
+    }
+    // 顶栏盖在内容层上方，而内容层的 backdrop 从顶栏下方才开始录，采样顶栏位置会越界。
+    // 页面壁纸层是整屏录制的，优先用它，顶栏才能磨到正确的画面。
+    // 模糊总开关关着时调用方传进来的 backdrop 是 null，此时整条栏保持原样；
+    // 开关打开时才换用整屏壁纸层采样。
+    val sampleBackdrop = if (backdrop != null) {
+        LocalWallpaperBackdrop.current ?: backdrop
+    } else {
+        null
+    }
     Box(
-        modifier = if (blurActive && backdrop != null) {
+        modifier = if (blurActive && sampleBackdrop != null) {
             Modifier.textureBlur(
-                backdrop = backdrop,
+                backdrop = sampleBackdrop,
                 shape = RectangleShape,
                 blurRadius = 25f,
                 colors = BlurColors(
                     blendColors = listOf(
-                        BlendColorEntry(color = MiuixTheme.colorScheme.surface.copy(0.87f)),
+                        BlendColorEntry(color = tint),
                     ),
                 ),
             )
