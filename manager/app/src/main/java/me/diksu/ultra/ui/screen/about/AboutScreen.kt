@@ -49,6 +49,7 @@ fun AboutScreen() {
         onOpenLink = uriHandler::openUri,
         onOpenLicences = dropUnlessResumed { navigator.push(Route.OpenSourceLicense) },
         onOpenVersionDetails = dropUnlessResumed { navigator.push(Route.VersionDetails) },
+        onOpenEasterEgg = dropUnlessResumed { navigator.push(Route.EasterEggGame) },
     )
 
     when (LocalUiMode.current) {

@@ -2,6 +2,7 @@ package me.diksu.ultra.ui.screen.about
 
 import android.os.Build
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,6 +34,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -96,6 +98,8 @@ fun AboutScreenMiuix(
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
     var logoHeightPx by remember { mutableIntStateOf(0) }
+    var logoTapCount by remember { mutableIntStateOf(0) }
+    var logoTapAt by remember { mutableLongStateOf(0L) }
 
     val scrollProgress by remember {
         derivedStateOf {
@@ -158,6 +162,15 @@ fun AboutScreenMiuix(
                 lazyListState = lazyListState,
                 scrollProgress = scrollProgress,
                 onLogoHeightChanged = { logoHeightPx = it },
+                onLogoTap = {
+                    val now = System.currentTimeMillis()
+                    logoTapCount = if (now - logoTapAt > 1200L) 1 else logoTapCount + 1
+                    logoTapAt = now
+                    if (logoTapCount >= 7) {
+                        logoTapCount = 0
+                        actions.onOpenEasterEgg()
+                    }
+                },
             )
         }
     }
@@ -172,6 +185,7 @@ private fun AboutContent(
     lazyListState: LazyListState,
     scrollProgress: Float,
     onLogoHeightChanged: (Int) -> Unit,
+    onLogoTap: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -283,6 +297,7 @@ private fun AboutContent(
                 modifier = Modifier
                     .size(100.dp)
                     .clipToBounds()
+                    .clickable(onClick = onLogoTap)
                     .graphicsLayer {
                         alpha = 1 - iconProgress
                         scaleX = 1 - (iconProgress * 0.05f)

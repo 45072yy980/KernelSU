@@ -2,6 +2,7 @@ package me.diksu.ultra.ui.screen.about
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +23,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +51,8 @@ fun AboutScreenMaterial(
     actions: AboutScreenActions,
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    var logoTapCount by remember { mutableIntStateOf(0) }
+    var logoTapAt by remember { mutableLongStateOf(0L) }
 
     ExpressiveScaffold(
         topBar = {
@@ -78,6 +86,15 @@ fun AboutScreenMaterial(
                             .size(80.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Color.White)
+                            .clickable {
+                                val now = System.currentTimeMillis()
+                                logoTapCount = if (now - logoTapAt > 1200L) 1 else logoTapCount + 1
+                                logoTapAt = now
+                                if (logoTapCount >= 7) {
+                                    logoTapCount = 0
+                                    actions.onOpenEasterEgg()
+                                }
+                            }
                     ) {
                         Image(
                             painter = painterResource(id = R.drawable.ic_launcher_logo),

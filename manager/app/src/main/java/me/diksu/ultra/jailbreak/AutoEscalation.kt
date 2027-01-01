@@ -5,7 +5,7 @@ import android.util.Log
 import me.diksu.ultra.R
 import me.diksu.ultra.data.repository.SettingsRepositoryImpl
 import me.diksu.ultra.ksuApp
-import me.diksu.ultra.exploit.synopt.SynOptRunner
+import me.diksu.ultra.exploit.ExploitSupport
 import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
 import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.util.DirtyFragExploit
@@ -39,7 +39,6 @@ object AutoEscalation {
     const val METHOD_GHOSTKEY = "ghostkey"
     const val METHOD_GHOSTLOCK = "ghostlock"
     const val METHOD_DIRTYFRAG = "dirtyfrag"
-    const val METHOD_SYNOPT = "synopt"
     const val METHOD_UMH = "umh"
 
     private const val KEY_ORDER = "auto_escalation_order"
@@ -79,13 +78,6 @@ object AutoEscalation {
     private const val MAX_CRASH_STREAK = 2
 
     /** 全部已知方式，顺序即默认优先级。 */
-    /**
-     * SynOpt 暂时不在自动提权里。
-     *
-     * 它会开 VpnService、喷几百个 user key、在竞态里反复发包；在写原语没有
-     * 验证过之前，让它在每次开机时自动跑只会放大风险（用户实测出现重启循环）。
-     * 只能从弹窗手动触发。
-     */
     val ALL_METHODS: List<String> =
         listOf(METHOD_GHOSTKEY, METHOD_GHOSTLOCK, METHOD_DIRTYFRAG, METHOD_UMH)
 
@@ -95,7 +87,6 @@ object AutoEscalation {
         METHOD_GHOSTKEY -> "GhostKey"
         METHOD_GHOSTLOCK -> "ghostlock"
         METHOD_DIRTYFRAG -> "DirtyFrag"
-        METHOD_SYNOPT -> "SynOpt"
         METHOD_UMH -> "UMH"
         else -> method
     }
@@ -104,7 +95,6 @@ object AutoEscalation {
         METHOD_GHOSTKEY -> ksuApp.getString(R.string.ae2_desc_ghostkey)
         METHOD_GHOSTLOCK -> ksuApp.getString(R.string.ae2_desc_ghostlock)
         METHOD_DIRTYFRAG -> ksuApp.getString(R.string.ae2_desc_dirtyfrag)
-        METHOD_SYNOPT -> ksuApp.getString(R.string.ae2_desc_synopt)
         METHOD_UMH -> ksuApp.getString(R.string.ae2_desc_umh)
         else -> ""
     }
@@ -319,15 +309,18 @@ object AutoEscalation {
             .putInt(KEY_CRASH_STREAK, 0).apply()
     }
 
-    /** 某个方式在这台设备上是否可用（二进制是否随包内置）。 */
+    /** 某个方式在这台设备上是否可用（内核已适配且载荷随包内置）。 */
     fun isAvailable(context: Context, method: String): Boolean = when (method) {
-        METHOD_GHOSTKEY -> GhostKeyRunner(context).canRunAutomatically()
-        METHOD_GHOSTLOCK -> JailbreakExploit.isAvailable(context)
-        METHOD_DIRTYFRAG -> DirtyFragExploit.isAvailable(context)
-        METHOD_SYNOPT -> false   // 见 ALL_METHODS 注释：不参与自动提权
-        METHOD_UMH -> UmhRunner.isAvailable(context)
+        METHOD_GHOSTKEY -> ExploitSupport.isGhostKeyAvailable(context) && GhostKeyRunner(context).canRunAutomatically()
+        METHOD_GHOSTLOCK -> ExploitSupport.isGhostLockAvailable(context)
+        METHOD_DIRTYFRAG -> ExploitSupport.isDirtyFragAvailable(context)
+        METHOD_UMH -> ExploitSupport.isUmhAvailable(context)
         else -> false
     }
+
+    /** 只列出这台设备真正适配的方式，供 UI 隐藏不可用项。 */
+    fun availableMethods(context: Context): List<String> =
+        ALL_METHODS.filter { isAvailable(context, it) }
 
     data class Outcome(
         val success: Boolean,
@@ -397,13 +390,6 @@ object AutoEscalation {
                             managerPackage = context.packageName,
                             onLog = { line -> stagedLog(line) },
                         ).success
-
-                        METHOD_SYNOPT -> {
-                            val r = SynOptRunner(context).run(SynOptRunner.Phase.LEAK, onLog = stagedLog)
-                            if (r.ok) onLog(ksuApp.getString(R.string.ae2_synopt_partial))
-                            // 泄露不等于提权；ROOT 段没有实机验证前不在这里报成功。
-                            false
-                        }
                         else -> false
                     }
                 } catch (t: Throwable) {

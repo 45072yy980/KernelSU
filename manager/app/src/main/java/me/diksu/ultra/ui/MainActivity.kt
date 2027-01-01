@@ -91,6 +91,7 @@ import me.diksu.ultra.ui.navigation3.Navigator
 import me.diksu.ultra.ui.navigation3.Route
 import me.diksu.ultra.ui.navigation3.rememberNavigator
 import me.diksu.ultra.ui.screen.about.AboutScreen
+import me.diksu.ultra.ui.screen.easteregg.EasterEggGameScreen
 import me.diksu.ultra.ui.screen.about.OpenSourceLicenseScreen
 import me.diksu.ultra.ui.screen.about.VersionDetailsScreen
 import me.diksu.ultra.ui.screen.backup.BackupScreen
@@ -385,6 +386,7 @@ open class MainActivity : ComponentActivity() {
                             }) {
                             entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.About>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { AboutScreen() } }
+                            entry<Route.EasterEggGame>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { EasterEggGameScreen() } }
                             entry<Route.VersionDetails>(swipeDismiss = swipeDismiss) {
                                 SecondaryPageBackground { VersionDetailsScreen() }
                             }

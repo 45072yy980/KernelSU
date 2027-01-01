@@ -1,10 +1,6 @@
 package me.diksu.ultra.ui.screen.flash
 
-import android.content.Intent
-import android.net.VpnService
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,32 +82,6 @@ fun FlashScreen(
         }
     }
 
-    // SynOpt 要先拿到 tun 才能投递报文。VpnService.prepare() 非空时必须由
-    // Activity 弹系统授权框 —— 之前直接在 flashIt() 里报错，用户根本没有
-    // 机会授权，看到的就是“需要先授权 VPN 通道”。
-    var vpnConsentReady by remember { mutableStateOf(false) }
-    val vpnConsentLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        vpnConsentReady = result.resultCode == android.app.Activity.RESULT_OK
-        if (!vpnConsentReady) {
-            logContent.append(context.getString(R.string.misc_vpn_denied) + "\n")
-            text = text + context.getString(R.string.misc_vpn_denied) + "\n"
-            flashingStatus = FlashingStatus.FAILED
-        }
-    }
-
-    LaunchedEffect(flashIt, flashingEnabled) {
-        if (flashIt !is FlashIt.SynOpt || !flashingEnabled) return@LaunchedEffect
-        if (vpnConsentReady) return@LaunchedEffect
-        val intent: Intent? = VpnService.prepare(context)
-        if (intent == null) {
-            vpnConsentReady = true
-        } else {
-            vpnConsentLauncher.launch(intent)
-        }
-    }
-
     FlashEffect(
         flashIt = flashIt,
         text = text,
@@ -122,7 +92,7 @@ fun FlashScreen(
             flashingStatus = status
             if (flashIt is FlashIt.FlashModules) onModuleFlashFinished()
         },
-        enabled = flashingEnabled && (flashIt !is FlashIt.SynOpt || vpnConsentReady),
+        enabled = flashingEnabled,
     )
 
     val state = FlashUiState(
@@ -133,8 +103,7 @@ fun FlashScreen(
         rebootLabelRes = if (softReboot) R.string.reboot_soft else R.string.reboot,
         isJailbreak = flashIt is FlashIt.JailbreakExploit ||
             flashIt is FlashIt.DirtyFrag ||
-            flashIt is FlashIt.Umh ||
-            flashIt is FlashIt.SynOpt,
+            flashIt is FlashIt.Umh,
         waitingForKeys = waitingForKeys,
     )
     val actions = FlashScreenActions(

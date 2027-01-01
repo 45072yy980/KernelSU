@@ -111,6 +111,7 @@ private class EscalationState(
     val crash: AutoEscalation.CrashEvidence?,
     val running: Boolean,
     val log: List<String>,
+    val availableMethods: List<String>,
 )
 
 @Composable
@@ -123,6 +124,7 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
     var log by remember { mutableStateOf(listOf<String>()) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val availableMethods = remember(context) { AutoEscalation.availableMethods(context) }
 
     // stringResource 只能在 @Composable 上下文里调。下面 onRun 是普通 lambda、
     // 里面还有 scope.launch 协程，都不是 Composable 上下文，所以文案在这里
@@ -185,6 +187,7 @@ private fun rememberEscalationState(): Pair<EscalationState, EscalationActions> 
         crash = crash,
         running = running,
         log = log,
+        availableMethods = availableMethods,
     )
     return state to actions
 }
@@ -290,7 +293,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                             color = colorScheme.onSurfaceVariantSummary,
                         )
                     }
-                    AutoEscalation.ALL_METHODS.forEach { method ->
+                    state.availableMethods.forEach { method ->
                         val index = state.order.indexOf(method)
                         val selected = index >= 0
                         Row(
@@ -511,7 +514,7 @@ private fun AutoEscalationMaterial(onBack: () -> Unit) {
                             )
                         }
                         HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
-                        AutoEscalation.ALL_METHODS.forEachIndexed { methodIndex, method ->
+                        state.availableMethods.forEachIndexed { methodIndex, method ->
                             if (methodIndex > 0) {
                                 HorizontalDivider(color = scheme.outlineVariant.copy(alpha = 0.5f))
                             }

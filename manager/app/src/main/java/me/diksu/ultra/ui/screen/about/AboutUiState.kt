@@ -20,4 +20,6 @@ data class AboutScreenActions(
     val onOpenLicences: () -> Unit = {},
     /** Opens the page listing manager / kernel module / ksud versions side by side. */
     val onOpenVersionDetails: () -> Unit = {},
+    /** 连续点击图标进入隐藏小游戏。 */
+    val onOpenEasterEgg: () -> Unit = {},
 )

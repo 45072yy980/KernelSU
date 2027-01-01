@@ -20,16 +20,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
 import me.diksu.ultra.magica.MagicaService
+import me.diksu.ultra.exploit.ExploitSupport
+import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.dialog.JailbreakDialog
-import me.diksu.ultra.ui.component.dialog.SynOptModeDialog
 import me.diksu.ultra.ui.component.dialog.rememberLoadingDialog
-import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
-import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.screen.flash.FlashIt
-import me.diksu.ultra.ui.util.DirtyFragExploit
-import me.diksu.ultra.ui.util.JailbreakExploit
 import me.diksu.ultra.ui.navigation3.Navigator
 import me.diksu.ultra.ui.navigation3.Route
 import me.diksu.ultra.ui.viewmodel.HomeViewModel
@@ -52,13 +49,12 @@ fun HomePager(
     // two explicit buttons (exploit / manual install); tapping outside or the
     // back gesture only closes it and must NOT fall through to the install page.
     var jailbreakChooserShown by rememberSaveable { mutableStateOf(false) }
-    var synOptChooserShown by rememberSaveable { mutableStateOf(false) }
 
     JailbreakDialog(
         show = jailbreakChooserShown,
         onExploit = {
             jailbreakChooserShown = false
-            if (!JailbreakExploit.isAvailable(context)) {
+            if (!ExploitSupport.isGhostLockAvailable(context)) {
                 Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
             } else {
                 navigator.push(Route.Flash(FlashIt.JailbreakExploit))
@@ -68,7 +64,7 @@ fun HomePager(
             jailbreakChooserShown = false
             // 第二条路：DirtyFrag 的利用链同样内置在本应用里，
             // 走同一个进度页，只是换一个二进制。
-            if (!DirtyFragExploit.isAvailable(context)) {
+            if (!ExploitSupport.isDirtyFragAvailable(context)) {
                 Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
             } else {
                 navigator.push(Route.Flash(FlashIt.DirtyFrag))
@@ -77,7 +73,7 @@ fun HomePager(
         onUmh = {
             jailbreakChooserShown = false
             // CVE-2026-143204：应用域 UMH 链，只有随包 profile 匹配当前内核时才可用。
-            if (!UmhRunner.isAvailable(context)) {
+            if (!ExploitSupport.isUmhAvailable(context)) {
                 Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
             } else {
                 navigator.push(Route.Flash(FlashIt.Umh))
@@ -88,7 +84,7 @@ fun HomePager(
             // 月虹的 GhostKey（CVE-2026-98260）：需要 Shizuku 的 shell 身份做 ftrace 校准。
             val runner = GhostKeyRunner(context)
             when {
-                !runner.isSupported() ->
+                !ExploitSupport.isGhostKeyAvailable(context) ->
                     Toast.makeText(context, R.string.jailbreak_exploit_unavailable, Toast.LENGTH_LONG).show()
                 // 同一开机只允许注入一次：重复注入会把内核 cred 引用计数打穿，
                 // 之后任意进程 fork 都可能 panic。这里直接拦住，别让用户白点。
@@ -96,12 +92,6 @@ fun HomePager(
                     Toast.makeText(context, R.string.jailbreak_ghostkey_already_injected, Toast.LENGTH_LONG).show()
                 else -> navigator.push(Route.Flash(FlashIt.GhostKey))
             }
-        },
-        onSynOpt = {
-            jailbreakChooserShown = false
-            // SynOpt 有两种跑法：只解基址（安全）和真的写内核（会改内核）。
-            // 让用户在这里明确选，而不是进到进度页再报错。
-            synOptChooserShown = true
         },
         onManualInstall = {
             jailbreakChooserShown = false
@@ -111,21 +101,6 @@ fun HomePager(
             // Just close the chooser; do not navigate anywhere.
             jailbreakChooserShown = false
         },
-    )
-
-    SynOptModeDialog(
-        show = synOptChooserShown,
-        onProbe = {
-            synOptChooserShown = false
-            navigator.push(Route.Flash(FlashIt.SynOpt(allowWrite = false)))
-        },
-        onWrite = {
-            // 写路径已硬关闭（见 AutoEscalation 注释与载荷里的 --allow-write），
-            // 点了也只会跑只读探测，这里保留入口是为了不破坏已有的导航分支。
-            synOptChooserShown = false
-            navigator.push(Route.Flash(FlashIt.SynOpt(allowWrite = false)))
-        },
-        onCancel = { synOptChooserShown = false },
     )
 
     if (isCurrentPage) {

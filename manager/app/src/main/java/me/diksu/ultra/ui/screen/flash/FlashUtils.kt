@@ -39,10 +39,10 @@ import me.diksu.ultra.ksuApp
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.util.FlashResult
-import me.diksu.ultra.exploit.synopt.SynOptRunner
 import me.diksu.ultra.exploit.ghostkey.GhostKeyRunner
-import me.diksu.ultra.exploit.umh.UmhRunner
 import me.diksu.ultra.ui.util.DirtyFragExploit
+import me.diksu.ultra.exploit.umh.UmhRunner
+import me.diksu.ultra.exploit.ExploitSupport
 import me.diksu.ultra.ui.util.JailbreakExploit as JailbreakExploitRunner
 import me.diksu.ultra.ui.util.LkmSelection
 import me.diksu.ultra.ui.util.downloadBoot
@@ -144,25 +144,6 @@ sealed class FlashIt : Parcelable {
     data object Umh : FlashIt()
 
     /**
-     * CVE-2026-98432：ireq_opt 的 use-after-free。
-     *
-     * 与另外两条链最大的不同是它**没有 root 可用**（本来就是来拿 root 的），
-     * 也不能开 raw socket，所以要先起 VpnService 拿 tun，再让载荷把伪造的
-     * 入站报文投进内核。
-     */
-    @Parcelize
-    data class SynOpt(
-        /**
-         * 是否真的写内核。
-         *
-         * 默认 false：只跑到解基址 + 构造写原语，不碰内核。
-         * true 时越界写会真的发生（16 字节），在 CONFIG_PANIC_ON_OOPS=y 的
-         * 机器上写错就是重启 —— 所以必须由用户在确认框里显式选择。
-         */
-        val allowWrite: Boolean = false,
-    ) : FlashIt()
-
-    /**
      * 月虹的 GhostKey（CVE-2026-98260）：先校准 KASLR/page_offset，再注入、
      * 拉起 rootd，最后可选做 KernelSU 接管。校准必须走 Shizuku 的 shell 身份，
      * 应用进程没有 tracefs 权限。
@@ -226,7 +207,7 @@ fun flashIt(
         FlashIt.DirtyFrag -> {
             onStdout("==== jailbreak (DirtyFrag) ====")
             val appContext = ksuApp.applicationContext
-            if (!DirtyFragExploit.isAvailable(appContext)) {
+            if (!ExploitSupport.isDirtyFragAvailable(appContext)) {
                 onStderr("exploit binary not bundled for this ABI")
                 FlashResult(1, "exploit binary not bundled", false)
             } else {
@@ -243,7 +224,7 @@ fun flashIt(
         FlashIt.Umh -> {
             onStdout("==== jailbreak (UMH / CVE-2026-143204) ====")
             val appContext = ksuApp.applicationContext
-            if (!UmhRunner.isAvailable(appContext)) {
+            if (!ExploitSupport.isUmhAvailable(appContext)) {
                 val why = "这颗内核没有对应的 UMH profile，或载荷缺失"
                 onStderr(why)
                 FlashResult(1, why, false)
@@ -266,7 +247,7 @@ fun flashIt(
             onStdout("==== jailbreak (GhostKey / 98260) ====")
             val appContext = ksuApp.applicationContext
             val runner = GhostKeyRunner(appContext)
-            if (!runner.isSupported()) {
+            if (!ExploitSupport.isGhostKeyAvailable(appContext)) {
                 val why = "这颗内核没有对应的 GhostKey profile，或载荷缺失"
                 onStderr(why)
                 FlashResult(1, why, false)
@@ -296,47 +277,10 @@ fun flashIt(
             }
         }
 
-        is FlashIt.SynOpt -> {
-            onStdout("==== jailbreak (SynOpt) ====")
-            val appContext = ksuApp.applicationContext
-            val runner = SynOptRunner(appContext)
-            // VPN 授权由 FlashScreen 在执行前用系统对话框拿到；走到这里
-            // 还没授权说明用户刚在系统框里点了拒绝，或授权被系统撤销。
-            val prep = runner.prepareIntent()
-            if (prep != null) {
-                val why = "VPN 通道尚未授权（系统对话框可能被拒绝），SynOpt 无法投递报文"
-                onStderr(why)
-                FlashResult(1, why, false)
-            } else if (!runner.isSupported()) {
-                val why = "这颗内核没有对应偏移表，未适配"
-                onStderr(why)
-                FlashResult(1, why, false)
-            } else {
-                // 跑到 root 阶段（解基址 + 构造写原语），但默认不真的写内核。
-                val result = runner.run(
-                    phase = SynOptRunner.Phase.ROOT,
-                    allowWrite = flashIt.allowWrite,
-                ) { line -> onStdout(line) }
-                if (result.ok) {
-                    val why = if (flashIt.allowWrite) {
-                        "SynOpt 已完成一次越界写；还没有取得 root（写原语未定向到 cred）"
-                    } else {
-                        "SynOpt 探测完成：基址已解出，未写内核，还没有取得 root"
-                    }
-                    onStderr(why)
-                    FlashResult(1, why, false)
-                } else {
-                    val why = "${result.stage}：${result.message}"
-                    onStderr(why)
-                    FlashResult(1, why, false)
-                }
-            }
-        }
-
         FlashIt.JailbreakExploit -> {
             onStdout("==== jailbreak (exploit) ====")
             val appContext = ksuApp.applicationContext
-            if (!JailbreakExploitRunner.isAvailable(appContext)) {
+            if (!ExploitSupport.isGhostLockAvailable(appContext)) {
                 onStderr("exploit binary not bundled for this ABI")
                 FlashResult(1, "exploit binary not bundled", false)
             } else {
