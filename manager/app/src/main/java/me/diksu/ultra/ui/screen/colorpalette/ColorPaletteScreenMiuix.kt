@@ -80,6 +80,7 @@ import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.keyColorOptions
 import me.diksu.ultra.ui.util.BlurredBar
 import me.diksu.ultra.ui.util.HomeWallpaperPreference
+import me.diksu.ultra.ui.util.SecondaryWallpaperPreference
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.BasicComponent
@@ -181,6 +182,7 @@ fun ColorPaletteScreenMiuix(
                             .fillMaxWidth(),
                     ) {
                         HomeWallpaperPreference()
+                        SecondaryWallpaperPreference()
                     }
 
                     Card(

@@ -709,4 +709,7 @@
     <string name="kernel_tools_tab_uts">UTS 視圖</string>
     <string name="kernel_tools_tab_spoof">CPU 與版本</string>
     <string name="kernel_tools_tab_umount">Umount 路徑</string>
+    <string name="secondary_wallpaper">二級介面背景圖</string>
+    <string name="secondary_wallpaper_summary">選一張圖做設定等二級介面的背景</string>
+    <string name="secondary_wallpaper_clear">清除二級介面背景圖</string>
 </resources>

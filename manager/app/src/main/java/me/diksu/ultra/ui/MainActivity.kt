@@ -172,6 +172,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import me.diksu.ultra.ui.util.HomeWallpaperStore
+import me.diksu.ultra.ui.util.SecondaryWallpaperStore
 import me.diksu.ultra.ui.util.rememberPanelFill
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.util.VideoBackdrop
@@ -456,23 +457,68 @@ open class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) { navDisplay() }
 
-                        UiMode.Miuix, UiMode.MiuixStock -> Scaffold {
-                            // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
-                            // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
-                            // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
-                            //
-                            // LocalPageBackdrop 还必须真的挂到 layerBackdrop 上才会采到
-                            // 页面画面；只提供 CompositionLocal 而不挂 modifier，玻璃层
-                            // 是空的，弹窗就变成透明文字直接贴在页面上。
-                            val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
-                            CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
-                                GlassMenuHost {
+                        UiMode.Miuix, UiMode.MiuixStock -> {
+                            // 美化版二级界面背景：主题设置里单独选一张图，所有非主页面路由
+                            // 都铺在这张图上面；把 surface 设为透明，让各页自己的
+                            // MiuixScaffold（默认 containerColor = surface）透出背景，
+                            // 卡片仍用 surfaceContainer 保持可读。
+                            val secondaryContext = LocalContext.current
+                            val currentRoute = navigator.current()
+                            val isSecondaryRoute = uiMode == UiMode.Miuix &&
+                                currentRoute != Route.Main &&
+                                currentRoute != Route.Home &&
+                                currentRoute != Route.SuperUser &&
+                                currentRoute != Route.Module &&
+                                currentRoute != Route.Settings
+                            val secondaryVersion = SecondaryWallpaperStore.version
+                            val secondaryWallpaper = remember(secondaryContext, secondaryVersion, isSecondaryRoute) {
+                                if (isSecondaryRoute) {
+                                    SecondaryWallpaperStore.load(secondaryContext)
+                                } else {
+                                    null
+                                }
+                            }
+                            val baseColors = MiuixTheme.colorScheme
+                            val pageColors = if (secondaryWallpaper != null) {
+                                baseColors.copy(surface = Color.Transparent)
+                            } else {
+                                baseColors
+                            }
+                            Box(modifier = Modifier.fillMaxSize()) {
+                                if (secondaryWallpaper != null) {
+                                    Image(
+                                        bitmap = secondaryWallpaper,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxSize(),
+                                    )
                                     Box(
-                                        Modifier.then(
-                                            if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
+                                        modifier = Modifier.fillMaxSize().background(
+                                            Color.Black.copy(alpha = BackgroundDim.value.floatValue)
                                         )
-                                    ) {
-                                        navDisplay()
+                                    )
+                                }
+                                MiuixTheme(colors = pageColors, textStyles = MiuixTheme.textStyles) {
+                                    Scaffold(modifier = Modifier.fillMaxSize()) {
+                                        // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
+                                        // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
+                                        // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
+                                        //
+                                        // LocalPageBackdrop 还必须真的挂到 layerBackdrop 上才会采到
+                                        // 页面画面；只提供 CompositionLocal 而不挂 modifier，玻璃层
+                                        // 是空的，弹窗就变成透明文字直接贴在页面上。
+                                        val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
+                                        CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
+                                            GlassMenuHost {
+                                                Box(
+                                                    Modifier.then(
+                                                        if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
+                                                    )
+                                                ) {
+                                                    navDisplay()
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }

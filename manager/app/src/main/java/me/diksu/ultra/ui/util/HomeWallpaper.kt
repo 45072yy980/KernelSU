@@ -49,14 +49,27 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 
-/** Whether the reader has put a picture behind the pages: the switch the app's mode follows. */
+/** Whether the home page has its own picture (file or video): panel fill and home glass follow this. */
 @Composable
-fun rememberWallpaperSet(): Boolean {
+fun rememberHomeWallpaperSet(): Boolean {
     val context = LocalContext.current
     val version = HomeWallpaperStore.version
     return remember(context, version) {
         HomeWallpaperStore.file(context).exists() ||
             HomeWallpaperStore.videoFile(context).exists()
+    }
+}
+
+/** Whether the reader has put a picture behind any page (home or secondary): the switch the app's mode follows. */
+@Composable
+fun rememberWallpaperSet(): Boolean {
+    val context = LocalContext.current
+    val version = HomeWallpaperStore.version
+    val secondaryVersion = SecondaryWallpaperStore.version
+    return remember(context, version, secondaryVersion) {
+        HomeWallpaperStore.file(context).exists() ||
+            HomeWallpaperStore.videoFile(context).exists() ||
+            SecondaryWallpaperStore.file(context).exists()
     }
 }
 
@@ -71,7 +84,7 @@ fun rememberWallpaperSet(): Boolean {
  */
 @Composable
 fun rememberPanelFill(): Float =
-    if (rememberWallpaperSet()) HomeWallpaperStore.PANEL_FILL
+    if (rememberHomeWallpaperSet()) HomeWallpaperStore.PANEL_FILL
     else HomeWallpaperStore.NO_WALLPAPER_PANEL_FILL
 
 /**
@@ -427,6 +440,47 @@ object HomeWallpaperStore {
         videoFile(context).delete()
         version++
     }
+
+    /** Copies [uri] into [target], shrunk and cropped, for the secondary-page backdrop. */
+    internal fun saveToFile(
+        context: Context,
+        uri: Uri,
+        target: File,
+        aspect: Float,
+        biasX: Float,
+        biasY: Float,
+        zoom: Float,
+    ): Boolean = copyIn(context, uri, target, aspect, biasX, biasY, zoom)
+}
+
+/**
+ * The picture behind pushed/secondary pages in the polished (Miuix) build.
+ * Kept separate from the home wallpaper so either can be chosen or cleared on its own.
+ */
+object SecondaryWallpaperStore {
+    private const val NAME = "secondary-wallpaper.jpg"
+
+    var version by mutableIntStateOf(0)
+        private set
+
+    fun file(context: Context): File = File(context.filesDir, NAME)
+
+    fun load(context: Context): ImageBitmap? = HomeWallpaperStore.load(file(context))
+
+    fun save(
+        context: Context,
+        uri: Uri,
+        aspect: Float,
+        biasX: Float,
+        biasY: Float,
+        zoom: Float,
+    ): Boolean = HomeWallpaperStore.saveToFile(context, uri, file(context), aspect, biasX, biasY, zoom)
+        .also { if (it) version++ }
+
+    fun clear(context: Context) {
+        file(context).delete()
+        version++
+    }
 }
 
 /** The appearance setting that picks or clears the picture [HomeWallpaperStore] serves. */
@@ -554,6 +608,52 @@ fun HomeWallpaperPreference() {
                         if (path != null && path.contains("video-frame.jpg")) {
                             java.io.File(path).delete()
                         }
+                    }
+                }
+            },
+        )
+    }
+}
+
+/** The theme setting that picks or clears the picture behind secondary (pushed) pages. */
+@Composable
+fun SecondaryWallpaperPreference() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pending by remember { mutableStateOf<Uri?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) pending = uri
+    }
+
+    ArrowPreference(
+        title = stringResource(id = R.string.secondary_wallpaper),
+        summary = stringResource(id = R.string.secondary_wallpaper_summary),
+        startAction = {},
+        onClick = {
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        },
+    )
+    ArrowPreference(
+        title = stringResource(id = R.string.secondary_wallpaper_clear),
+        startAction = {},
+        onClick = { SecondaryWallpaperStore.clear(context) },
+    )
+
+    val open = pending
+    if (open != null) {
+        val aspect = HomeWallpaperStore.WALLPAPER_ASPECT
+        CropDialog(
+            uri = open,
+            aspect = aspect,
+            onDismiss = { pending = null },
+            onConfirm = { biasX, biasY, zoom ->
+                pending = null
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        SecondaryWallpaperStore.save(
+                            context, open, aspect, biasX, biasY, zoom,
+                        )
                     }
                 }
             },

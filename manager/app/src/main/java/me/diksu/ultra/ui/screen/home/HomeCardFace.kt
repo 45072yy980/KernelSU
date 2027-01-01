@@ -10,7 +10,7 @@ import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.miuix.SoftLightCardBackground
 import me.diksu.ultra.ui.theme.LocalHomeCardBlur
-import me.diksu.ultra.ui.util.rememberWallpaperSet
+import me.diksu.ultra.ui.util.rememberHomeWallpaperSet
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 @Composable
 fun BoxScope.HomeCardFace(shape: Shape) {
     if (LocalUiMode.current != UiMode.Miuix) return
-    val wallpaper = rememberWallpaperSet()
+    val wallpaper = rememberHomeWallpaperSet()
     val blurOn = LocalHomeCardBlur.current
     if (wallpaper && blurOn) {
         SoftLightCardBackground(shape = shape)

@@ -1193,4 +1193,7 @@
     <string name="kernel_tools_tab_uts">UTS view</string>
     <string name="kernel_tools_tab_spoof">CPU &amp; version</string>
     <string name="kernel_tools_tab_umount">Umount paths</string>
+    <string name="secondary_wallpaper">Secondary page background</string>
+    <string name="secondary_wallpaper_summary">Pick a picture for settings and other secondary pages</string>
+    <string name="secondary_wallpaper_clear">Clear secondary page background</string>
 </resources>

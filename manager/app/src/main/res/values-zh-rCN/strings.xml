@@ -1156,4 +1156,7 @@
     <string name="kernel_tools_tab_uts">UTS 视图</string>
     <string name="kernel_tools_tab_spoof">CPU 与版本</string>
     <string name="kernel_tools_tab_umount">Umount 路径</string>
+    <string name="secondary_wallpaper">二级界面背景图</string>
+    <string name="secondary_wallpaper_summary">选一张图做设置等二级界面的背景</string>
+    <string name="secondary_wallpaper_clear">清除二级界面背景图</string>
 </resources>
