@@ -44,13 +44,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.isMiuixFamily
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 /**
@@ -134,7 +135,8 @@ private fun HideManagerDialogMiuix(
     onRestore: () -> Unit,
 ) {
     val state = rememberHideManagerState(defaultName)
-    OverlayDialog(
+    GlassDialog(
+        backdrop = LocalPageBackdrop.current,
         show = true,
         title = stringResource(R.string.settings_hide_manager),
         onDismissRequest = onDismiss,

@@ -19,11 +19,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 @Composable
 fun HandleWebUIEventMiuix(
@@ -33,8 +34,13 @@ fun HandleWebUIEventMiuix(
     when (val event = webUIState.uiEvent) {
         is WebUIEvent.ShowAlert -> {
             val showDialog = remember(event) { mutableStateOf(true) }
-            WindowDialog(
+            GlassDialog(
+                backdrop = LocalPageBackdrop.current,
                 show = showDialog.value,
+                onDismissRequest = {
+                    webUIState.onAlertResult()
+                    showDialog.value = false
+                },
                 content = {
                     Column {
                         Text(event.message)
@@ -55,7 +61,8 @@ fun HandleWebUIEventMiuix(
 
         is WebUIEvent.ShowConfirm -> {
             val showDialog = remember(event) { mutableStateOf(true) }
-            WindowDialog(
+            GlassDialog(
+                backdrop = LocalPageBackdrop.current,
                 show = showDialog.value,
                 onDismissRequest = { webUIState.onConfirmResult(false) },
                 content = {
@@ -93,7 +100,8 @@ fun HandleWebUIEventMiuix(
         is WebUIEvent.ShowPrompt -> {
             val showDialog = remember(event) { mutableStateOf(true) }
             val state = rememberTextFieldState(event.defaultValue)
-            WindowDialog(
+            GlassDialog(
+                backdrop = LocalPageBackdrop.current,
                 show = showDialog.value,
                 onDismissRequest = { webUIState.onPromptResult(null) },
                 content = {

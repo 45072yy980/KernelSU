@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.parcelize.Parcelize
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ksuApp
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
@@ -58,7 +59,7 @@ import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 enum class FlashingStatus {
@@ -435,7 +436,8 @@ fun JailbreakFlashWarningDialog(
     }
 
     if (LocalUiMode.current.isMiuixFamily) {
-        OverlayDialog(
+        GlassDialog(
+            backdrop = LocalPageBackdrop.current,
             show = true,
             title = stringResource(android.R.string.dialog_alert_title),
             onDismissRequest = onDismiss,

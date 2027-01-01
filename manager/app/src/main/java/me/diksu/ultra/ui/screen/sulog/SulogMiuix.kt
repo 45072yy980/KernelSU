@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.ScrollToTopOnChange
 import me.diksu.ultra.ui.component.SearchStatus
 import me.diksu.ultra.ui.component.miuix.GlassMenuButton
@@ -73,7 +74,6 @@ import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.util.verticalOnly
 import me.diksu.ultra.ui.util.withContentPadding
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
@@ -288,7 +288,7 @@ private fun SulogBrowseList(
         }
 
         item {
-            Card(
+            MiuixGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
@@ -411,7 +411,7 @@ private fun SulogEntryCard(
     entry: SulogEntry,
     onClick: () -> Unit,
 ) {
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)

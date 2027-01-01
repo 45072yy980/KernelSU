@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.LkmSelection
@@ -50,7 +51,6 @@ import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -122,7 +122,7 @@ internal fun InstallScreenMiuix(
                 overscrollEffect = null,
             ) {
                 item {
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         SelectInstallMethod(
@@ -148,7 +148,7 @@ internal fun InstallScreenMiuix(
                         } else {
                             uiState.partitionSelectionIndex
                         }
-                        Card(
+                        MiuixGlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp),
@@ -179,7 +179,7 @@ internal fun InstallScreenMiuix(
                         enter = expandVertically(),
                         exit = shrinkVertically()
                     ) {
-                        Card(
+                        MiuixGlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 12.dp),
@@ -192,7 +192,7 @@ internal fun InstallScreenMiuix(
                             )
                         }
                     }
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp),
@@ -238,7 +238,7 @@ internal fun InstallScreenMiuix(
                             }
                         )
                     }
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp),

@@ -80,6 +80,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.data.model.RepoModule
 import me.diksu.ultra.data.model.RepoRelease
 import me.diksu.ultra.ui.component.ScrollToTopOnChange
@@ -109,7 +110,6 @@ import me.diksu.ultra.ui.util.rememberTopBarOverlap
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.util.verticalOnly
 import me.diksu.ultra.ui.util.withContentPadding
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
@@ -320,7 +320,7 @@ fun ModuleRepoScreenMiuix(
                         items(items = state.modules, key = { it.moduleId }, contentType = { "module" }) { module ->
                             val moduleAuthor = stringResource(id = R.string.module_author)
 
-                            Card(
+                            MiuixGlassCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(horizontal = 12.dp)
@@ -415,7 +415,7 @@ fun ModuleRepoScreenMiuix(
                     Spacer(Modifier.height(6.dp))
                 }
                 items(state.searchResults, key = { it.moduleId }, contentType = { "module" }) { module ->
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 12.dp)
@@ -724,7 +724,7 @@ private fun ReleasesPage(
             }
         }
         items(items = detail.releases, key = { "release_${it.tag}" }, contentType = { "release" }) { rel ->
-            Card(
+            MiuixGlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp)
@@ -975,7 +975,7 @@ private fun InfoRowMiuix(
 private fun InfoCardMiuix(title: String, verticalPadding: Dp = 16.dp, rows: List<@Composable () -> Unit>) {
     if (rows.isEmpty()) return
     SmallTitle(text = title, modifier = Modifier.padding(top = 6.dp))
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp)

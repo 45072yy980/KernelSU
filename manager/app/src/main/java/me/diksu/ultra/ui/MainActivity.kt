@@ -57,7 +57,6 @@ import androidx.compose.ui.unit.IntSize
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -285,25 +284,16 @@ open class MainActivity : ComponentActivity() {
                 onDispose { }
             }
 
-            // 美化版（Miuix）把系统状态栏收起来，顶部信息交给页面自己的顶栏；
-            // 切回原版/Material 时再放回来，别的应用不受影响。
+            // 状态栏保持显示：美化版以前会把系统状态栏收起来，导致顶部内容和
+            // 挖孔/状态栏图标打架，也让页面顶栏高度不稳定。现在所有模式都保留
+            // 系统状态栏，只在离开时确保它没有被隐藏。
             val rootView = LocalView.current
             val hostActivity = LocalActivity.current
             DisposableEffect(uiMode, rootView) {
                 val window = hostActivity?.window
                 val controller = window?.let { WindowCompat.getInsetsController(it, rootView) }
-                if (controller != null) {
-                    if (uiMode == UiMode.Miuix) {
-                        controller.systemBarsBehavior =
-                            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-                        controller.hide(WindowInsetsCompat.Type.statusBars())
-                    } else {
-                        controller.show(WindowInsetsCompat.Type.statusBars())
-                    }
-                }
-                onDispose {
-                    controller?.show(WindowInsetsCompat.Type.statusBars())
-                }
+                controller?.show(WindowInsetsCompat.Type.statusBars())
+                onDispose { }
             }
 
             val navigator = rememberNavigator(Route.Main)

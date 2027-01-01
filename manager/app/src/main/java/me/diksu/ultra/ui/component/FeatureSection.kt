@@ -35,6 +35,7 @@ import me.diksu.ultra.ui.component.material.SegmentedRadioItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
@@ -42,7 +43,6 @@ import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -182,7 +182,7 @@ fun FeatureSectionTitle(text: String) {
 @Composable
 fun FeatureCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     if (LocalUiMode.current.isMiuixFamily) {
-        MiuixCard(modifier = modifier.padding(top = 12.dp).fillMaxWidth()) {
+        MiuixGlassCard(modifier = modifier.padding(top = 12.dp).fillMaxWidth()) {
             Column { content() }
         }
     } else {

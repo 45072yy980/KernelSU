@@ -14,6 +14,7 @@ import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardColors
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PressFeedbackType
@@ -33,6 +34,8 @@ fun MiuixGlassCard(
     showIndication: Boolean = false,
     pressFeedbackType: PressFeedbackType = PressFeedbackType.None,
     insideMargin: PaddingValues = PaddingValues(0.dp),
+    /** 调用方自带的底色；非空时覆盖玻璃默认透明色，便于从普通 Card 平滑迁移。 */
+    colors: CardColors? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val backdrop = LocalWallpaperBackdrop.current
@@ -41,15 +44,20 @@ fun MiuixGlassCard(
         rememberWallpaperSet() &&
         backdrop != null
     val shape = RoundedCornerShape(cornerRadius)
+    val explicitColors = colors
+    // 调用方传了不透明自定义底色时以它为准；传的若是透明底色，仍然按
+    // 玻璃卡处理，避免首页那种本来就是透明底的卡片漏掉玻璃。
+    val useGlass = glass && backdrop != null &&
+        (explicitColors == null || explicitColors.color.alpha < 1f)
     Card(
-        modifier = if (glass && backdrop != null) {
+        modifier = if (useGlass && backdrop != null) {
             modifier.softLightGlass(backdrop = backdrop, shape = shape)
         } else {
             modifier
         },
         cornerRadius = cornerRadius,
-        colors = CardDefaults.defaultColors(
-            color = if (glass) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer,
+        colors = explicitColors ?: CardDefaults.defaultColors(
+            color = if (useGlass) Color.Transparent else MiuixTheme.colorScheme.surfaceContainer,
             contentColor = MiuixTheme.colorScheme.onSurfaceContainer,
         ),
         pressFeedbackType = pressFeedbackType,

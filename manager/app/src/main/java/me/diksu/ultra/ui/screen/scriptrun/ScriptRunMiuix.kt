@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.data.script.PreparedScript
 import me.diksu.ultra.data.script.ScriptParam
 import me.diksu.ultra.ui.component.miuix.EditText
@@ -71,7 +72,6 @@ import me.diksu.ultra.ui.util.rememberShellHighlight
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.DropdownArrowEndAction
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -149,7 +149,7 @@ internal fun ScriptRunScreenMiuix(
             ) {
                 item {
                     if (prepared == null) {
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        MiuixGlassCard(modifier = Modifier.fillMaxWidth()) {
                             BasicComponent(
                                 title = stringResource(R.string.script_error_title),
                                 summary = state.error,
@@ -200,7 +200,7 @@ internal fun ScriptRunScreenMiuix(
 private fun ScriptInfoMiuix(state: ScriptRunUiState, prepared: PreparedScript, actions: ScriptRunActions) {
     val context = LocalContext.current
     val manifest = prepared.manifest
-    Card(modifier = Modifier.fillMaxWidth()) {
+    MiuixGlassCard(modifier = Modifier.fillMaxWidth()) {
         BasicComponent(
             title = manifest.name,
             summary = buildString {
@@ -222,7 +222,7 @@ private fun ScriptInfoMiuix(state: ScriptRunUiState, prepared: PreparedScript, a
 /** A local ZIP can still be installed as a module, also when it cannot be run as a script. */
 @Composable
 private fun InstallAnywayCardMiuix(actions: ScriptRunActions) {
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .padding(top = 12.dp)
             .fillMaxWidth()
@@ -248,7 +248,7 @@ private fun ParamsFormMiuix(
     val params = prepared.params.params
     if (params.isEmpty()) return
     SmallTitle(text = stringResource(R.string.script_params), modifier = Modifier.padding(top = 6.dp))
-    Card(modifier = Modifier.fillMaxWidth()) {
+    MiuixGlassCard(modifier = Modifier.fillMaxWidth()) {
         params.forEach { param ->
             val value = state.values[param.key] ?: param.defaultValue
             val error = state.errors[param.key]
@@ -390,7 +390,7 @@ private fun BoxScope.ScriptChoicePopupMiuix(
 @Composable
 private fun SourceSectionMiuix(prepared: PreparedScript) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .padding(top = 12.dp)
             .fillMaxWidth()

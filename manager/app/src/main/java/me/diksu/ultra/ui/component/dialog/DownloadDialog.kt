@@ -22,13 +22,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.material.ExpressiveDialog
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 @Composable
 fun DownloadDialog(
@@ -87,7 +88,8 @@ private fun DownloadDialogMiuix(
     onDismiss: () -> Unit,
 ) {
     var url by remember { mutableStateOf("") }
-    WindowDialog(
+    GlassDialog(
+        backdrop = LocalPageBackdrop.current,
         show = show,
         title = stringResource(R.string.download_dialog_title),
         onDismissRequest = onDismiss,

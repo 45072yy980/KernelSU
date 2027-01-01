@@ -28,13 +28,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.miuix.EditText
 import me.diksu.ultra.ui.component.profile.RootProfileConfig
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.overScrollTopAppBar
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.util.shouldShowSplitPane
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -97,7 +97,7 @@ fun TemplateEditorScreenMiuix(
                 overscrollEffect = null
             ) {
                 item {
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),

@@ -98,6 +98,7 @@ import me.diksu.ultra.ui.PanelMetrics
 import me.diksu.ultra.ui.component.ManagerHiddenRecovery
 import me.diksu.ultra.ui.component.WarningLevel
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.miuix.SoftLightCardBackground
 import me.diksu.ultra.ui.component.miuix.WarningCard
 import me.diksu.ultra.ui.component.statustag.StatusTag
@@ -500,7 +501,7 @@ private fun StatusCard(
 
             state.kernelVersion.isGKI() -> {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier.weight(1f),
                         onClick = {
                             if (!state.isLateLoadMode) {
@@ -537,7 +538,7 @@ private fun StatusCard(
             }
 
             else -> {
-                Card(
+                MiuixGlassCard(
                     onClick = {
                         if (!state.isLateLoadMode) {
                             actions.onInstallClick()
@@ -583,7 +584,7 @@ private fun SupportLinks(
     // 面板给它一层浅色，卡片重新有面，不再是一行行裸文字。透明度已在 MainActivity 里
     // 按有没有图设好，这里再乘一次就会把没图时的卡片又抹成透明。
     // 状态卡故意不跟这个规则：无论背景是什么，它都得保持自己的可读性。
-    Card(
+    MiuixGlassCard(
         modifier = modifier,
         colors = CardDefaults.defaultColors(
             color = colorScheme.surface
@@ -699,7 +700,7 @@ private fun InfoCard(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Card(
+        MiuixGlassCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.defaultColors(
                 color = colorScheme.surface
@@ -773,7 +774,7 @@ private fun InfoCard(
                 )
             }
         }
-        Card(
+        MiuixGlassCard(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.defaultColors(
                 color = colorScheme.surface

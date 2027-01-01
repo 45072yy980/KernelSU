@@ -61,6 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
@@ -77,7 +78,6 @@ import me.diksu.ultra.ui.util.KeymintApp
 import me.diksu.ultra.ui.util.KeymintStatus
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -92,7 +92,7 @@ import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
@@ -926,7 +926,8 @@ private fun KeymintDialogShell(
     }
 
     if (uiMode.isMiuixFamily) {
-        OverlayDialog(
+        GlassDialog(
+            backdrop = LocalPageBackdrop.current,
             show = true,
             title = title,
             summary = summary,

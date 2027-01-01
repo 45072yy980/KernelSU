@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.data.model.TemplateInfo
 import me.diksu.ultra.ui.component.miuix.GlassMenuButton
 import me.diksu.ultra.ui.component.miuix.GlassMenuItem
@@ -64,7 +65,6 @@ import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.util.verticalOnly
 import me.diksu.ultra.ui.util.withContentPadding
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
@@ -259,7 +259,7 @@ private fun TemplateItem(
     template: TemplateInfo,
     onClick: () -> Unit,
 ) {
-    Card(
+    MiuixGlassCard(
         modifier = Modifier.padding(bottom = 12.dp),
         onClick = onClick,
         showIndication = true,

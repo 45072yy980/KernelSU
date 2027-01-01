@@ -60,7 +60,6 @@ import me.diksu.ultra.ui.navigation3.Route
 import me.diksu.ultra.ui.screen.susfs.SusfsTextField
 import me.diksu.ultra.ui.viewmodel.SettingsViewModel
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle

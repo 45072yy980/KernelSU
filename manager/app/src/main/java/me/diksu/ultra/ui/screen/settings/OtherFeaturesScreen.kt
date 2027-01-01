@@ -66,7 +66,6 @@ import me.diksu.ultra.ui.util.setStealthEnabled
 import me.diksu.ultra.data.repository.isPartitionGuardEnabled
 import me.diksu.ultra.data.repository.setPartitionGuardEnabled
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold

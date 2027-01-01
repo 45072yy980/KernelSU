@@ -45,11 +45,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.KeyEventBlocker
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.overScrollTopAppBar
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -236,7 +236,7 @@ private fun ResultNoticeMiuix(notice: ActionResultNotice) {
         ActionResultKind.NOT_APPLICABLE -> colorScheme.onSurfaceVariantSummary
         ActionResultKind.FAILURE -> colorScheme.error
     }
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 8.dp),

@@ -24,10 +24,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.isMiuixFamily
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme as miuixColors
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.glass.GlassDialog
 
 /**
  * 一套皮肤一致的确认/输入弹窗。
@@ -56,7 +57,8 @@ fun AppAlertDialog(
     body: @Composable () -> Unit,
 ) {
     if (LocalUiMode.current.isMiuixFamily) {
-        WindowDialog(
+        GlassDialog(
+            backdrop = LocalPageBackdrop.current,
             show = true,
             modifier = Modifier.windowInsetsPadding(
                 WindowInsets.systemBars.only(WindowInsetsSides.Top)

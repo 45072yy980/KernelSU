@@ -44,7 +44,6 @@ import me.diksu.ultra.ui.util.KsudProbe
 import me.diksu.ultra.ui.util.probeInstalledKsudVersion
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
