@@ -1150,7 +1150,10 @@
     <string name="secondary_wallpaper">二级界面背景图</string>
     <string name="secondary_wallpaper_summary">选一张图做设置等二级界面的背景</string>
     <string name="secondary_wallpaper_clear">清除二级界面背景图</string>
-    <string name="easter_egg_title">星光收集</string>
-    <string name="easter_egg_score">得分 %1$d</string>
-    <string name="easter_egg_hint">点漂浮的光点加分——没有倒计时，也不会结束</string>
+    <string name="easter_egg_title">2048 无尽版</string>
+    <string name="easter_egg_hint">滑动合并数字；棋盘满了会自动清掉最小的数字，继续玩，没有结束。</string>
+    <string name="easter_egg_score_label">得分</string>
+    <string name="easter_egg_best">最高</string>
+    <string name="easter_egg_clear">无路可走了，已自动清掉最小数字，继续！</string>
+    <string name="easter_egg_restart">重新开始</string>
 </resources>

@@ -1187,7 +1187,10 @@
     <string name="secondary_wallpaper">Secondary page background</string>
     <string name="secondary_wallpaper_summary">Pick a picture for settings and other secondary pages</string>
     <string name="secondary_wallpaper_clear">Clear secondary page background</string>
-    <string name="easter_egg_title">Star catcher</string>
-    <string name="easter_egg_score">Score %1$d</string>
-    <string name="easter_egg_hint">Tap the floating stars — endless, no timer, no game over</string>
+    <string name="easter_egg_title">2048 endless</string>
+    <string name="easter_egg_hint">Swipe to merge numbers. When the board is full it clears the smallest tile and keeps going — no game over.</string>
+    <string name="easter_egg_score_label">Score</string>
+    <string name="easter_egg_best">Best</string>
+    <string name="easter_egg_clear">No moves left — the smallest tile was cleared. Keep going!</string>
+    <string name="easter_egg_restart">Restart</string>
 </resources>

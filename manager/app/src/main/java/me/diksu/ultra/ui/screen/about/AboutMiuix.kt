@@ -297,7 +297,6 @@ private fun AboutContent(
                 modifier = Modifier
                     .size(100.dp)
                     .clipToBounds()
-                    .clickable(onClick = onLogoTap)
                     .graphicsLayer {
                         alpha = 1 - iconProgress
                         scaleX = 1 - (iconProgress * 0.05f)
@@ -539,5 +538,18 @@ private fun AboutContent(
                 }
             }
         }
+        // The logo sits under this LazyColumn in the old layout, so the list intercepted
+        // every tap. Put an invisible hit target on top of the visible logo instead.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = logoPadding.calculateTopPadding() + 52.dp)
+                .size(100.dp)
+                .clickable(
+                    interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                    indication = null,
+                    onClick = onLogoTap,
+                )
+        )
     }
 }
