@@ -721,7 +721,7 @@ private fun LevelGroup(
 ) {
     Column {
         DialogSectionTitle(title)
-        Card {
+        MiuixGlassCard {
             levels.forEach { level ->
                 val currentMark = if (level == current) {
                     stringResource(R.string.keymint_level_current)
