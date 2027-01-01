@@ -14,7 +14,9 @@
 // 4: add KSU_GET_INFO_FLAG_BUNDLED
 // 5: add EVENT_SERVICES with a start/skip result
 // 6: add KSU_IOCTL_LOOKUP_SYMBOLS and KSU_GET_INFO_FLAG_PREINIT; modules.rc and preinit may live under /metadata/vold/ksu
-// 7: add KSU_IOCTL_SPOOF_CPU / VERSION_SPOOF / APP_COMPAT and UID policy snapshots
+// 7: UID policy snapshots and change notifications
+// DikSU private commands are allocated from nr 26 onward so the standard
+// UAPI 7 UID-policy event fd keeps its upstream command number (nr 25).
 static const __u32 KERNEL_SU_UAPI_VERSION = 7;
 
 /* Magic numbers for reboot hook to install fd */
@@ -283,18 +285,19 @@ static const __u32 KSU_IOCTL_DISABLE_ESCAPE_TO_ROOT = _IO('K', 21);
 static const __u32 KSU_IOCTL_LOOKUP_SYMBOLS = _IOW('K', 22, struct ksu_lookup_symbols_cmd);
 /* 23 号原本空着（24 之后留给下面的隐身模式），正好给 fastbootd 救援用。 */
 static const __u32 KSU_IOCTL_CHECK_FASTBOOTD = _IOC(_IOC_READ, 'K', 23, 0);
-// DikSU: 隐身模式命令。22 已被上游 lookup_symbols 占用，这里顺延到 25-27。
-static const __u32 KSU_IOCTL_GET_STEALTH = _IOR('K', 25, struct ksu_get_stealth_cmd);
-static const __u32 KSU_IOCTL_SET_STEALTH = _IOW('K', 26, struct ksu_set_stealth_cmd);
-static const __u32 KSU_IOCTL_GET_INTERNAL_FLAGS = _IOR('K', 27, struct ksu_get_internal_flags_cmd);
+// DikSU 私有命令统一从 nr 26 起连续编号；nr 25 留给上游 UAPI 7 的
+// KSU_IOCTL_GET_UID_POLICY_EVENT_FD，不能占用。
+static const __u32 KSU_IOCTL_GET_STEALTH = _IOR('K', 26, struct ksu_get_stealth_cmd);
+static const __u32 KSU_IOCTL_SET_STEALTH = _IOW('K', 27, struct ksu_set_stealth_cmd);
+static const __u32 KSU_IOCTL_GET_INTERNAL_FLAGS = _IOR('K', 28, struct ksu_get_internal_flags_cmd);
 
 /* UTS 视图：读/写 uname(2) 的伪装配置 */
-static const __u32 KSU_IOCTL_GET_UTS_CONFIG = _IOR('K', 28, struct ksu_uts_config);
-static const __u32 KSU_IOCTL_SET_UTS_CONFIG = _IOW('K', 29, struct ksu_uts_config);
+static const __u32 KSU_IOCTL_GET_UTS_CONFIG = _IOR('K', 29, struct ksu_uts_config);
+static const __u32 KSU_IOCTL_SET_UTS_CONFIG = _IOW('K', 30, struct ksu_uts_config);
 
 /* 网络隔离：按 uid 拒绝对外 connect(2) */
-static const __u32 KSU_IOCTL_GET_NETISOLATE = _IOR('K', 30, struct ksu_netisolate_config);
-static const __u32 KSU_IOCTL_SET_NETISOLATE = _IOW('K', 31, struct ksu_netisolate_config);
+static const __u32 KSU_IOCTL_GET_NETISOLATE = _IOR('K', 31, struct ksu_netisolate_config);
+static const __u32 KSU_IOCTL_SET_NETISOLATE = _IOW('K', 32, struct ksu_netisolate_config);
 
 /*
  * 动态管理器签名：编译期内置一份签名之外，允许运行期再登记若干份。
@@ -389,14 +392,14 @@ struct ksu_app_compat_cmd {
     char package[KSU_MAX_PACKAGE_NAME];
 };
 
-static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS = _IOW('K', 32, struct ksu_set_dynamic_managers_cmd);
-static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS = _IOWR('K', 33, struct ksu_get_dynamic_managers_cmd);
-static const __u32 KSU_IOCTL_HOOK_TYPE = _IOR('K', 34, struct ksu_hook_type_cmd);
-static const __u32 KSU_IOCTL_SPOOF_CPU = _IOW('K', 35, struct ksu_spoof_cpu_cmd);
-static const __u32 KSU_IOCTL_VERSION_SPOOF = _IOWR('K', 36, struct ksu_version_spoof_cmd);
-static const __u32 KSU_IOCTL_APP_COMPAT = _IOW('K', 37, struct ksu_app_compat_cmd);
-/* 24 号原本空着；25-27 被 DikSU 隐身模式占用，所以 event fd 顺延到 38。 */
+static const __u32 KSU_IOCTL_SET_DYNAMIC_MANAGERS = _IOW('K', 33, struct ksu_set_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_GET_DYNAMIC_MANAGERS = _IOWR('K', 34, struct ksu_get_dynamic_managers_cmd);
+static const __u32 KSU_IOCTL_HOOK_TYPE = _IOR('K', 35, struct ksu_hook_type_cmd);
+static const __u32 KSU_IOCTL_SPOOF_CPU = _IOW('K', 36, struct ksu_spoof_cpu_cmd);
+static const __u32 KSU_IOCTL_VERSION_SPOOF = _IOWR('K', 37, struct ksu_version_spoof_cmd);
+static const __u32 KSU_IOCTL_APP_COMPAT = _IOW('K', 38, struct ksu_app_compat_cmd);
+/* 标准 UAPI 7：snapshot 在 nr24，event fd 在 nr25，与上游逐字一致。 */
 static const __u32 KSU_IOCTL_GET_UID_POLICY_SNAPSHOT = _IOWR('K', 24, struct ksu_get_uid_policy_snapshot_cmd);
-static const __u32 KSU_IOCTL_GET_UID_POLICY_EVENT_FD = _IOW('K', 38, struct ksu_get_uid_policy_event_fd_cmd);
+static const __u32 KSU_IOCTL_GET_UID_POLICY_EVENT_FD = _IOW('K', 25, struct ksu_get_uid_policy_event_fd_cmd);
 
 #endif
