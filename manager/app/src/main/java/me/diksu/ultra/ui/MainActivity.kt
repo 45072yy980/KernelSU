@@ -83,6 +83,7 @@ import me.diksu.ultra.ui.component.bottombar.MainPagerState
 import me.diksu.ultra.ui.component.bottombar.NavigationBadgeState
 import me.diksu.ultra.ui.component.bottombar.SideRail
 import me.diksu.ultra.ui.component.bottombar.rememberMainPagerState
+import me.diksu.ultra.ui.component.SecondaryPageBackground
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail
 import me.diksu.ultra.ui.navigation3.IntentDispatcher
 import me.diksu.ultra.ui.navigation3.LocalNavigator
@@ -172,7 +173,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import me.diksu.ultra.ui.util.HomeWallpaperStore
-import me.diksu.ultra.ui.util.SecondaryWallpaperStore
 import me.diksu.ultra.ui.util.rememberPanelFill
 import me.diksu.ultra.ui.util.rememberWallpaperSet
 import me.diksu.ultra.ui.util.VideoBackdrop
@@ -384,71 +384,81 @@ open class MainActivity : ComponentActivity() {
                                 }
                             }) {
                             entry<Route.Main>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
-                            entry<Route.About>(swipeDismiss = swipeDismiss) { AboutScreen() }
+                            entry<Route.About>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { AboutScreen() } }
                             entry<Route.VersionDetails>(swipeDismiss = swipeDismiss) {
-                                VersionDetailsScreen()
+                                SecondaryPageBackground { VersionDetailsScreen() }
                             }
-                            entry<Route.Backup>(swipeDismiss = swipeDismiss) { BackupScreen() }
-                            entry<Route.Uts>(swipeDismiss = swipeDismiss) { UtsScreen() }
-                            entry<Route.Netisolate>(swipeDismiss = swipeDismiss) { NetisolateScreen() }
-                            entry<Route.UmountPaths>(swipeDismiss = swipeDismiss) { UmountPathsScreen() }
-                            entry<Route.Spoof>(swipeDismiss = swipeDismiss) { SpoofScreen() }
-                            entry<Route.KernelTools>(swipeDismiss = swipeDismiss) { KernelToolsScreen() }
-                            entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { EnvCheckScreen() }
+                            entry<Route.Backup>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { BackupScreen() } }
+                            entry<Route.Uts>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { UtsScreen() } }
+                            entry<Route.Netisolate>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { NetisolateScreen() } }
+                            entry<Route.UmountPaths>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { UmountPathsScreen() } }
+                            entry<Route.Spoof>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { SpoofScreen() } }
+                            entry<Route.KernelTools>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { KernelToolsScreen() } }
+                            entry<Route.EnvCheck>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { EnvCheckScreen() } }
 
-                            entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { DynamicManagerScreen() }
-                            entry<Route.Maintenance>(swipeDismiss = swipeDismiss) { MaintenanceScreen() }
-                            entry<Route.Language>(swipeDismiss = swipeDismiss) { LanguageScreen() }
+                            entry<Route.DynamicManager>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { DynamicManagerScreen() } }
+                            entry<Route.Maintenance>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { MaintenanceScreen() } }
+                            entry<Route.Language>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { LanguageScreen() } }
                             entry<Route.OpenSourceLicense>(swipeDismiss = swipeDismiss) {
-                                OpenSourceLicenseScreen()
+                                SecondaryPageBackground { OpenSourceLicenseScreen() }
                             }
-                            entry<Route.Sulog>(swipeDismiss = swipeDismiss) { SulogScreen() }
-                            entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { ColorPaletteScreen() }
-                            entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { AppProfileTemplateScreen() }
-                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key -> TemplateEditorScreen(key.template, key.readOnly) }
-                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key -> AppProfileScreen(key.uid) }
-                            entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { ModuleRepoScreen(repoModuleViewModel) }
+                            entry<Route.Sulog>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { SulogScreen() } }
+                            entry<Route.ColorPalette>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { ColorPaletteScreen() } }
+                            entry<Route.AppProfileTemplate>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { AppProfileTemplateScreen() } }
+                            entry<Route.TemplateEditor>(swipeDismiss = swipeDismiss) { key ->
+                                SecondaryPageBackground { TemplateEditorScreen(key.template, key.readOnly) }
+                            }
+                            entry<Route.AppProfile>(swipeDismiss = swipeDismiss) { key ->
+                                SecondaryPageBackground { AppProfileScreen(key.uid) }
+                            }
+                            entry<Route.ModuleRepo>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { ModuleRepoScreen(repoModuleViewModel) } }
                             entry<Route.ModuleRepoDetail>(swipeDismiss = swipeDismiss) { key ->
-                                ModuleRepoDetailScreen(key.module, repoModuleViewModel)
+                                SecondaryPageBackground { ModuleRepoDetailScreen(key.module, repoModuleViewModel) }
                             }
-                            entry<Route.Install>(swipeDismiss = swipeDismiss) { InstallScreen() }
+                            entry<Route.Install>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { InstallScreen() } }
                             entry<Route.Flash>(swipeDismiss = if (flashBackEnabled) swipeDismiss else NavSwipeDirection.None) { key ->
-                                FlashScreen(
-                                    key.flashIt,
-                                    onBackEnabledChange = { enabled ->
-                                        if (navigator.current() == key) flashBackEnabled = enabled
-                                    },
-                                    onModuleFlashFinished = {
-                                        moduleViewModel.markNeedRefresh()
-                                        moduleViewModel.fetchModuleList()
-                                    },
-                                )
+                                SecondaryPageBackground {
+                                    FlashScreen(
+                                        key.flashIt,
+                                        onBackEnabledChange = { enabled ->
+                                            if (navigator.current() == key) flashBackEnabled = enabled
+                                        },
+                                        onModuleFlashFinished = {
+                                            moduleViewModel.markNeedRefresh()
+                                            moduleViewModel.fetchModuleList()
+                                        },
+                                    )
+                                }
                             }
                             entry<Route.ExecuteModuleAction>(swipeDismiss = swipeDismiss) { key ->
-                                ExecuteModuleActionScreen(
-                                    key.moduleId,
-                                    key.fromShortcut
-                                )
+                                SecondaryPageBackground {
+                                    ExecuteModuleActionScreen(
+                                        key.moduleId,
+                                        key.fromShortcut
+                                    )
+                                }
                             }
                             entry<Route.ScriptRun>(swipeDismiss = scriptRunSwipeDismiss) { key ->
-                                ScriptRunScreen(
-                                    key.arg,
-                                    onBackEnabledChange = { enabled ->
-                                        if (navigator.current() == key) scriptRunBackEnabled = enabled
-                                    },
-                                )
+                                SecondaryPageBackground {
+                                    ScriptRunScreen(
+                                        key.arg,
+                                        onBackEnabledChange = { enabled ->
+                                            if (navigator.current() == key) scriptRunBackEnabled = enabled
+                                        },
+                                    )
+                                }
                             }
                             entry<Route.Home>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.SuperUser>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.Module>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
                             entry<Route.Settings>(swipeDismiss = swipeDismiss) { mainScreenEntry() }
-                            entry<Route.BasicSettings>(swipeDismiss = swipeDismiss) { BasicSettingsScreen() }
-                            entry<Route.OtherFeatures>(swipeDismiss = swipeDismiss) { OtherFeaturesScreen() }
-                            entry<Route.Keymint>(swipeDismiss = swipeDismiss) { KeymintScreen() }
-                            entry<Route.Susfs>(swipeDismiss = swipeDismiss) { SusfsScreen() }
-                            entry<Route.Shizuku>(swipeDismiss = swipeDismiss) { ShizukuScreen() }
-                            entry<Route.ShizukuLog>(swipeDismiss = swipeDismiss) { ShizukuLogScreen() }
-                            entry<Route.AutoEscalation>(swipeDismiss = swipeDismiss) { AutoEscalationScreen() }
+                            entry<Route.BasicSettings>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { BasicSettingsScreen() } }
+                            entry<Route.OtherFeatures>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { OtherFeaturesScreen() } }
+                            entry<Route.Keymint>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { KeymintScreen() } }
+                            entry<Route.Susfs>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { SusfsScreen() } }
+                            entry<Route.Shizuku>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { ShizukuScreen() } }
+                            entry<Route.ShizukuLog>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { ShizukuLogScreen() } }
+                            entry<Route.AutoEscalation>(swipeDismiss = swipeDismiss) { SecondaryPageBackground { AutoEscalationScreen() } }
                         }
                     }
 
@@ -457,68 +467,23 @@ open class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) { navDisplay() }
 
-                        UiMode.Miuix, UiMode.MiuixStock -> {
-                            // 美化版二级界面背景：主题设置里单独选一张图，所有非主页面路由
-                            // 都铺在这张图上面；把 surface 设为透明，让各页自己的
-                            // MiuixScaffold（默认 containerColor = surface）透出背景，
-                            // 卡片仍用 surfaceContainer 保持可读。
-                            val secondaryContext = LocalContext.current
-                            val currentRoute = navigator.current()
-                            val isSecondaryRoute = uiMode == UiMode.Miuix &&
-                                currentRoute != Route.Main &&
-                                currentRoute != Route.Home &&
-                                currentRoute != Route.SuperUser &&
-                                currentRoute != Route.Module &&
-                                currentRoute != Route.Settings
-                            val secondaryVersion = SecondaryWallpaperStore.version
-                            val secondaryWallpaper = remember(secondaryContext, secondaryVersion, isSecondaryRoute) {
-                                if (isSecondaryRoute) {
-                                    SecondaryWallpaperStore.load(secondaryContext)
-                                } else {
-                                    null
-                                }
-                            }
-                            val baseColors = MiuixTheme.colorScheme
-                            val pageColors = if (secondaryWallpaper != null) {
-                                baseColors.copy(surface = Color.Transparent)
-                            } else {
-                                baseColors
-                            }
-                            Box(modifier = Modifier.fillMaxSize()) {
-                                if (secondaryWallpaper != null) {
-                                    Image(
-                                        bitmap = secondaryWallpaper,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
+                        UiMode.Miuix, UiMode.MiuixStock -> Scaffold {
+                            // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
+                            // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
+                            // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
+                            //
+                            // LocalPageBackdrop 还必须真的挂到 layerBackdrop 上才会采到
+                            // 页面画面；只提供 CompositionLocal 而不挂 modifier，玻璃层
+                            // 是空的，弹窗就变成透明文字直接贴在页面上。
+                            val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
+                            CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
+                                GlassMenuHost {
                                     Box(
-                                        modifier = Modifier.fillMaxSize().background(
-                                            Color.Black.copy(alpha = BackgroundDim.value.floatValue)
+                                        Modifier.then(
+                                            if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
                                         )
-                                    )
-                                }
-                                MiuixTheme(colors = pageColors, textStyles = MiuixTheme.textStyles) {
-                                    Scaffold(modifier = Modifier.fillMaxSize()) {
-                                        // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
-                                        // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
-                                        // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
-                                        //
-                                        // LocalPageBackdrop 还必须真的挂到 layerBackdrop 上才会采到
-                                        // 页面画面；只提供 CompositionLocal 而不挂 modifier，玻璃层
-                                        // 是空的，弹窗就变成透明文字直接贴在页面上。
-                                        val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
-                                        CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
-                                            GlassMenuHost {
-                                                Box(
-                                                    Modifier.then(
-                                                        if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
-                                                    )
-                                                ) {
-                                                    navDisplay()
-                                                }
-                                            }
-                                        }
+                                    ) {
+                                        navDisplay()
                                     }
                                 }
                             }

@@ -75,6 +75,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.ui.theme.rememberDynamicColorScheme
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.bottombar.useNavigationRail
+import me.diksu.ultra.ui.component.LocalOpaqueSurface
 import me.diksu.ultra.ui.component.miuix.ScaleDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.keyColorOptions
@@ -630,7 +631,8 @@ private fun ThemePreviewCardMiuix(
         specVersion = effectiveSpec,
     )
 
-    val bgColor = if (miuixMonet) dynamicCs.background else colorScheme.surface
+    val opaqueSurface = LocalOpaqueSurface.current ?: colorScheme.surface
+    val bgColor = if (miuixMonet) dynamicCs.background else opaqueSurface
     val textColor = if (miuixMonet) dynamicCs.onSurface else colorScheme.onBackground
     val accentCardColor = when {
         miuixMonet -> dynamicCs.secondaryContainer
@@ -638,7 +640,7 @@ private fun ThemePreviewCardMiuix(
         else -> Color(0xFFDFFAE4)
     }
     val cardColor = if (miuixMonet) dynamicCs.surfaceContainerHighest else colorScheme.surfaceVariant
-    val navBarColor = if (miuixMonet) dynamicCs.surfaceContainer else colorScheme.surface
+    val navBarColor = if (miuixMonet) dynamicCs.surfaceContainer else opaqueSurface
     val iconColor = if (miuixMonet) dynamicCs.primary else colorScheme.primary
     val navSelectedColor = colorScheme.onSurfaceContainer
     val navUnselectedColor = colorScheme.onSurfaceContainer.copy(alpha = 0.5f)
