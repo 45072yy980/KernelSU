@@ -199,7 +199,13 @@ class SettingsRepositoryImpl : SettingsRepository {
         set(value) = prefs.edit { putInt("pager_interception_mode", value.coerceIn(0, 2)) }
 
     override var enableBlur: Boolean
-        get() = prefs.getBoolean(modeKey("enable_blur"), false)
+        get() {
+            val key = modeKey("enable_blur")
+            if (prefs.contains(key)) return prefs.getBoolean(key, true)
+            // 旧版本没有按 UI 模式分键；已有用户的旧开关值仍沿用，没设过则默认开启。
+            if (prefs.contains("enable_blur")) return prefs.getBoolean("enable_blur", true)
+            return true
+        }
         set(value) = prefs.edit { putBoolean(modeKey("enable_blur"), value) }
 
     override var enableFloatingBottomBar: Boolean
@@ -288,7 +294,12 @@ class SettingsRepositoryImpl : SettingsRepository {
         get() = prefs.getBoolean(KEY_USE_SOFT_REBOOT, false)
         set(value) = prefs.edit { putBoolean(KEY_USE_SOFT_REBOOT, value) }
     override var homeCardBlur: Boolean
-        get() = prefs.getBoolean(modeKey(KEY_HOME_CARD_BLUR), false)
+        get() {
+            val key = modeKey(KEY_HOME_CARD_BLUR)
+            if (prefs.contains(key)) return prefs.getBoolean(key, true)
+            if (prefs.contains(KEY_HOME_CARD_BLUR)) return prefs.getBoolean(KEY_HOME_CARD_BLUR, true)
+            return true
+        }
         set(value) = prefs.edit { putBoolean(modeKey(KEY_HOME_CARD_BLUR), value) }
     override var disablePagerSwipe: Boolean
         get() = prefs.getBoolean(KEY_DISABLE_PAGER_SWIPE, false)

@@ -47,6 +47,8 @@ import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.SegmentedColumn
@@ -62,10 +64,12 @@ import me.diksu.ultra.ui.util.isStealthSupported
 import me.diksu.ultra.ui.util.setStealthEnabled
 import me.diksu.ultra.data.repository.isPartitionGuardEnabled
 import me.diksu.ultra.data.repository.setPartitionGuardEnabled
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
@@ -521,6 +525,7 @@ private fun OtherFeaturesMiuix(
     onOpenMaintenance: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
 ) {
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -530,50 +535,25 @@ private fun OtherFeaturesMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(R.string.settings_other),
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-        ) {
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.settings_group_disguise),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp)) {
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_hide_applist),
-                        summary = stringResource(R.string.settings_hide_applist_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.VisibilityOff,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onHideAppList,
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+            ) {
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.settings_group_disguise),
+                        modifier = Modifier.padding(top = 12.dp),
                     )
-                    ArrowPreference(
-                        title = stringResource(R.string.settings_keymint_config),
-                        summary = stringResource(R.string.settings_keymint_config_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Security,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenKeymint,
-                    )
-                    if (stealthSupported) {
-                        SwitchPreference(
-                            title = stringResource(R.string.settings_stealth),
-                            summary = stringResource(R.string.settings_stealth_summary),
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        ArrowPreference(
+                            title = stringResource(R.string.settings_hide_applist),
+                            summary = stringResource(R.string.settings_hide_applist_summary),
                             startAction = {
                                 MiuixIcon(
                                     imageVector = Icons.Filled.VisibilityOff,
@@ -582,167 +562,196 @@ private fun OtherFeaturesMiuix(
                                     modifier = Modifier.padding(end = 6.dp),
                                 )
                             },
-                            checked = stealthEnabled,
-                            onCheckedChange = onStealthChange,
+                            onClick = onHideAppList,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.settings_keymint_config),
+                            summary = stringResource(R.string.settings_keymint_config_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Security,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenKeymint,
+                        )
+                        if (stealthSupported) {
+                            SwitchPreference(
+                                title = stringResource(R.string.settings_stealth),
+                                summary = stringResource(R.string.settings_stealth_summary),
+                                startAction = {
+                                    MiuixIcon(
+                                        imageVector = Icons.Filled.VisibilityOff,
+                                        contentDescription = null,
+                                        tint = colorScheme.onBackground,
+                                        modifier = Modifier.padding(end = 6.dp),
+                                    )
+                                },
+                                checked = stealthEnabled,
+                                onCheckedChange = onStealthChange,
+                            )
+                        }
+                        SwitchPreference(
+                            title = stringResource(R.string.calculator_title),
+                            summary = stringResource(
+                                if (calculatorInstalled) R.string.calculator_installed_summary
+                                else R.string.calculator_not_installed_summary
+                            ),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Calculate,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            checked = calculatorInstalled,
+                            onCheckedChange = onCalculatorChange,
                         )
                     }
-                    SwitchPreference(
-                        title = stringResource(R.string.calculator_title),
-                        summary = stringResource(
-                            if (calculatorInstalled) R.string.calculator_installed_summary
-                            else R.string.calculator_not_installed_summary
-                        ),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Calculate,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        checked = calculatorInstalled,
-                        onCheckedChange = onCalculatorChange,
+                }
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.settings_group_guard),
+                        modifier = Modifier.padding(top = 12.dp),
                     )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        SwitchPreference(
+                            title = stringResource(R.string.settings_partition_guard),
+                            summary = stringResource(
+                                if (guardLocked) R.string.settings_partition_guard_summary_jailbreak
+                                else R.string.settings_partition_guard_summary
+                            ),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Security,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            enabled = !guardLocked,
+                            checked = guardEnabled,
+                            onCheckedChange = onGuardChange,
+                        )
+                    }
+                }
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.settings_group_tools),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        ArrowPreference(
+                            title = "Shizuku",
+                            summary = stringResource(R.string.misc_shizuku_service),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.WaterDrop,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenShizuku,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.netisolate_title),
+                            summary = stringResource(R.string.netisolate_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.WifiOff,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenNetisolate,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.kernel_tools_title),
+                            summary = stringResource(R.string.kernel_tools_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Layers,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenKernelTools,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.envcheck_title),
+                            summary = stringResource(R.string.envcheck_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Search,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenEnvCheck,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.dynamic_manager_title),
+                            summary = stringResource(R.string.dynamic_manager_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Badge,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenDynamicManager,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.backup_title),
+                            summary = stringResource(R.string.backup_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Security,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenBackup,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.maintenance_title),
+                            summary = stringResource(R.string.maintenance_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.RestartAlt,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenMaintenance,
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.language_title),
+                            summary = stringResource(R.string.language_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = null,
+                                    tint = colorScheme.onBackground,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                )
+                            },
+                            onClick = onOpenLanguage,
+                        )
+                    }
                 }
             }
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.settings_group_guard),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp)) {
-                    SwitchPreference(
-                        title = stringResource(R.string.settings_partition_guard),
-                        summary = stringResource(
-                            if (guardLocked) R.string.settings_partition_guard_summary_jailbreak
-                            else R.string.settings_partition_guard_summary
-                        ),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Security,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        enabled = !guardLocked,
-                        checked = guardEnabled,
-                        onCheckedChange = onGuardChange,
-                    )
-                }
-            }
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.settings_group_tools),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp)) {
-                    ArrowPreference(
-                        title = "Shizuku",
-                        summary = stringResource(R.string.misc_shizuku_service),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.WaterDrop,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenShizuku,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.netisolate_title),
-                        summary = stringResource(R.string.netisolate_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.WifiOff,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenNetisolate,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.kernel_tools_title),
-                        summary = stringResource(R.string.kernel_tools_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Layers,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenKernelTools,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.envcheck_title),
-                        summary = stringResource(R.string.envcheck_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Search,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenEnvCheck,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.dynamic_manager_title),
-                        summary = stringResource(R.string.dynamic_manager_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Badge,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenDynamicManager,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.backup_title),
-                        summary = stringResource(R.string.backup_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Security,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenBackup,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.maintenance_title),
-                        summary = stringResource(R.string.maintenance_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.RestartAlt,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenMaintenance,
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.language_title),
-                        summary = stringResource(R.string.language_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Filled.Translate,
-                                contentDescription = null,
-                                tint = colorScheme.onBackground,
-                                modifier = Modifier.padding(end = 6.dp),
-                            )
-                        },
-                        onClick = onOpenLanguage,
-                    )
-                }
-            }
+
         }
     }
 }

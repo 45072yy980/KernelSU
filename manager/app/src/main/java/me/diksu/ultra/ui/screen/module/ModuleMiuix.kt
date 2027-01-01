@@ -119,7 +119,7 @@ import me.diksu.ultra.ui.util.rememberTopBarOverlap
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.util.verticalOnly
 import me.diksu.ultra.ui.util.withContentPadding
-import top.yukonga.miuix.kmp.basic.Card
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -747,7 +747,7 @@ fun ModuleItem(
     val maxLinesLimit = LocalModuleDescriptionMaxLines.current
     var expanded by rememberSaveable(module.id) { mutableStateOf(false) }
 
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),

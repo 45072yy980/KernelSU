@@ -71,10 +71,11 @@ import me.diksu.ultra.ui.navigation3.Route
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -91,6 +92,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 
 /**
  * 内置 Shizuku 服务管理面板（4.0 重写）。
@@ -375,6 +378,8 @@ private fun autostartSummary(attempt: ShizukuAutostart.LastAttempt?, autostartin
 private fun ShizukuScreenMiuix(onBack: () -> Unit, onOpenLog: () -> Unit) {
     val (state, actions) = rememberShizukuState()
 
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -384,43 +389,47 @@ private fun ShizukuScreenMiuix(onBack: () -> Unit, onOpenLog: () -> Unit) {
         topBar = {
             FeatureTopBar(
                 title = "Shizuku",
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-        ) {
-            item { Spacer(Modifier.height(12.dp)) }
-            item { MiuixStatusCard(state, actions) }
-            item {
-                SmallTitle(text = stringResource(R.string.shizuku_autostart), modifier = Modifier.padding(top = 12.dp))
-                MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
-                    MiuixAutostartBlock(state, actions)
-                }
-            }
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.shizuku_apps_title, state.allowedCount, state.apps.size),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
-                    MiuixAppListHeader(state, actions)
-                    if (state.running && state.visibleApps.isNotEmpty()) {
-                        state.visibleApps.forEach { app ->
-                            MiuixAppRow(
-                                app = app,
-                                serverIsRoot = state.serverIsRoot,
-                                onToggleAllowed = { actions.onToggleApp(app) },
-                                onToggleRoot = { actions.onToggleRoot(app) },
-                            )
-                        }
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+            ) {
+                item { Spacer(Modifier.height(12.dp)) }
+                item { MiuixStatusCard(state, actions) }
+                item {
+                    SmallTitle(text = stringResource(R.string.shizuku_autostart), modifier = Modifier.padding(top = 12.dp))
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        MiuixAutostartBlock(state, actions)
                     }
                 }
-                MiuixAppListEmpty(state)
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.shizuku_apps_title, state.allowedCount, state.apps.size),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        MiuixAppListHeader(state, actions)
+                        if (state.running && state.visibleApps.isNotEmpty()) {
+                            state.visibleApps.forEach { app ->
+                                MiuixAppRow(
+                                    app = app,
+                                    serverIsRoot = state.serverIsRoot,
+                                    onToggleAllowed = { actions.onToggleApp(app) },
+                                    onToggleRoot = { actions.onToggleRoot(app) },
+                                )
+                            }
+                        }
+                    }
+                    MiuixAppListEmpty(state)
+                }
+                item { Spacer(Modifier.height(24.dp)) }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+
         }
     }
 }
@@ -428,7 +437,7 @@ private fun ShizukuScreenMiuix(onBack: () -> Unit, onOpenLog: () -> Unit) {
 @Composable
 private fun MiuixStatusCard(state: ShizukuUiState, actions: ShizukuActions) {
     val accent = if (state.running) AccentRunning else AccentStopped
-    MiuixCard(modifier = Modifier.fillMaxWidth()) {
+    MiuixGlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
@@ -708,7 +717,7 @@ private fun MiuixAppRow(
 @Composable
 private fun MiuixAppListEmpty(state: ShizukuUiState) {
     if (!state.running) {
-        MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
+        MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
                 MiuixText(
                     text = stringResource(R.string.shizuku_list_unavailable),
@@ -720,7 +729,7 @@ private fun MiuixAppListEmpty(state: ShizukuUiState) {
         return
     }
     if (state.visibleApps.isNotEmpty()) return
-    MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
+    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
             MiuixText(
                 text = if (state.apps.isEmpty()) stringResource(R.string.shizuku_list_empty) else stringResource(R.string.shizuku_list_no_match),

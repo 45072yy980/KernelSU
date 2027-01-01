@@ -17,7 +17,10 @@ import androidx.compose.ui.platform.LocalContext
 import me.diksu.ultra.ui.BackgroundDim
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
+import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 import me.diksu.ultra.ui.util.SecondaryWallpaperStore
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 二级界面把 surface 设成透明后，仍需要原始不透明 surface 给预览卡等组件使用。 */
@@ -49,19 +52,29 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
     }
     val baseColors = MiuixTheme.colorScheme
     val pageColors = baseColors.copy(surface = Color.Transparent)
+    val wallpaperBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
     Box(modifier = Modifier.fillMaxSize()) {
-        Image(
-            bitmap = wallpaper,
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = BackgroundDim.value.floatValue))
-        )
-        CompositionLocalProvider(LocalOpaqueSurface provides baseColors.surface) {
+                .layerBackdrop(wallpaperBackdrop),
+        ) {
+            Image(
+                bitmap = wallpaper,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = BackgroundDim.value.floatValue))
+            )
+        }
+        CompositionLocalProvider(
+            LocalOpaqueSurface provides baseColors.surface,
+            LocalWallpaperBackdrop provides wallpaperBackdrop,
+        ) {
             MiuixTheme(colors = pageColors, textStyles = MiuixTheme.textStyles) {
                 content()
             }

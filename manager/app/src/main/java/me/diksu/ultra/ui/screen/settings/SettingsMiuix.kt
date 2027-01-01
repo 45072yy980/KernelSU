@@ -44,7 +44,7 @@ import me.diksu.ultra.ui.component.uninstalldialog.UninstallDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.util.BlurredBar
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
-import top.yukonga.miuix.kmp.basic.Card
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -106,7 +106,7 @@ fun SettingPagerMiuix(
                         text = stringResource(R.string.settings_section_general),
                         modifier = Modifier.padding(top = 12.dp),
                     )
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -145,7 +145,7 @@ fun SettingPagerMiuix(
                         text = stringResource(R.string.settings_section_appearance),
                         modifier = Modifier.padding(top = 12.dp),
                     )
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -186,7 +186,7 @@ fun SettingPagerMiuix(
                             text = stringResource(R.string.settings_section_features),
                             modifier = Modifier.padding(top = 12.dp),
                         )
-                        Card(
+                        MiuixGlassCard(
                             modifier = Modifier
                                 .padding(top = 12.dp)
                                 .fillMaxWidth(),
@@ -242,7 +242,7 @@ fun SettingPagerMiuix(
                         text = stringResource(R.string.settings_section_privacy),
                         modifier = Modifier.padding(top = 12.dp),
                     )
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -266,7 +266,7 @@ fun SettingPagerMiuix(
                         text = stringResource(R.string.settings_section_about),
                         modifier = Modifier.padding(top = 12.dp),
                     )
-                    Card(
+                    MiuixGlassCard(
                         modifier = Modifier
                             .padding(top = 12.dp)
                             .fillMaxWidth(),
@@ -313,7 +313,7 @@ fun SettingPagerMiuix(
                             text = stringResource(R.string.settings_section_danger),
                             modifier = Modifier.padding(top = 12.dp),
                         )
-                        Card(
+                        MiuixGlassCard(
                             modifier = Modifier
                                 .padding(top = 12.dp)
                                 .fillMaxWidth(),

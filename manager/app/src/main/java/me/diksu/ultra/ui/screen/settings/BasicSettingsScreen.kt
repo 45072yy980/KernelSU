@@ -46,6 +46,8 @@ import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.SegmentedColumn
@@ -56,8 +58,10 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import me.diksu.ultra.ui.navigation3.Route
 import me.diksu.ultra.ui.screen.susfs.SusfsTextField
 import me.diksu.ultra.ui.viewmodel.SettingsViewModel
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -392,6 +396,7 @@ private fun BasicSettingsMiuix(
         stringResource(R.string.settings_mode_disable_until_reboot),
         stringResource(R.string.settings_mode_disable_always),
     )
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -401,94 +406,98 @@ private fun BasicSettingsMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(R.string.settings_basic),
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { innerPadding ->
-        // A LazyColumn, the same container the settings page itself uses, and it has to be told
-        // about the top bar's height — otherwise the first rows sit behind the bar.
-        val groups = basicGroups(uiState, viewModel)
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-        ) {
-            item {
-                groups.forEachIndexed { index, group ->
-                    SmallTitle(
-                        text = stringResource(group.title),
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                    Card(modifier = Modifier.padding(top = 12.dp)) {
-                        if (index == 0) {
-                            OverlayDropdownPreference(
-                                title = stringResource(R.string.settings_sucompat),
-                                summary = statusSummary(
-                                    uiState.suCompatStatus,
-                                    R.string.settings_sucompat_summary,
-                                ),
-                                items = suCompatItems,
-                                startAction = {
-                                    MiuixIcon(
-                                        imageVector = Icons.Filled.AdminPanelSettings,
-                                        contentDescription = null,
-                                        tint = colorScheme.onBackground,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                    )
-                                },
-                                enabled = uiState.suCompatStatus == "supported",
-                                selectedIndex = uiState.suCompatMode,
-                                onSelectedIndexChange = viewModel::setSuCompatMode,
-                            )
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            // A LazyColumn, the same container the settings page itself uses, and it has to be told
+            // about the top bar's height — otherwise the first rows sit behind the bar.
+            val groups = basicGroups(uiState, viewModel)
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+            ) {
+                item {
+                    groups.forEachIndexed { index, group ->
+                        SmallTitle(
+                            text = stringResource(group.title),
+                            modifier = Modifier.padding(top = 12.dp),
+                        )
+                        MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                            if (index == 0) {
+                                OverlayDropdownPreference(
+                                    title = stringResource(R.string.settings_sucompat),
+                                    summary = statusSummary(
+                                        uiState.suCompatStatus,
+                                        R.string.settings_sucompat_summary,
+                                    ),
+                                    items = suCompatItems,
+                                    startAction = {
+                                        MiuixIcon(
+                                            imageVector = Icons.Filled.AdminPanelSettings,
+                                            contentDescription = null,
+                                            tint = colorScheme.onBackground,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                        )
+                                    },
+                                    enabled = uiState.suCompatStatus == "supported",
+                                    selectedIndex = uiState.suCompatMode,
+                                    onSelectedIndexChange = viewModel::setSuCompatMode,
+                                )
+                            }
+                            if (index == 1) {
+                                ArrowPreference(
+                                    title = stringResource(R.string.settings_auto_escalation),
+                                    summary = stringResource(R.string.settings_auto_escalation_summary),
+                                    startAction = {
+                                        MiuixIcon(
+                                            imageVector = Icons.Filled.FlashOn,
+                                            contentDescription = null,
+                                            tint = colorScheme.onBackground,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                        )
+                                    },
+                                    onClick = onOpenAutoEscalation,
+                                )
+                            }
+                            if (index == 2) {
+                                val profileTemplate = stringResource(R.string.settings_profile_template)
+                                ArrowPreference(
+                                    title = profileTemplate,
+                                    summary = stringResource(R.string.settings_profile_template_summary),
+                                    startAction = {
+                                        MiuixIcon(
+                                            imageVector = Icons.AutoMirrored.Filled.Article,
+                                            contentDescription = null,
+                                            tint = colorScheme.onBackground,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                        )
+                                    },
+                                    onClick = onOpenProfileTemplate,
+                                )
+                                val blacklist = stringResource(R.string.settings_module_blacklist)
+                                ArrowPreference(
+                                    title = blacklist,
+                                    summary = stringResource(R.string.settings_module_blacklist_summary),
+                                    startAction = {
+                                        MiuixIcon(
+                                            imageVector = Icons.Filled.Block,
+                                            contentDescription = null,
+                                            tint = colorScheme.onBackground,
+                                            modifier = Modifier.padding(end = 6.dp),
+                                        )
+                                    },
+                                    onClick = { showModuleBlacklist = true },
+                                )
+                            }
+                            group.rows.forEach { MiuixSwitchRow(it) }
                         }
-                        if (index == 1) {
-                            ArrowPreference(
-                                title = stringResource(R.string.settings_auto_escalation),
-                                summary = stringResource(R.string.settings_auto_escalation_summary),
-                                startAction = {
-                                    MiuixIcon(
-                                        imageVector = Icons.Filled.FlashOn,
-                                        contentDescription = null,
-                                        tint = colorScheme.onBackground,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                    )
-                                },
-                                onClick = onOpenAutoEscalation,
-                            )
-                        }
-                        if (index == 2) {
-                            val profileTemplate = stringResource(R.string.settings_profile_template)
-                            ArrowPreference(
-                                title = profileTemplate,
-                                summary = stringResource(R.string.settings_profile_template_summary),
-                                startAction = {
-                                    MiuixIcon(
-                                        imageVector = Icons.AutoMirrored.Filled.Article,
-                                        contentDescription = null,
-                                        tint = colorScheme.onBackground,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                    )
-                                },
-                                onClick = onOpenProfileTemplate,
-                            )
-                            val blacklist = stringResource(R.string.settings_module_blacklist)
-                            ArrowPreference(
-                                title = blacklist,
-                                summary = stringResource(R.string.settings_module_blacklist_summary),
-                                startAction = {
-                                    MiuixIcon(
-                                        imageVector = Icons.Filled.Block,
-                                        contentDescription = null,
-                                        tint = colorScheme.onBackground,
-                                        modifier = Modifier.padding(end = 6.dp),
-                                    )
-                                },
-                                onClick = { showModuleBlacklist = true },
-                            )
-                        }
-                        group.rows.forEach { MiuixSwitchRow(it) }
                     }
                 }
             }
+
         }
     }
 }

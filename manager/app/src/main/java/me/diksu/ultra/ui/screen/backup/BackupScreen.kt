@@ -35,11 +35,14 @@ import me.diksu.ultra.data.backup.BackupRepository
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.dialog.rememberConfirmDialog
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.navigation3.LocalNavigator
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -55,6 +58,7 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -169,6 +173,7 @@ private fun BackupScreenMiuix(
     onDelete: (BackupEntry) -> Unit,
 ) {
     val navigator = LocalNavigator.current
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -178,102 +183,106 @@ private fun BackupScreenMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(id = R.string.backup_title),
+                backdrop = backdrop,
                 onBack = { navigator.pop() },
             )
         },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 12.dp),
-        ) {
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.backup_section_create),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    ArrowPreference(
-                        title = stringResource(R.string.backup_create_superuser),
-                        summary = stringResource(R.string.backup_create_superuser_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Rounded.Security,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 6.dp),
-                                tint = colorScheme.onBackground,
-                            )
-                        },
-                        onClick = { onCreate(BackupKind.Superuser) },
-                    )
-                    ArrowPreference(
-                        title = stringResource(R.string.backup_create_modules),
-                        summary = stringResource(R.string.backup_create_modules_summary),
-                        startAction = {
-                            MiuixIcon(
-                                imageVector = Icons.Rounded.Build,
-                                contentDescription = null,
-                                modifier = Modifier.padding(end = 6.dp),
-                                tint = colorScheme.onBackground,
-                            )
-                        },
-                        onClick = { onCreate(BackupKind.Modules) },
-                    )
-                }
-                MiuixText(
-                    text = stringResource(R.string.backup_reboot_note),
-                    color = colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.footnote1,
-                    modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                )
-                message?.let {
-                    MiuixText(
-                        text = it,
-                        color = colorScheme.primary,
-                        style = MiuixTheme.textStyles.footnote1,
-                        modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-                    )
-                }
-                SmallTitle(
-                    text = stringResource(R.string.backup_section_existing),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            if (entries.isEmpty()) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 12.dp),
+            ) {
                 item {
-                    Card(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                        MiuixText(
-                            text = stringResource(R.string.backup_empty),
-                            color = colorScheme.onSurfaceVariantSummary,
-                            style = MiuixTheme.textStyles.body1,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-            } else {
-                items(entries, key = { it.file.absolutePath }) { entry ->
-                    Card(
-                        modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
-                        onClick = { onRestore(entry) },
-                    ) {
-                        BasicComponent(
-                            title = entryTitle(entry, kindLabel(entry.kind)),
-                            summary = "${formatSize(entry.sizeBytes)} · ${entry.appVersion}",
-                            endActions = {
-                                MiuixIconButton(onClick = { onDelete(entry) }) {
-                                    MiuixIcon(
-                                        imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
-                                        contentDescription = stringResource(R.string.backup_delete),
-                                        tint = colorScheme.onSurfaceVariantSummary,
-                                    )
-                                }
+                    SmallTitle(
+                        text = stringResource(R.string.backup_section_create),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        ArrowPreference(
+                            title = stringResource(R.string.backup_create_superuser),
+                            summary = stringResource(R.string.backup_create_superuser_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Rounded.Security,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    tint = colorScheme.onBackground,
+                                )
                             },
+                            onClick = { onCreate(BackupKind.Superuser) },
+                        )
+                        ArrowPreference(
+                            title = stringResource(R.string.backup_create_modules),
+                            summary = stringResource(R.string.backup_create_modules_summary),
+                            startAction = {
+                                MiuixIcon(
+                                    imageVector = Icons.Rounded.Build,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp),
+                                    tint = colorScheme.onBackground,
+                                )
+                            },
+                            onClick = { onCreate(BackupKind.Modules) },
                         )
                     }
+                    MiuixText(
+                        text = stringResource(R.string.backup_reboot_note),
+                        color = colorScheme.onSurfaceVariantSummary,
+                        style = MiuixTheme.textStyles.footnote1,
+                        modifier = Modifier.padding(top = 8.dp, start = 4.dp),
+                    )
+                    message?.let {
+                        MiuixText(
+                            text = it,
+                            color = colorScheme.primary,
+                            style = MiuixTheme.textStyles.footnote1,
+                            modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+                        )
+                    }
+                    SmallTitle(
+                        text = stringResource(R.string.backup_section_existing),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
                 }
+                if (entries.isEmpty()) {
+                    item {
+                        MiuixGlassCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                            MiuixText(
+                                text = stringResource(R.string.backup_empty),
+                                color = colorScheme.onSurfaceVariantSummary,
+                                style = MiuixTheme.textStyles.body1,
+                                modifier = Modifier.padding(16.dp),
+                            )
+                        }
+                    }
+                } else {
+                    items(entries, key = { it.file.absolutePath }) { entry ->
+                        MiuixGlassCard(
+                            modifier = Modifier.padding(top = 12.dp).fillMaxWidth(),
+                            onClick = { onRestore(entry) },
+                        ) {
+                            BasicComponent(
+                                title = entryTitle(entry, kindLabel(entry.kind)),
+                                summary = "${formatSize(entry.sizeBytes)} · ${entry.appVersion}",
+                                endActions = {
+                                    MiuixIconButton(onClick = { onDelete(entry) }) {
+                                        MiuixIcon(
+                                            imageVector = MiuixIcons.Symbol.Delete.toImageVector(),
+                                            contentDescription = stringResource(R.string.backup_delete),
+                                            tint = colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+                item { Spacer(Modifier.height(24.dp)) }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+
         }
     }
 }

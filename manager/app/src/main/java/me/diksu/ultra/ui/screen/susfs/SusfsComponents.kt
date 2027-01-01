@@ -34,7 +34,7 @@ import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.isMiuixFamily
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -108,7 +108,7 @@ fun SusfsCard(title: String? = null, content: @Composable ColumnScope.() -> Unit
         if (title != null) {
             SmallTitle(text = title, modifier = Modifier.padding(top = 14.dp))
         }
-        MiuixCard(modifier = Modifier.padding(top = 6.dp).fillMaxWidth()) {
+        MiuixGlassCard(modifier = Modifier.padding(top = 6.dp).fillMaxWidth()) {
             Column { content() }
         }
     } else {

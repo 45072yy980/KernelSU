@@ -59,10 +59,11 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import top.yukonga.miuix.kmp.basic.Card as MiuixCard
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -78,6 +79,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.displayCutout
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 
 /**
  * 自动提权并越狱。
@@ -237,6 +240,8 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val (state, actions) = rememberEscalationState()
 
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -246,207 +251,211 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
         topBar = {
             FeatureTopBar(
                 title = stringResource(R.string.ae_title),
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-        ) {
-            item { Spacer(Modifier.height(12.dp)) }
-            item {
-                MiuixCard(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            MiuixText(
-                                text = stringResource(R.string.ae_boot_enable),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            MiuixText(
-                                text = stringResource(R.string.ae_boot_enable_summary),
-                                fontSize = 12.sp,
-                                color = colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        MiuixSwitch(checked = state.enabled, onCheckedChange = actions.onEnabledChange)
-                    }
-                }
-            }
-
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.ae_methods_title),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-                        MiuixText(
-                            text = stringResource(R.string.ae_methods_summary),
-                            fontSize = 11.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                    state.availableMethods.forEach { method ->
-                        val index = state.order.indexOf(method)
-                        val selected = index >= 0
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    if (selected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(50))
-                                                .background(colorScheme.primary.copy(alpha = 0.14f))
-                                                .padding(horizontal = 6.dp, vertical = 1.dp),
-                                        ) {
-                                            MiuixText(
-                                                text = "#${index + 1}",
-                                                fontSize = 10.sp,
-                                                color = colorScheme.primary,
-                                                fontWeight = FontWeight.Medium,
-                                            )
-                                        }
-                                        Spacer(Modifier.width(6.dp))
-                                    }
-                                    MiuixText(
-                                        text = AutoEscalation.label(method),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = colorScheme.onSurface,
-                                    )
-                                }
-                                MiuixText(
-                                    text = AutoEscalation.description(method),
-                                    fontSize = 11.sp,
-                                    color = colorScheme.onSurfaceVariantSummary,
-                                )
-                            }
-                            MiuixIconButton(onClick = { actions.onMove(method, -1) }) {
-                                MiuixIcon(
-                                    imageVector = Icons.Filled.KeyboardArrowUp,
-                                    contentDescription = stringResource(R.string.ae_move_up),
-                                    tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                            MiuixIconButton(onClick = { actions.onMove(method, 1) }) {
-                                MiuixIcon(
-                                    imageVector = Icons.Filled.KeyboardArrowDown,
-                                    contentDescription = stringResource(R.string.ae_move_down),
-                                    tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                            }
-                            MiuixSwitch(checked = selected, onCheckedChange = { actions.onToggleMethod(method) })
-                        }
-                    }
-                }
-            }
-
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.ae_run_now),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                crashText(context, state.crash)?.let { line ->
-                    MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+            ) {
+                item { Spacer(Modifier.height(12.dp)) }
+                item {
+                    MiuixGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.fillMaxWidth().padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 MiuixText(
-                                    text = stringResource(R.string.ae_crashed_before),
+                                    text = stringResource(R.string.ae_boot_enable),
                                     fontSize = 15.sp,
                                     fontWeight = FontWeight.Medium,
-                                    color = AccentWarn,
+                                    color = colorScheme.onSurface,
                                 )
+                                Spacer(Modifier.height(2.dp))
                                 MiuixText(
-                                    text = stringResource(R.string.ae_confirm_rerun, line),
-                                    fontSize = 11.sp,
+                                    text = stringResource(R.string.ae_boot_enable_summary),
+                                    fontSize = 12.sp,
                                     color = colorScheme.onSurfaceVariantSummary,
                                 )
+                            }
+                            MiuixSwitch(checked = state.enabled, onCheckedChange = actions.onEnabledChange)
+                        }
+                    }
+                }
+
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.ae_methods_title),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
+                            MiuixText(
+                                text = stringResource(R.string.ae_methods_summary),
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                        state.availableMethods.forEach { method ->
+                            val index = state.order.indexOf(method)
+                            val selected = index >= 0
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        if (selected) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(50))
+                                                    .background(colorScheme.primary.copy(alpha = 0.14f))
+                                                    .padding(horizontal = 6.dp, vertical = 1.dp),
+                                            ) {
+                                                MiuixText(
+                                                    text = "#${index + 1}",
+                                                    fontSize = 10.sp,
+                                                    color = colorScheme.primary,
+                                                    fontWeight = FontWeight.Medium,
+                                                )
+                                            }
+                                            Spacer(Modifier.width(6.dp))
+                                        }
+                                        MiuixText(
+                                            text = AutoEscalation.label(method),
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            color = colorScheme.onSurface,
+                                        )
+                                    }
+                                    MiuixText(
+                                        text = AutoEscalation.description(method),
+                                        fontSize = 11.sp,
+                                        color = colorScheme.onSurfaceVariantSummary,
+                                    )
+                                }
+                                MiuixIconButton(onClick = { actions.onMove(method, -1) }) {
+                                    MiuixIcon(
+                                        imageVector = Icons.Filled.KeyboardArrowUp,
+                                        contentDescription = stringResource(R.string.ae_move_up),
+                                        tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                MiuixIconButton(onClick = { actions.onMove(method, 1) }) {
+                                    MiuixIcon(
+                                        imageVector = Icons.Filled.KeyboardArrowDown,
+                                        contentDescription = stringResource(R.string.ae_move_down),
+                                        tint = if (selected) colorScheme.onSurface else colorScheme.onSurfaceVariantSummary,
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                                MiuixSwitch(checked = selected, onCheckedChange = { actions.onToggleMethod(method) })
                             }
                         }
                     }
                 }
-                MiuixCard(modifier = Modifier.padding(top = 12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            MiuixText(
-                                text = stringResource(R.string.ae_run_chain),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = colorScheme.onSurface,
-                            )
-                            MiuixText(
-                                text = lastAttemptText(context, state.last),
-                                fontSize = 11.sp,
-                                color = if (state.last?.success == false) AccentWarn else colorScheme.onSurfaceVariantSummary,
-                            )
-                        }
-                        MiuixTextButton(
-                            text = if (state.running) stringResource(R.string.ae_running) else stringResource(R.string.ae_start),
-                            onClick = { actions.onRun() },
-                        )
-                    }
-                    if (state.log.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 220.dp)
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 12.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(colorScheme.onSurface.copy(alpha = 0.04f))
-                                .padding(10.dp),
-                        ) {
-                            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                                state.log.forEach { line ->
+
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.ae_run_now),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    crashText(context, state.crash)?.let { line ->
+                        MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     MiuixText(
-                                        text = line,
+                                        text = stringResource(R.string.ae_crashed_before),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = AccentWarn,
+                                    )
+                                    MiuixText(
+                                        text = stringResource(R.string.ae_confirm_rerun, line),
                                         fontSize = 11.sp,
-                                        fontFamily = FontFamily.Monospace,
                                         color = colorScheme.onSurfaceVariantSummary,
                                     )
                                 }
                             }
                         }
                     }
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                MiuixText(
+                                    text = stringResource(R.string.ae_run_chain),
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = colorScheme.onSurface,
+                                )
+                                MiuixText(
+                                    text = lastAttemptText(context, state.last),
+                                    fontSize = 11.sp,
+                                    color = if (state.last?.success == false) AccentWarn else colorScheme.onSurfaceVariantSummary,
+                                )
+                            }
+                            MiuixTextButton(
+                                text = if (state.running) stringResource(R.string.ae_running) else stringResource(R.string.ae_start),
+                                onClick = { actions.onRun() },
+                            )
+                        }
+                        if (state.log.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(max = 220.dp)
+                                    .padding(horizontal = 16.dp)
+                                    .padding(bottom = 12.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(colorScheme.onSurface.copy(alpha = 0.04f))
+                                    .padding(10.dp),
+                            ) {
+                                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                                    state.log.forEach { line ->
+                                        MiuixText(
+                                            text = line,
+                                            fontSize = 11.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            color = colorScheme.onSurfaceVariantSummary,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
 
-            item {
-                MiuixCard(modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)) {
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        MiuixText(
-                            text = stringResource(R.string.ae_notes_title),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = colorScheme.onSurface,
-                        )
-                        MiuixText(
-                            text = stringResource(R.string.ae_notes),
-                            fontSize = 11.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                item {
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp, bottom = 24.dp)) {
+                        Column(modifier = Modifier.padding(16.dp)) {
+                            MiuixText(
+                                text = stringResource(R.string.ae_notes_title),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = colorScheme.onSurface,
+                            )
+                            MiuixText(
+                                text = stringResource(R.string.ae_notes),
+                                fontSize = 11.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                     }
                 }
             }
+
         }
     }
 }

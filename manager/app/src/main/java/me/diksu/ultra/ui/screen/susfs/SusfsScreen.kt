@@ -65,6 +65,8 @@ import me.diksu.ultra.data.susfs.SusfsRule
 import me.diksu.ultra.data.susfs.display
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
@@ -72,6 +74,7 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -202,6 +205,7 @@ fun SusfsScreen() {
     }
 
     if (LocalUiMode.current.isMiuixFamily) {
+        val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
         MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -211,10 +215,15 @@ fun SusfsScreen() {
             topBar = {
                 FeatureTopBar(
                 title = title,
+                backdrop = backdrop,
                 onBack = onBack,
             )
             },
-        ) { padding -> body(padding) }
+        ) { padding ->
+            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+                body(padding)
+            }
+        }
     } else {
         Scaffold(
             topBar = {

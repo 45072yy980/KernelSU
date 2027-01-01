@@ -15,6 +15,7 @@ import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 
 /**
  * 柔光玻璃的模糊半径。
@@ -84,12 +85,42 @@ object PageBackdrop {
  *
  * 在调用方的 Box 里使用，画在 Card 内部，这样按压反馈（倾斜/缩放）会带着它一起动。
  */
+
+/**
+ * 柔光玻璃底板（Modifier 版）：直接套在 Card 上，覆盖整张卡（含 insideMargin）。
+ * 与 [SoftLightCardBackground] 使用同一组半径、饱和度和高光参数。
+ */
+fun Modifier.softLightGlass(
+    backdrop: LayerBackdrop,
+    shape: Shape,
+    enabled: Boolean = true,
+): Modifier = if (!enabled) {
+    this
+} else {
+    this.textureBlur(
+        backdrop = backdrop,
+        shape = shape,
+        blurRadius = SoftLightBlurRadius,
+        colors = BlurColors(
+            blendColors = listOf(
+                BlendColorEntry(color = Color.Black.copy(alpha = CardTint)),
+                BlendColorEntry(
+                    color = Color.White.copy(alpha = SoftLightTint),
+                    mode = BlurBlendMode.SoftLight,
+                ),
+            ),
+            saturation = SoftLightSaturation,
+        ),
+        enabled = true,
+    )
+}
+
 @Composable
 fun BoxScope.SoftLightCardBackground(
     shape: Shape,
     modifier: Modifier = Modifier,
 ) {
-    val backdrop = PageBackdrop.layer.value ?: return
+    val backdrop = LocalWallpaperBackdrop.current ?: PageBackdrop.layer.value ?: return
     Box(modifier = modifier.matchParentSize().clip(shape)) {
         // 垫一层暗底：模糊结果如果存在半透明区域（边缘、变换过程中），
         // 透出来的就是这层暗色，而不是卡片背后那块更亮的壁纸。

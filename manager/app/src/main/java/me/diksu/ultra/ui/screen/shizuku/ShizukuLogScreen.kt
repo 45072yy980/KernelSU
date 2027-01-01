@@ -70,6 +70,8 @@ import me.diksu.ultra.R
 import me.diksu.ultra.shizuku.ShizukuServiceManager
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.navigation3.LocalNavigator
@@ -78,6 +80,7 @@ import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
 import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -285,6 +288,8 @@ private fun ShizukuLogScreenMiuix(onBack: () -> Unit) {
     var isSearchActive by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
 
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -294,123 +299,127 @@ private fun ShizukuLogScreenMiuix(onBack: () -> Unit) {
         topBar = {
             FeatureTopBar(
                 title = if (isSearchActive) "" else stringResource(R.string.shizuku_log_title),
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // 搜索栏
-            if (isSearchActive) {
-                Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    InputField(
-                        query = state.query,
-                        onQueryChange = actions.onQueryChange,
-                        label = stringResource(R.string.shizuku_search_log),
-                        modifier = Modifier.fillMaxWidth(),
-                        onSearch = { },
-                        expanded = false,
-                        onExpandedChange = { },
-                    )
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+                // 搜索栏
+                if (isSearchActive) {
+                    Box(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        InputField(
+                            query = state.query,
+                            onQueryChange = actions.onQueryChange,
+                            label = stringResource(R.string.shizuku_search_log),
+                            modifier = Modifier.fillMaxWidth(),
+                            onSearch = { },
+                            expanded = false,
+                            onExpandedChange = { },
+                        )
+                    }
                 }
-            }
 
-            // 来源与级别过滤
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MiuixFilterChip(
-                        text = stringResource(R.string.shizuku_source_server),
-                        selected = state.source == LogSource.SERVER,
-                        onClick = { actions.onSourceChange(LogSource.SERVER) },
-                    )
-                    MiuixFilterChip(
-                        text = "Logcat",
-                        selected = state.source == LogSource.LOGCAT,
-                        onClick = { actions.onSourceChange(LogSource.LOGCAT) },
-                    )
-                }
-                Row(
+                // 来源与级别过滤
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    LogLevel.entries.filter { it != LogLevel.Unknown }.forEach { level ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         MiuixFilterChip(
-                            text = "${level.letter} ${level.name}",
-                            selected = level in state.activeLevels,
-                            textColor = level.color,
-                            onClick = { actions.onToggleLevel(level) },
+                            text = stringResource(R.string.shizuku_source_server),
+                            selected = state.source == LogSource.SERVER,
+                            onClick = { actions.onSourceChange(LogSource.SERVER) },
+                        )
+                        MiuixFilterChip(
+                            text = "Logcat",
+                            selected = state.source == LogSource.LOGCAT,
+                            onClick = { actions.onSourceChange(LogSource.LOGCAT) },
                         )
                     }
-                }
-            }
-
-            // 日志内容
-            when {
-                state.isLoading -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) { InfiniteProgressIndicator() }
-                state.visibleLines.isEmpty() -> Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Article,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = colorScheme.onSurfaceVariantSummary,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        MiuixText(
-                            text = if (state.allLines.isEmpty()) stringResource(R.string.shizuku_log_empty) else stringResource(R.string.shizuku_log_no_match),
-                            fontSize = 14.sp,
-                            color = colorScheme.onSurfaceVariantSummary,
-                        )
-                    }
-                }
-                else -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF1A1A1A)),
-                ) {
-                    LazyColumn(
-                        state = state.listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        items(state.visibleLines) { line ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 1.dp),
-                            ) {
-                                Text(
-                                    text = "${line.level.letter} ",
-                                    fontSize = 11.sp,
-                                    color = line.level.color,
-                                    fontWeight = FontWeight.Bold,
-                                    fontFamily = FontFamily.Monospace,
-                                )
-                                Text(
-                                    text = line.text,
-                                    fontSize = 11.sp,
-                                    color = Color(0xFFCCCCCC),
-                                    fontFamily = FontFamily.Monospace,
-                                )
+                        LogLevel.entries.filter { it != LogLevel.Unknown }.forEach { level ->
+                            MiuixFilterChip(
+                                text = "${level.letter} ${level.name}",
+                                selected = level in state.activeLevels,
+                                textColor = level.color,
+                                onClick = { actions.onToggleLevel(level) },
+                            )
+                        }
+                    }
+                }
+
+                // 日志内容
+                when {
+                    state.isLoading -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) { InfiniteProgressIndicator() }
+                    state.visibleLines.isEmpty() -> Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Article,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = colorScheme.onSurfaceVariantSummary,
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            MiuixText(
+                                text = if (state.allLines.isEmpty()) stringResource(R.string.shizuku_log_empty) else stringResource(R.string.shizuku_log_no_match),
+                                fontSize = 14.sp,
+                                color = colorScheme.onSurfaceVariantSummary,
+                            )
+                        }
+                    }
+                    else -> Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Color(0xFF1A1A1A)),
+                    ) {
+                        LazyColumn(
+                            state = state.listState,
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            items(state.visibleLines) { line ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 1.dp),
+                                ) {
+                                    Text(
+                                        text = "${line.level.letter} ",
+                                        fontSize = 11.sp,
+                                        color = line.level.color,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                    )
+                                    Text(
+                                        text = line.text,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFCCCCCC),
+                                        fontFamily = FontFamily.Monospace,
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
+
         }
     }
 

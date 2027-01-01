@@ -72,8 +72,8 @@ import me.diksu.ultra.ui.util.rememberTopBarOverlap
 import me.diksu.ultra.ui.util.shouldShowSplitPane
 import me.diksu.ultra.ui.viewmodel.AppSortConfig
 import me.diksu.ultra.ui.viewmodel.AppSortType
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -470,7 +470,7 @@ private fun SimpleAppItem(
                 .clip(RoundedCornerShape(16.dp))
                 .background(if (matched) colorScheme.primary else colorScheme.primaryContainer)
         )
-        Card(
+        MiuixGlassCard(
             modifier = Modifier
                 .padding(start = 6.dp, end = 12.dp, bottom = 6.dp)
         ) {
@@ -516,7 +516,7 @@ private fun GroupItem(
             if (userId != 0) add(StatusMeta("USER $userId", bg, fg))
         }
     }
-    Card(
+    MiuixGlassCard(
         modifier = Modifier
             .padding(horizontal = 12.dp)
             .padding(bottom = 12.dp),

@@ -35,6 +35,11 @@ import me.diksu.ultra.ui.component.material.SegmentedRadioItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
@@ -70,15 +75,18 @@ fun FeatureTopBar(
     onBack: (() -> Unit)? = null,
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
+    backdrop: LayerBackdrop? = null,
     // 额外动作槽位。GlassTopAppBar 没有直接的 actions 尾槽，这里放进
     // navigationIcon 之后用一个空 Row 承载，保持调用方签名不变。
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     GlassTopAppBar(
         title = title,
+        backdrop = backdrop,
+        progressiveBlur = backdrop != null,
         navigationIcon = {
             if (onBack != null) {
-                MiuixIconButton(onClick = onBack) {
+                GlassIconButton(onClick = onBack) {
                     MiuixIcon(
                         imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                         contentDescription = null,
@@ -90,7 +98,7 @@ fun FeatureTopBar(
         actions = {
             Row { actions() }
             if (onRefresh != null) {
-                MiuixIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
+                GlassIconButton(onClick = { if (refreshEnabled) onRefresh() }) {
                     MiuixIcon(
                         imageVector = Icons.Filled.Refresh,
                         contentDescription = null,
@@ -113,6 +121,7 @@ fun FeatureScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     if (LocalUiMode.current.isMiuixFamily) {
+        val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
         MiuixScaffold(
             // 外层面板（MainActivity 的圆角面板）已经把垂直方向的 inset
             // consume 掉了，Scaffold 再用默认的 safeDrawing 会拿到 0。
@@ -126,9 +135,14 @@ fun FeatureScaffold(
                     onBack = onBack,
                     onRefresh = onRefresh,
                     refreshEnabled = refreshEnabled,
+                    backdrop = backdrop,
                 )
             },
-        ) { padding -> content(padding) }
+        ) { padding ->
+            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+                content(padding)
+            }
+        }
     } else {
         Scaffold(
             topBar = {

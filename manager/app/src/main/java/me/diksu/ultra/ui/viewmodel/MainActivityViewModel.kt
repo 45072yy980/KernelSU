@@ -20,10 +20,10 @@ class MainActivityViewModel(
     private val prefs = ksuApp.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val settingRepo: SettingsRepository = SettingsRepositoryImpl()
     private val mainPageState = MainPageState(savedStateHandle)
-    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key in observedKeys) {
-            _uiState.value = readUiState()
-        }
+    private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        // 外观开关按 UI 模式分键（miuix_enable_blur 等），旧的白名单键名拦不住它们；
+        // 任何设置变化都重读一次，切开关后立即生效。
+        _uiState.value = readUiState()
     }
 
     private val _uiState = MutableStateFlow(readUiState())

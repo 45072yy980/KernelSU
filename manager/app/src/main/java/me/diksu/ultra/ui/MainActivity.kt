@@ -77,6 +77,7 @@ import me.diksu.ultra.Natives
 import me.diksu.ultra.shizuku.ShizukuAutostart
 import me.diksu.ultra.ui.component.miuix.GlassMenuHost
 import me.diksu.ultra.ui.util.LocalPageBackdrop
+import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 import me.diksu.ultra.ui.component.miuix.PageBackdrop
 import me.diksu.ultra.ui.component.bottombar.BottomBar
 import me.diksu.ultra.ui.component.bottombar.MainPagerState
@@ -649,9 +650,8 @@ fun MainScreen(
 
     // 页面壁纸那一层的记录。卡片上的磨砂直接取这一层，位置交给 backdrop 自己换算，
     // 不再靠「面板坐标 − 卡片坐标」去猜，显示缩放和应用内留白都不会再让它错位。
-    val glassCards = LocalHomeCardBlur.current
     val pageBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
-    SideEffect { PageBackdrop.layer.value = if (glassCards) pageBackdrop else null }
+    SideEffect { PageBackdrop.layer.value = if (uiMode == UiMode.Miuix) pageBackdrop else null }
 
     val settledPage = mainPagerState.pagerState.settledPage
     LaunchedEffect(settledPage) {
@@ -666,7 +666,8 @@ fun MainScreen(
     MainScreenBackHandler(mainPagerState, navController)
 
     CompositionLocalProvider(
-        LocalMainPagerState provides mainPagerState
+        LocalMainPagerState provides mainPagerState,
+        LocalWallpaperBackdrop provides if (uiMode == UiMode.Miuix) pageBackdrop else null,
     ) {
         val contentReady = rememberContentReady()
         // 新版 pagerGestureOverride 要求显式传入 flingBehavior（自己接管翻页时用它
@@ -889,13 +890,7 @@ fun MainScreen(
                                 Box(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(
-                                            if (glassCards) {
-                                                Modifier.layerBackdrop(pageBackdrop)
-                                            } else {
-                                                Modifier
-                                            }
-                                        ),
+                                        .layerBackdrop(pageBackdrop),
                                 ) {
                                 if (videoPath != null) {
                                     // Sharp inside the panel, like the still: the blur belongs to

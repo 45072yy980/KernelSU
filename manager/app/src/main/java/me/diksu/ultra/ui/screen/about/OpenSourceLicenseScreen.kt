@@ -22,10 +22,13 @@ import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.navigation3.LocalNavigator
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -36,6 +39,7 @@ import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -77,6 +81,7 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
     val navigator = LocalNavigator.current
     val title = stringResource(R.string.open_source_license)
     val count = stringResource(R.string.open_source_license_count, libraries.size)
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -86,30 +91,34 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
         topBar = {
             FeatureTopBar(
                 title = title,
+                backdrop = backdrop,
                 onBack = { navigator.pop() },
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 12.dp),
-        ) {
-            item {
-                SmallTitle(
-                    text = count,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    libraries.forEach { library ->
-                        BasicComponent(
-                            title = library.name,
-                            summary = librarySummary(library),
-                        )
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 12.dp),
+            ) {
+                item {
+                    SmallTitle(
+                        text = count,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        libraries.forEach { library ->
+                            BasicComponent(
+                                title = library.name,
+                                summary = librarySummary(library),
+                            )
+                        }
                     }
                 }
             }
+
         }
     }
 }

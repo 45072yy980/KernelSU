@@ -64,6 +64,8 @@ import me.diksu.ultra.R
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.AppIconImage
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import me.diksu.ultra.ui.component.material.SegmentedListItem
@@ -74,11 +76,13 @@ import me.diksu.ultra.ui.util.Keymint
 import me.diksu.ultra.ui.util.KeymintApp
 import me.diksu.ultra.ui.util.KeymintStatus
 import me.diksu.ultra.ui.isMiuixFamily
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -442,6 +446,7 @@ private fun keymintGroups(
 
 @Composable
 private fun KeymintMiuix(groups: List<KeymintGroup>, onBack: () -> Unit) {
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -451,24 +456,28 @@ private fun KeymintMiuix(groups: List<KeymintGroup>, onBack: () -> Unit) {
         topBar = {
             FeatureTopBar(
                 title = stringResource(R.string.settings_keymint_config),
+                backdrop = backdrop,
                 onBack = onBack,
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            contentPadding = innerPadding,
-        ) {
-            groups.forEachIndexed { index, group ->
-                item(key = index) {
-                    if (group.title != null) {
-                        SmallTitle(text = group.title, modifier = Modifier.padding(top = 12.dp))
-                    }
-                    Card(modifier = Modifier.padding(top = if (group.title == null) 12.dp else 2.dp)) {
-                        group.entries.forEach { entry -> MiuixRow(entry) }
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier.padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
+            ) {
+                groups.forEachIndexed { index, group ->
+                    item(key = index) {
+                        if (group.title != null) {
+                            SmallTitle(text = group.title, modifier = Modifier.padding(top = 12.dp))
+                        }
+                        MiuixGlassCard(modifier = Modifier.padding(top = if (group.title == null) 12.dp else 2.dp)) {
+                            group.entries.forEach { entry -> MiuixRow(entry) }
+                        }
                     }
                 }
             }
+
         }
     }
 }

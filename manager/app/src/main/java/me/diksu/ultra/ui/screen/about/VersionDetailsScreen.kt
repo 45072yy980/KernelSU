@@ -32,6 +32,8 @@ import me.diksu.ultra.ksuApp
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.component.material.SegmentedColumn
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.TopBarBackButton
@@ -39,6 +41,7 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import me.diksu.ultra.ui.screen.home.getManagerVersion
 import me.diksu.ultra.ui.util.KsudProbe
 import me.diksu.ultra.ui.util.probeInstalledKsudVersion
+import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -52,6 +55,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -201,6 +205,7 @@ private fun VersionDetailsScreenMiuix(
 ) {
     val navigator = LocalNavigator.current
     val rows = versionRows(details)
+    val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -210,65 +215,69 @@ private fun VersionDetailsScreenMiuix(
         topBar = {
             FeatureTopBar(
                 title = stringResource(id = R.string.version_details_title),
+                backdrop = backdrop,
                 onBack = { navigator.pop() },
             )
         },
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 12.dp),
-        ) {
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.version_details_section),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    rows.forEach { (label, value) ->
-                        BasicComponent(title = label, summary = value)
+        Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(horizontal = 12.dp),
+            ) {
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.version_details_section),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        rows.forEach { (label, value) ->
+                            BasicComponent(title = label, summary = value)
+                        }
                     }
                 }
-            }
 
-            item {
-                SmallTitle(
-                    text = stringResource(R.string.check_section_title),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                Card(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
-                    checks.forEach { row ->
-                        BasicComponent(
-                            title = checkTitle(row.kind),
-                            summary = "${statusLabel(row.status)} · ${row.detail}",
-                            endActions = {
-                                row.fix?.let { fix ->
-                                    MiuixTextButton(
-                                        text = fixLabel(fix),
-                                        onClick = { if (!busy) onFix(fix) },
-                                    )
-                                }
-                            },
+                item {
+                    SmallTitle(
+                        text = stringResource(R.string.check_section_title),
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    MiuixGlassCard(modifier = Modifier.padding(top = 12.dp).fillMaxWidth()) {
+                        checks.forEach { row ->
+                            BasicComponent(
+                                title = checkTitle(row.kind),
+                                summary = "${statusLabel(row.status)} · ${row.detail}",
+                                endActions = {
+                                    row.fix?.let { fix ->
+                                        MiuixTextButton(
+                                            text = fixLabel(fix),
+                                            onClick = { if (!busy) onFix(fix) },
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    message?.let {
+                        MiuixText(
+                            text = it,
+                            color = colorScheme.primary,
+                            style = MiuixTheme.textStyles.footnote1,
+                            modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                         )
                     }
-                }
-                message?.let {
                     MiuixText(
-                        text = it,
-                        color = colorScheme.primary,
+                        text = stringResource(R.string.version_details_note),
+                        color = colorScheme.onSurfaceVariantSummary,
                         style = MiuixTheme.textStyles.footnote1,
                         modifier = Modifier.padding(top = 8.dp, start = 4.dp),
                     )
+                    Spacer(Modifier.height(24.dp))
                 }
-                MiuixText(
-                    text = stringResource(R.string.version_details_note),
-                    color = colorScheme.onSurfaceVariantSummary,
-                    style = MiuixTheme.textStyles.footnote1,
-                    modifier = Modifier.padding(top = 8.dp, start = 4.dp),
-                )
-                Spacer(Modifier.height(24.dp))
             }
+
         }
     }
 }
