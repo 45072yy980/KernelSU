@@ -40,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -63,6 +64,7 @@ import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
@@ -241,6 +243,7 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
     val (state, actions) = rememberEscalationState()
 
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    val scrollBehavior = MiuixScrollBehavior()
 
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
@@ -253,12 +256,15 @@ private fun AutoEscalationMiuix(onBack: () -> Unit) {
                 title = stringResource(R.string.ae_title),
                 backdrop = backdrop,
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
         Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
             LazyColumn(
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
             ) {
                 item { Spacer(Modifier.height(12.dp)) }

@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -46,6 +47,8 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.InfiniteProgressIndicator
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
+import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -76,6 +79,7 @@ fun FeatureTopBar(
     onRefresh: (() -> Unit)? = null,
     refreshEnabled: Boolean = true,
     backdrop: LayerBackdrop? = null,
+    scrollBehavior: ScrollBehavior? = null,
     // 额外动作槽位。GlassTopAppBar 没有直接的 actions 尾槽，这里放进
     // navigationIcon 之后用一个空 Row 承载，保持调用方签名不变。
     actions: @Composable RowScope.() -> Unit = {},
@@ -84,6 +88,7 @@ fun FeatureTopBar(
         title = title,
         backdrop = backdrop,
         progressiveBlur = backdrop != null,
+        scrollBehavior = scrollBehavior,
         navigationIcon = {
             if (onBack != null) {
                 GlassIconButton(onClick = onBack) {
@@ -122,6 +127,7 @@ fun FeatureScaffold(
 ) {
     if (LocalUiMode.current.isMiuixFamily) {
         val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+        val scrollBehavior = MiuixScrollBehavior()
         MiuixScaffold(
             // 外层面板（MainActivity 的圆角面板）已经把垂直方向的 inset
             // consume 掉了，Scaffold 再用默认的 safeDrawing 会拿到 0。
@@ -136,10 +142,14 @@ fun FeatureScaffold(
                     onRefresh = onRefresh,
                     refreshEnabled = refreshEnabled,
                     backdrop = backdrop,
+                    scrollBehavior = scrollBehavior,
                 )
             },
         ) { padding ->
-            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            Box(
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            ) {
                 content(padding)
             }
         }

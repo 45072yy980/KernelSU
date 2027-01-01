@@ -24,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -53,11 +54,11 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.icon.symbol.Delete
-import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -174,6 +175,7 @@ private fun BackupScreenMiuix(
 ) {
     val navigator = LocalNavigator.current
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    val scrollBehavior = MiuixScrollBehavior()
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -185,6 +187,7 @@ private fun BackupScreenMiuix(
                 title = stringResource(id = R.string.backup_title),
                 backdrop = backdrop,
                 onBack = { navigator.pop() },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
@@ -192,6 +195,7 @@ private fun BackupScreenMiuix(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(padding)
                     .padding(horizontal = 12.dp),
             ) {

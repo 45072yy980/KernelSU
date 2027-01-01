@@ -51,6 +51,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -75,6 +76,7 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
@@ -207,6 +209,7 @@ fun SusfsScreen() {
 
     if (LocalUiMode.current.isMiuixFamily) {
         val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+        val scrollBehavior = MiuixScrollBehavior()
         MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -218,10 +221,14 @@ fun SusfsScreen() {
                 title = title,
                 backdrop = backdrop,
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
             },
         ) { padding ->
-            Box(modifier = if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier) {
+            Box(
+                modifier = (if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            ) {
                 body(padding)
             }
         }

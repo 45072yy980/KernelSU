@@ -21,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -45,6 +46,7 @@ import me.diksu.ultra.ui.util.probeInstalledKsudVersion
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
@@ -206,6 +208,7 @@ private fun VersionDetailsScreenMiuix(
     val navigator = LocalNavigator.current
     val rows = versionRows(details)
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    val scrollBehavior = MiuixScrollBehavior()
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -217,6 +220,7 @@ private fun VersionDetailsScreenMiuix(
                 title = stringResource(id = R.string.version_details_title),
                 backdrop = backdrop,
                 onBack = { navigator.pop() },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -224,8 +228,9 @@ private fun VersionDetailsScreenMiuix(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
             ) {
                 item {
                     SmallTitle(

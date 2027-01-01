@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -32,6 +33,7 @@ import me.diksu.ultra.ui.navigation3.LocalNavigator
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.icon.MiuixIcons
@@ -82,6 +84,7 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
     val title = stringResource(R.string.open_source_license)
     val count = stringResource(R.string.open_source_license_count, libraries.size)
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    val scrollBehavior = MiuixScrollBehavior()
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -93,6 +96,7 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
                 title = title,
                 backdrop = backdrop,
                 onBack = { navigator.pop() },
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -100,8 +104,9 @@ private fun OpenSourceLicenseScreenMiuix(libraries: List<Library>) {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(innerPadding)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .padding(horizontal = 12.dp),
+                contentPadding = innerPadding,
             ) {
                 item {
                     SmallTitle(

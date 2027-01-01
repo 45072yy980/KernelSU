@@ -37,6 +37,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -44,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.viewmodel.compose.viewModel
 import me.diksu.ultra.R
+import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.component.FeatureTopBar
@@ -61,6 +63,7 @@ import me.diksu.ultra.ui.screen.susfs.SusfsTextField
 import me.diksu.ultra.ui.viewmodel.SettingsViewModel
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
+import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -69,7 +72,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import androidx.compose.foundation.layout.WindowInsets
@@ -397,6 +400,7 @@ private fun BasicSettingsMiuix(
         stringResource(R.string.settings_mode_disable_always),
     )
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    val scrollBehavior = MiuixScrollBehavior()
     MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
             // 否则顶栏拿到 0 会贴着屏幕最上沿、被挖孔切开。
@@ -408,6 +412,7 @@ private fun BasicSettingsMiuix(
                 title = stringResource(R.string.settings_basic),
                 backdrop = backdrop,
                 onBack = onBack,
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { innerPadding ->
@@ -416,7 +421,9 @@ private fun BasicSettingsMiuix(
             // about the top bar's height — otherwise the first rows sit behind the bar.
             val groups = basicGroups(uiState, viewModel)
             LazyColumn(
-                modifier = Modifier.padding(horizontal = 12.dp),
+                modifier = Modifier
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .padding(horizontal = 12.dp),
                 contentPadding = innerPadding,
             ) {
                 item {
@@ -427,7 +434,8 @@ private fun BasicSettingsMiuix(
                         )
                         MiuixGlassCard(modifier = Modifier.padding(top = 12.dp)) {
                             if (index == 0) {
-                                OverlayDropdownPreference(
+                                GlassDropdownPreference(
+                                    backdrop = LocalPageBackdrop.current,
                                     title = stringResource(R.string.settings_sucompat),
                                     summary = statusSummary(
                                         uiState.suCompatStatus,
