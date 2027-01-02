@@ -6,6 +6,7 @@ Diksu Ultra 是基于 KernelSU 的 Android 内核 root 项目，主要面向无�
 
 - **当前发布：** [`v4.2.3-ultra`](https://github.com/45072yy980/KernelSU/releases/tag/v4.2.3-ultra)
 - **完整发布说明：** [`docs/release-4.2.3.md`](docs/release-4.2.3.md)
+- **4.2.5 开发进度（未发布）：** [`docs/development-4.2.5.md`](docs/development-4.2.5.md)
 - **用户指南：** [Diksu Ultra 文档站](https://45072yy980.github.io/KernelSU/)
 - **开发与维护：** [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)
 - **文档索引：** [`docs/INDEX.md`](docs/INDEX.md)
@@ -13,7 +14,7 @@ Diksu Ultra 是基于 KernelSU 的 Android 内核 root 项目，主要面向无�
 
 ## 能力概览
 
-- 五种可选激活链：SynOpt、GhostKey、GhostLock、DirtyFrag 和 UMH；UMH 仅随包提供 6.6.118 专用 profile，其它设备不可用。
+- 当前开发分支按设备兼容性筛选 GhostKey、GhostLock、DirtyFrag 和 UMH；UMH 仅随包提供 6.6.118 专用 profile，其它设备不可用。SynOpt 保留在 4.2.3 发布基线，已从 4.2.5 开发分支移除。
 - 基于 KernelSU 的超级用户授权、Magisk 模块格式支持及模块管理。
 - UTS 视图、网络隔离、SUSFS 配置和 Shizuku 管理。
 - 管理器内置 WebUI、诊断、备份与恢复。
