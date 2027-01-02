@@ -166,6 +166,7 @@ internal fun GlassMenuButton(
             onDismissRequest = dismiss,
             anchor = anchor,
             backdrop = backdrop,
+            visuals = rememberGlassPopupVisuals(),
             anchorContent = { Icon(icon, null, Modifier.size(28.dp), tint = tint) },
         ) { content(dismiss) }
     }

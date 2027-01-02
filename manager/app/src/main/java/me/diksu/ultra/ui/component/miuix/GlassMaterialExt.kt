@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
 import top.yukonga.miuix.kmp.basic.BasicComponentColors
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
@@ -63,11 +64,24 @@ fun rememberGlassPopupVisuals(): GlassPopupVisuals {
     val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
     val tint = MiuixTheme.colorScheme.surfaceContainer
     val material = remember(isDark, tint) {
-        GlassMaterials.popupViewGlass(isDark).let { base ->
-            base.copy(
-                third = GlassColorLayer(tint.copy(alpha = GlassTintAlpha), GlassColorBlendMode.SrcOver),
-            )
-        }
+        // 菜单弹层用比弹窗更轻的材质：Miuix 默认 popupViewGlass 的第二层 Luminosity
+        // 会把背景压成中灰，叠上暗色 tint 后整块菜单像实心深棕。这里只保留很轻的
+        // 提亮与一层低透明度 tint，让菜单真正透出背后的模糊壁纸。
+        GlassMaterial(
+            blurRadius = 40.dp,
+            first = GlassColorLayer(
+                (if (isDark) Color.Black else Color.White).copy(alpha = 0.04f),
+                GlassColorBlendMode.PlusDarker,
+            ),
+            second = GlassColorLayer(
+                (if (isDark) Color.White else Color.Black).copy(alpha = 0.10f),
+                GlassColorBlendMode.SoftLight,
+            ),
+            third = GlassColorLayer(
+                tint.copy(alpha = 0.18f),
+                GlassColorBlendMode.SrcOver,
+            ),
+        )
     }
     return GlassPopupDefaults.visuals(
         style = DialogRefractiveStyle,

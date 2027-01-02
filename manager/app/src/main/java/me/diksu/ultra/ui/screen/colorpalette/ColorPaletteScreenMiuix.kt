@@ -625,9 +625,8 @@ private fun ThemePreviewCardMiuix(
     val glassTint = cardTint.copy(alpha = 0.36f)
     val outlineColor = textColor.copy(alpha = 0.22f)
 
-    // 现在的主题预览不再是“黑色手机壳 + 棕色方块”，而是直接画出当前这套玻璃 UI：
-    // 背景图透出的玻璃卡片、顶栏圆形按钮、胶囊页签和选中指示。预览本身就是一张
-    // 玻璃卡片，和页面里的 MiuixGlassCard 同一层级。
+    // 预览按主页现在的排布画：大标题 + 顶栏按钮、状态卡、搜索胶囊、
+    // 语录/统计卡、信息卡和悬浮底栏。卡片都画成玻璃层，跟页面本身一致。
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -637,7 +636,7 @@ private fun ThemePreviewCardMiuix(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(188.dp)
+                .height(214.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(glassTint)
                 .border(1.dp, outlineColor, RoundedCornerShape(24.dp))
@@ -648,149 +647,151 @@ private fun ThemePreviewCardMiuix(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // 顶栏返回按钮
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(glassTint)
-                            .border(1.dp, outlineColor, RoundedCornerShape(15.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(9.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(textColor.copy(alpha = 0.75f)),
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(id = R.string.app_name),
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         color = textColor,
                         modifier = Modifier.weight(1f),
                     )
-                    // 顶栏右侧圆形按钮
                     repeat(2) {
                         Box(
                             modifier = Modifier
                                 .padding(start = 6.dp)
-                                .size(30.dp)
-                                .clip(RoundedCornerShape(15.dp))
+                                .size(26.dp)
+                                .clip(RoundedCornerShape(13.dp))
                                 .background(glassTint)
-                                .border(1.dp, outlineColor, RoundedCornerShape(15.dp)),
+                                .border(1.dp, outlineColor, RoundedCornerShape(13.dp)),
                         )
                     }
                 }
 
                 Spacer(Modifier.height(10.dp))
 
-                // 玻璃分段页签
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(30.dp)
-                        .clip(RoundedCornerShape(15.dp))
-                        .background(glassTint)
-                        .border(1.dp, outlineColor, RoundedCornerShape(15.dp))
-                        .padding(3.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    repeat(4) { index ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (index == 0) accentColor.copy(alpha = 0.85f)
-                                    else Color.Transparent,
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(18.dp)
-                                    .height(3.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(
-                                        if (index == 0) Color.White.copy(alpha = 0.9f)
-                                        else textColor.copy(alpha = 0.35f),
-                                    ),
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                // 主卡片
+                // 状态卡：主页最上方的主卡
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(16.dp))
                         .background(glassTint)
                         .border(1.dp, outlineColor, RoundedCornerShape(16.dp))
                         .padding(10.dp),
                 ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.55f)
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(textColor.copy(alpha = 0.8f)),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.35f)
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(accentColor.copy(alpha = 0.85f)),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // 搜索胶囊
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(glassTint)
+                        .border(1.dp, outlineColor, RoundedCornerShape(14.dp))
+                        .padding(horizontal = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(9.dp)
+                            .clip(RoundedCornerShape(5.dp))
+                            .background(textColor.copy(alpha = 0.6f)),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(0.35f)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(textColor.copy(alpha = 0.35f)),
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // 两张并排统计卡
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    repeat(2) { index ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (index == 0) accentContainer.copy(alpha = 0.55f)
+                                    else glassTint,
+                                )
+                                .border(1.dp, outlineColor, RoundedCornerShape(12.dp))
+                                .padding(8.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(4.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(textColor.copy(alpha = 0.55f)),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                // 信息卡
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(glassTint)
+                        .border(1.dp, outlineColor, RoundedCornerShape(14.dp))
+                        .padding(8.dp),
+                ) {
                     Column(
                         modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(22.dp)
-                                    .clip(RoundedCornerShape(7.dp))
-                                    .background(accentContainer),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                        repeat(2) { index ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.45f)
-                                        .height(4.dp)
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(textColor.copy(alpha = 0.8f)),
+                                        .size(14.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(accentColor.copy(alpha = if (index == 0) 0.75f else 0.4f)),
                                 )
-                                Spacer(Modifier.height(4.dp))
+                                Spacer(Modifier.width(7.dp))
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth(0.68f)
+                                        .fillMaxWidth(if (index == 0) 0.55f else 0.4f)
                                         .height(3.dp)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(textColor.copy(alpha = 0.35f)),
+                                        .background(textColor.copy(alpha = 0.45f)),
                                 )
                             }
-                        }
-                        // 底部两个胶囊按钮
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .weight(1f),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(22.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(accentColor.copy(alpha = 0.85f)),
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(22.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(textColor.copy(alpha = 0.10f))
-                                    .border(1.dp, outlineColor, RoundedCornerShape(11.dp)),
-                            )
                         }
                     }
                 }
@@ -801,13 +802,13 @@ private fun ThemePreviewCardMiuix(
                     Row(
                         modifier = Modifier
                             .align(Alignment.CenterHorizontally)
-                            .height(28.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(13.dp))
                             .background(
                                 if (enableFloatingBottomBarBlur) glassTint
                                 else cardTint.copy(alpha = 0.75f),
                             )
-                            .border(1.dp, outlineColor, RoundedCornerShape(14.dp))
+                            .border(1.dp, outlineColor, RoundedCornerShape(13.dp))
                             .padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -815,8 +816,8 @@ private fun ThemePreviewCardMiuix(
                         repeat(4) { index ->
                             Box(
                                 modifier = Modifier
-                                    .size(11.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .size(10.dp)
+                                    .clip(RoundedCornerShape(5.dp))
                                     .background(
                                         if (index == 0) accentColor else textColor.copy(alpha = 0.35f),
                                     ),

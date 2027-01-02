@@ -60,6 +60,7 @@ import me.diksu.ultra.data.script.PreparedScript
 import me.diksu.ultra.data.script.ScriptParam
 import me.diksu.ultra.ui.component.miuix.EditText
 import me.diksu.ultra.ui.component.miuix.GlassMenuItem
+import me.diksu.ultra.ui.component.miuix.rememberGlassPopupVisuals
 import me.diksu.ultra.ui.component.miuix.GlassMenuLayer
 import me.diksu.ultra.ui.component.miuix.GlassMenuState
 import me.diksu.ultra.ui.component.miuix.rememberGlassMenuState
@@ -376,6 +377,7 @@ private fun BoxScope.ScriptChoicePopupMiuix(
         onDismissRequest = onDismiss,
         anchorBounds = popup.anchorBounds,
         backdrop = backdrop,
+        visuals = rememberGlassPopupVisuals(),
     ) {
         options.forEachIndexed { index, option ->
             GlassMenuItem(text = option.label ?: option.value, selected = index == selectedIndex) {
