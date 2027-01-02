@@ -131,6 +131,7 @@ import me.diksu.ultra.ui.theme.LocalSimpleMode
 import me.diksu.ultra.ui.theme.LocalShowMoreModuleInfo
 import me.diksu.ultra.ui.theme.LocalDisablePagerSwipe
 import me.diksu.ultra.ui.theme.KernelSUTheme
+import me.diksu.ultra.ui.theme.LocalAppSettings
 import me.diksu.ultra.ui.theme.LocalColorMode
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import me.diksu.ultra.ui.theme.LocalEnableFloatingBottomBar
@@ -317,6 +318,7 @@ open class MainActivity : ComponentActivity() {
                 LocalNavigator provides navigator,
                 LocalDensity provides density,
                 LocalColorMode provides themeSettings.colorMode.value,
+                LocalAppSettings provides themeSettings,
                 LocalEnableBlur provides uiState.enableBlur,
                 LocalEnableFloatingBottomBar provides uiState.enableFloatingBottomBar,
                 LocalEnableFloatingBottomBarBlur provides uiState.enableFloatingBottomBarBlur,

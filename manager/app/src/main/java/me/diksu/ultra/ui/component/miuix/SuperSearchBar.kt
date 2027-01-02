@@ -42,7 +42,6 @@ import me.diksu.ultra.ui.component.SearchStatus
 import me.diksu.ultra.ui.component.bottombar.miuixPageHorizontalInsets
 import me.diksu.ultra.ui.component.bottombar.miuixSafeInsets
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons

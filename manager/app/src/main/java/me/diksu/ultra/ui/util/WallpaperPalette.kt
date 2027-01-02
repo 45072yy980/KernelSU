@@ -179,3 +179,18 @@ fun rememberWallpaperSeedColor(): Color? {
         WallpaperPalette.seedColor(HomeWallpaperStore.file(context))
     }
 }
+
+/**
+ * 二级页面背景的 seed 颜色。
+ *
+ * 二级页有自己的一张壁纸时，莫奈配色应当跟这张图走，而不是继续沿用主页壁纸的色调。
+ * 没有设置二级壁纸或图本身是灰色时返回 null，调用方保持原有配色。
+ */
+@Composable
+fun rememberSecondaryWallpaperSeedColor(): Color? {
+    val context = LocalContext.current
+    val version = SecondaryWallpaperStore.version
+    return remember(context, version) {
+        WallpaperPalette.seedColor(SecondaryWallpaperStore.file(context))
+    }
+}

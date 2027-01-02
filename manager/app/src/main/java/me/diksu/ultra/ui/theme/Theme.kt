@@ -171,6 +171,9 @@ fun isInDarkTheme(): Boolean {
 
 val LocalColorMode = staticCompositionLocalOf { 0 }
 
+/** 当前生效的外观设置，二级页据此判断是否处于莫奈模式并重建配色。 */
+val LocalAppSettings = staticCompositionLocalOf<AppSettings?> { null }
+
 val LocalEnableBlur = staticCompositionLocalOf { false }
 
 val LocalEnableFloatingBottomBar = staticCompositionLocalOf { false }

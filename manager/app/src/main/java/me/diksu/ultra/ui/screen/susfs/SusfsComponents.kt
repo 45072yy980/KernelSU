@@ -3,6 +3,7 @@ package me.diksu.ultra.ui.screen.susfs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,7 @@ import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -354,15 +355,16 @@ fun SusfsTabBar(
 ) {
     if (miuixSkin()) {
         if (backdrop != null) {
-            // 与模块仓库详情页一致：玻璃分段页签，选中指示器在胶囊轨道内滑动。
-            GlassSegmentedTabRow(
+            // 六个页签等分会把文字挤成省略号，这里用可横向滚动的玻璃页签。
+            GlassScrollableTabRow(
                 tabs = tabs,
                 selectedIndex = selected,
                 onSelect = onSelect,
                 backdrop = backdrop,
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(vertical = 6.dp),
             )
         } else {
             top.yukonga.miuix.kmp.basic.TabRow(

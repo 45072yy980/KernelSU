@@ -18,6 +18,8 @@ import top.yukonga.miuix.kmp.glass.GlassDropdownPreference as MiuixGlassDropdown
 import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
+import top.yukonga.miuix.kmp.glass.GlassIconButton as MiuixGlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
@@ -27,6 +29,10 @@ import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassReflect
 import top.yukonga.miuix.kmp.material.GlassRefract
 import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import top.yukonga.miuix.kmp.material.GlassShape
+import top.yukonga.miuix.kmp.material.GlassShadow
+import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.GlassStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -175,5 +181,68 @@ fun GlassDropdownPreference(
         sizing = sizing,
         visuals = resolvedVisuals,
         onExpandedChange = onExpandedChange,
+    )
+}
+
+/**
+ * 顶栏圆形玻璃按钮的浅色材质。
+ *
+ * Miuix 默认 PuredThinGlassDark 的三层偏暗（第三层 0x993F3F3F Overlay），在高度玻璃化的
+ * 页面上会显得像一颗实心黑按钮。这里把压暗层压到很轻，保留模糊和轻微轮廓，整体更接近
+ * 周围卡片那种通透玻璃。
+ */
+@Composable
+fun rememberGlassTopBarButtonMaterial(): GlassMaterial {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    return remember(isDark) {
+        val base = GlassMaterials.puredThinGlass(isDark)
+        base.copy(
+            first = GlassColorLayer(
+                (if (isDark) Color.Black else Color.White).copy(alpha = 0.04f),
+                GlassColorBlendMode.PlusDarker,
+            ),
+            second = GlassColorLayer(
+                (if (isDark) Color.White else Color.Black).copy(alpha = 0.08f),
+                GlassColorBlendMode.SoftLight,
+            ),
+            third = GlassColorLayer(
+                (if (isDark) Color.White else Color.Black).copy(alpha = 0.10f),
+                GlassColorBlendMode.SrcOver,
+            ),
+        )
+    }
+}
+
+@Composable
+fun GlassIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
+    inheritTopBarMaterial: Boolean = false,
+    surfaceAlpha: Float = 1f,
+    style: GlassStyle = GlassDefaults.Style,
+    material: GlassMaterial? = null,
+    size: Dp = GlassTopAppBarDefaults.ButtonSize,
+    shape: GlassShape? = null,
+    fill: Color = MiuixTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
+    stroke: EdgeStroke? = GlassTopAppBarDefaults.buttonStroke(),
+    shadow: GlassShadow? = GlassShadows.Regular,
+    content: @Composable () -> Unit,
+) {
+    val resolvedMaterial = material ?: rememberGlassTopBarButtonMaterial()
+    MiuixGlassIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        inheritTopBarMaterial = inheritTopBarMaterial,
+        backdrop = backdrop,
+        surfaceAlpha = surfaceAlpha,
+        style = style,
+        material = resolvedMaterial,
+        size = size,
+        shape = shape ?: GlassShape(size / 2),
+        fill = fill,
+        stroke = stroke,
+        shadow = shadow,
+        content = content,
     )
 }

@@ -1,13 +1,11 @@
 package me.diksu.ultra.ui.screen.colorpalette
 
-import android.annotation.SuppressLint
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +13,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -64,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
@@ -75,8 +71,6 @@ import com.materialkolor.dynamiccolor.ColorSpec
 import me.diksu.ultra.ui.theme.rememberDynamicColorScheme
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.util.LocalPageBackdrop
-import me.diksu.ultra.ui.component.bottombar.useNavigationRail
-import me.diksu.ultra.ui.component.LocalOpaqueSurface
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import me.diksu.ultra.ui.component.miuix.ScaleDialog
 import me.diksu.ultra.ui.theme.LocalEnableBlur
@@ -93,7 +87,7 @@ import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.glass.GlassIconButton
+import me.diksu.ultra.ui.component.miuix.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
@@ -604,7 +598,6 @@ fun ColorPaletteScreenMiuix(
     }
 }
 
-@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 private fun ThemePreviewCardMiuix(
     keyColor: Int,
@@ -615,12 +608,6 @@ private fun ThemePreviewCardMiuix(
     paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
     colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
 ) {
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.toFloat()
-    val screenHeight = configuration.screenHeightDp.toFloat()
-    val screenRatio = screenWidth / screenHeight
-    val useRail = useNavigationRail(enableFloatingBottomBar)
-
     val seedColor = if (keyColor == 0) colorScheme.primary else Color(keyColor)
     val effectiveStyle = if (keyColor == 0) PaletteStyle.TonalSpot else paletteStyle
     val effectiveSpec = if (keyColor == 0) ColorSpec.SpecVersion.Default else colorSpec
@@ -631,180 +618,208 @@ private fun ThemePreviewCardMiuix(
         specVersion = effectiveSpec,
     )
 
-    val opaqueSurface = LocalOpaqueSurface.current ?: colorScheme.surface
-    val bgColor = if (miuixMonet) dynamicCs.background else opaqueSurface
     val textColor = if (miuixMonet) dynamicCs.onSurface else colorScheme.onBackground
-    val accentCardColor = when {
-        miuixMonet -> dynamicCs.secondaryContainer
-        isDark -> Color(0xFF1A3825)
-        else -> Color(0xFFDFFAE4)
-    }
-    val cardColor = if (miuixMonet) dynamicCs.surfaceContainerHighest else colorScheme.surfaceVariant
-    val navBarColor = if (miuixMonet) dynamicCs.surfaceContainer else opaqueSurface
-    val iconColor = if (miuixMonet) dynamicCs.primary else colorScheme.primary
-    val navSelectedColor = colorScheme.onSurfaceContainer
-    val navUnselectedColor = colorScheme.onSurfaceContainer.copy(alpha = 0.5f)
+    val accentColor = if (miuixMonet) dynamicCs.primary else colorScheme.primary
+    val accentContainer = if (miuixMonet) dynamicCs.primaryContainer else colorScheme.primaryContainer
+    val cardTint = if (miuixMonet) dynamicCs.surfaceContainerHighest else colorScheme.surfaceContainerHigh
+    val glassTint = cardTint.copy(alpha = 0.36f)
+    val outlineColor = textColor.copy(alpha = 0.22f)
 
+    // 现在的主题预览不再是“黑色手机壳 + 棕色方块”，而是直接画出当前这套玻璃 UI：
+    // 背景图透出的玻璃卡片、顶栏圆形按钮、胶囊页签和选中指示。预览本身就是一张
+    // 玻璃卡片，和页面里的 MiuixGlassCard 同一层级。
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 12.dp),
-        contentAlignment = Alignment.TopCenter
+        contentAlignment = Alignment.TopCenter,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.4f)
-                .aspectRatio(screenRatio)
-                .clip(RoundedCornerShape(20.dp))
-                .background(bgColor)
-                .border(1.dp, colorScheme.outline, RoundedCornerShape(20.dp))
+                .fillMaxWidth()
+                .height(188.dp)
+                .clip(RoundedCornerShape(24.dp))
+                .background(glassTint)
+                .border(1.dp, outlineColor, RoundedCornerShape(24.dp))
+                .padding(12.dp),
         ) {
-            val content = @Composable {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .height(if (useRail) 36.dp else 48.dp)
-                            .fillMaxWidth()
-                            .padding(start = 12.dp, top = if (useRail) 12.dp else 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.app_name),
-                            fontSize = 12.sp,
-                            color = textColor
-                        )
-                    }
-
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    // 顶栏返回按钮
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(45.dp)
-                            .padding(horizontal = 8.dp)
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(accentCardColor)
-                    )
-
-                    BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                        val smallCardHeight = 12.dp
-                        val smallCardCount = when {
-                            maxHeight >= 96.dp -> 2
-                            maxHeight >= 72.dp -> 1
-                            else -> 0
-                        }
-                        Column(
+                            .size(30.dp)
+                            .clip(RoundedCornerShape(15.dp))
+                            .background(glassTint)
+                            .border(1.dp, outlineColor, RoundedCornerShape(15.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                .size(9.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(textColor.copy(alpha = 0.75f)),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        fontSize = 14.sp,
+                        color = textColor,
+                        modifier = Modifier.weight(1f),
+                    )
+                    // 顶栏右侧圆形按钮
+                    repeat(2) {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .size(30.dp)
+                                .clip(RoundedCornerShape(15.dp))
+                                .background(glassTint)
+                                .border(1.dp, outlineColor, RoundedCornerShape(15.dp)),
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // 玻璃分段页签
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(30.dp)
+                        .clip(RoundedCornerShape(15.dp))
+                        .background(glassTint)
+                        .border(1.dp, outlineColor, RoundedCornerShape(15.dp))
+                        .padding(3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    repeat(4) { index ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(
+                                    if (index == 0) accentColor.copy(alpha = 0.85f)
+                                    else Color.Transparent,
+                                ),
+                            contentAlignment = Alignment.Center,
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(cardColor)
+                                    .width(18.dp)
+                                    .height(3.dp)
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(
+                                        if (index == 0) Color.White.copy(alpha = 0.9f)
+                                        else textColor.copy(alpha = 0.35f),
+                                    ),
                             )
-                            repeat(smallCardCount) {
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                // 主卡片
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(glassTint)
+                        .border(1.dp, outlineColor, RoundedCornerShape(16.dp))
+                        .padding(10.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(RoundedCornerShape(7.dp))
+                                    .background(accentContainer),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(smallCardHeight)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(cardColor)
+                                        .fillMaxWidth(0.45f)
+                                        .height(4.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(textColor.copy(alpha = 0.8f)),
+                                )
+                                Spacer(Modifier.height(4.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(0.68f)
+                                        .height(3.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(textColor.copy(alpha = 0.35f)),
                                 )
                             }
                         }
-                    }
-                }
-            }
-
-            if (useRail) {
-                Row {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(30.dp)
-                            .background(navBarColor),
-                        verticalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterVertically),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        repeat(4) {
+                        // 底部两个胶囊按钮
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
                             Box(
                                 modifier = Modifier
-                                    .size(13.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (it == 0) navSelectedColor else navUnselectedColor)
+                                    .weight(1f)
+                                    .height(22.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(accentColor.copy(alpha = 0.85f)),
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(22.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(textColor.copy(alpha = 0.10f))
+                                    .border(1.dp, outlineColor, RoundedCornerShape(11.dp)),
                             )
                         }
                     }
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .width(0.5.dp)
-                            .background(textColor.copy(alpha = 0.1f))
-                    )
-                    Box(modifier = Modifier.weight(1f)) { content() }
                 }
-            } else {
-                content()
-            }
 
-            if (!useRail && enableFloatingBottomBar) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 8.dp),
-                ) {
+                // 底部悬浮胶囊导航
+                if (enableFloatingBottomBar) {
+                    Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
+                            .align(Alignment.CenterHorizontally)
                             .height(28.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(
-                                if (enableFloatingBottomBarBlur) navBarColor.copy(alpha = 0.5f)
-                                else navBarColor
+                                if (enableFloatingBottomBarBlur) glassTint
+                                else cardTint.copy(alpha = 0.75f),
                             )
-                            .border(0.5.dp, textColor.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
+                            .border(1.dp, outlineColor, RoundedCornerShape(14.dp))
                             .padding(horizontal = 12.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        repeat(4) {
+                        repeat(4) { index ->
                             Box(
                                 modifier = Modifier
-                                    .size(13.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(if (it == 0) iconColor else textColor)
-                            )
-                        }
-                    }
-                }
-            } else if (!useRail) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(0.5.dp)
-                            .background(textColor.copy(alpha = 0.1f))
-                    )
-                    Row(
-                        modifier = Modifier
-                            .height(36.dp)
-                            .fillMaxWidth()
-                            .background(navBarColor)
-                            .padding(top = 2.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        repeat(4) {
-                            Box(
-                                modifier = Modifier
-                                    .size(15.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(if (it == 0) navSelectedColor else navUnselectedColor)
+                                    .size(11.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(
+                                        if (index == 0) accentColor else textColor.copy(alpha = 0.35f),
+                                    ),
                             )
                         }
                     }
