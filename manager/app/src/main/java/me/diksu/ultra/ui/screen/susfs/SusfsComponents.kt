@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -35,6 +36,9 @@ import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.GlassTabColors
+import top.yukonga.miuix.kmp.material.GlassDefaults
+import me.diksu.ultra.ui.component.miuix.rememberGlassTopBarButtonMaterial
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -356,11 +360,23 @@ fun SusfsTabBar(
     if (miuixSkin()) {
         if (backdrop != null) {
             // 六个页签等分会把文字挤成省略号，这里用可横向滚动的玻璃页签。
+            val isDark = miuixColors.background.luminance() < 0.5f
             GlassScrollableTabRow(
                 tabs = tabs,
                 selectedIndex = selected,
                 onSelect = onSelect,
                 backdrop = backdrop,
+                material = rememberGlassTopBarButtonMaterial(),
+                style = GlassDefaults.Style,
+                colors = GlassTabColors(
+                    selectedContainerColor = miuixColors.primary.copy(alpha = 0.42f),
+                    selectedContentColor = miuixColors.onPrimary,
+                    restingContainerColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f),
+                    containerColor = Color.Transparent,
+                    contentColor = miuixColors.onSurface,
+                    pressedOverlayColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.05f),
+                    restingStrokeAlpha = 1f,
+                ),
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()

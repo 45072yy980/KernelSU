@@ -28,9 +28,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -47,6 +49,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.utils.overScrollVertical
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** Like `padding(top = …)` but reads [top] in the layout phase, so a frame-rate value relayouts instead of recomposing. */
 internal fun Modifier.deferredTopPadding(top: () -> Dp): Modifier = layout { measurable, constraints ->
@@ -145,12 +148,47 @@ internal fun SearchStatus.SearchPager(
         }
     }
     val expanded = status.shouldExpand() && routeActive
+    // Miuix 的 GlassSearchOverlay 会用主题的 surface 铺满整页；本项目主页面的
+    // surface 来自面板色，直接把页面盖成一整块深棕。搜索层只需要玻璃本身，
+    // 这里临时把 surface 设透明，让底下的壁纸和页面内容透出来。
+    val searchColors = MiuixTheme.colorScheme.copy(surface = Color.Transparent)
+    MiuixTheme(colors = searchColors, textStyles = MiuixTheme.textStyles) {
+        SearchPagerContent(
+            expanded = expanded,
+            status = status,
+            listState = listState,
+            queryState = queryState,
+            safeInsets = safeInsets,
+            horizontalInsets = horizontalInsets,
+            searchPadding = searchPadding,
+            railPadding = railPadding,
+            onDismiss = {
+                listState.requestScrollToItem(0)
+                updateStatus(status.copy(current = SearchStatus.Status.COLLAPSED, searchText = ""))
+            },
+            defaultResult = defaultResult,
+            result = result,
+        )
+    }
+}
+
+@Composable
+private fun SearchPagerContent(
+    expanded: Boolean,
+    status: SearchStatus,
+    listState: LazyListState,
+    queryState: TextFieldState,
+    safeInsets: WindowInsets,
+    horizontalInsets: Modifier,
+    searchPadding: PaddingValues,
+    railPadding: Dp,
+    onDismiss: () -> Unit,
+    defaultResult: @Composable (LazyListState, PaddingValues) -> Unit,
+    result: @Composable (LazyListState, PaddingValues) -> Unit,
+) {
     GlassSearchOverlay(
         expanded = expanded,
-        onDismissRequest = {
-            listState.requestScrollToItem(0)
-            updateStatus(status.copy(current = SearchStatus.Status.COLLAPSED, searchText = ""))
-        },
+        onDismissRequest = onDismiss,
         modifier = Modifier.zIndex(5f),
         horizontalInsetsModifier = horizontalInsets,
         label = status.label.ifBlank { stringResource(android.R.string.search_go) },
@@ -162,7 +200,7 @@ internal fun SearchStatus.SearchPager(
             }
         },
         topInsets = safeInsets.only(WindowInsetsSides.Top),
-        searchTopPadding = railPadding,
+        searchTopPadding = { railPadding },
         blurEnabled = LocalEnableBlur.current,
         queryState = queryState,
     ) { query ->
