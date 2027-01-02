@@ -77,6 +77,8 @@ import me.diksu.ultra.shizuku.ShizukuAutostart
 import me.diksu.ultra.ui.component.miuix.GlassMenuHost
 import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
+import me.diksu.ultra.ui.util.LocalPageWallpaperImage
+import me.diksu.ultra.ui.util.LocalPageWallpaperDim
 import me.diksu.ultra.ui.component.miuix.PageBackdrop
 import me.diksu.ultra.ui.component.bottombar.BottomBar
 import me.diksu.ultra.ui.component.bottombar.MainPagerState
@@ -650,6 +652,25 @@ fun MainScreen(
     val pageBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
     SideEffect { PageBackdrop.layer.value = if (uiMode == UiMode.Miuix) pageBackdrop else null }
 
+    // 搜索层需要一张整屏壁纸图来铺底；这里直接读主页壁纸，二级页会用自己的
+    // LocalPageWallpaperImage 覆盖它。
+    val searchWallpaperContext = LocalContext.current
+    val searchWallpaperVersion = HomeWallpaperStore.version
+    val searchHomeWallpaper = remember(searchWallpaperContext, searchWallpaperVersion) {
+        runCatching {
+            val file = HomeWallpaperStore.file(searchWallpaperContext)
+            if (!file.exists()) return@runCatching null
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, bounds)
+            var sample = 1
+            while (bounds.outWidth / sample > 1080) sample *= 2
+            BitmapFactory.decodeFile(
+                file.absolutePath,
+                BitmapFactory.Options().apply { inSampleSize = sample },
+            )?.asImageBitmap()
+        }.getOrNull()
+    }
+
     val settledPage = mainPagerState.pagerState.settledPage
     LaunchedEffect(settledPage) {
         onPageChanged(settledPage)
@@ -665,6 +686,8 @@ fun MainScreen(
     CompositionLocalProvider(
         LocalMainPagerState provides mainPagerState,
         LocalWallpaperBackdrop provides if (uiMode == UiMode.Miuix) pageBackdrop else null,
+        LocalPageWallpaperImage provides if (uiMode == UiMode.Miuix) searchHomeWallpaper else null,
+        LocalPageWallpaperDim provides BackgroundDim.value.floatValue,
     ) {
         // 必须在 LocalWallpaperBackdrop 的作用域里创建：它要把面板的壁纸层当作
         // underlay，否则 rememberBlurBackdrop 只能退回不透明 surface 底色，整块

@@ -260,3 +260,29 @@ fun GlassIconButton(
         content = content,
     )
 }
+
+/**
+ * 页签轨道用的玻璃材质：比顶栏按钮更明显一点，保证整条胶囊在壁纸上能看出来。
+ */
+@Composable
+fun rememberGlassTabTrackMaterial(): GlassMaterial {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val tint = MiuixTheme.colorScheme.surfaceContainer
+    return remember(isDark, tint) {
+        GlassMaterial(
+            blurRadius = 28.dp,
+            first = GlassColorLayer(
+                (if (isDark) Color.Black else Color.White).copy(alpha = 0.08f),
+                GlassColorBlendMode.PlusDarker,
+            ),
+            second = GlassColorLayer(
+                (if (isDark) Color.White else Color.Black).copy(alpha = 0.16f),
+                GlassColorBlendMode.SoftLight,
+            ),
+            third = GlassColorLayer(
+                tint.copy(alpha = 0.22f),
+                GlassColorBlendMode.SrcOver,
+            ),
+        )
+    }
+}

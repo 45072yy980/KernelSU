@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -27,6 +28,15 @@ val LocalPageBackdrop = compositionLocalOf<LayerBackdrop?> { null }
  * 玻璃就能同时采到壁纸和滚动内容。
  */
 val LocalWallpaperBackdrop = compositionLocalOf<LayerBackdrop?> { null }
+
+/**
+ * 当前页面正在显示的壁纸位图（主页或二级页）以及它的暗化程度。
+ *
+ * 搜索覆盖层会把页面内容淡出，所以它不能依赖页面里的壁纸层重新采样；
+ * 直接把这张位图按屏幕铺满，搜索展开时背景才会和页面一致。
+ */
+val LocalPageWallpaperImage = compositionLocalOf<ImageBitmap?> { null }
+val LocalPageWallpaperDim = compositionLocalOf { 0f }
 
 @Composable
 fun rememberBlurBackdrop(enableBlur: Boolean): LayerBackdrop? {

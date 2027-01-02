@@ -43,7 +43,7 @@ import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import androidx.compose.foundation.border
 import top.yukonga.miuix.kmp.glass.GlassTabColors
 import top.yukonga.miuix.kmp.material.GlassDefaults
-import me.diksu.ultra.ui.component.miuix.rememberGlassTopBarButtonMaterial
+import me.diksu.ultra.ui.component.miuix.rememberGlassTabTrackMaterial
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
@@ -374,7 +374,7 @@ fun SusfsTabBar(
                     .glass(
                         backdrop = backdrop,
                         shape = capsule,
-                        material = rememberGlassTopBarButtonMaterial(),
+                        material = rememberGlassTabTrackMaterial(),
                         stroke = null,
                         shading = false,
                     )
@@ -390,7 +390,7 @@ fun SusfsTabBar(
                     selectedIndex = selected,
                     onSelect = onSelect,
                     backdrop = backdrop,
-                    material = rememberGlassTopBarButtonMaterial(),
+                    material = rememberGlassTabTrackMaterial(),
                     style = GlassDefaults.Style,
                     colors = GlassTabColors(
                         selectedContainerColor = miuixColors.primary.copy(alpha = 0.42f),

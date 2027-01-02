@@ -22,6 +22,8 @@ import me.diksu.ultra.ui.util.rememberSecondaryWallpaperSeedColor
 import me.diksu.ultra.ui.LocalUiMode
 import me.diksu.ultra.ui.UiMode
 import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
+import me.diksu.ultra.ui.util.LocalPageWallpaperImage
+import me.diksu.ultra.ui.util.LocalPageWallpaperDim
 import me.diksu.ultra.ui.util.SecondaryWallpaperStore
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
@@ -141,6 +143,8 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalOpaqueSurface provides baseColors.surface,
             LocalWallpaperBackdrop provides wallpaperBackdrop,
+            LocalPageWallpaperImage provides wallpaper,
+            LocalPageWallpaperDim provides BackgroundDim.value.floatValue,
         ) {
             MiuixTheme(colors = pageColors, textStyles = MiuixTheme.textStyles) {
                 content()

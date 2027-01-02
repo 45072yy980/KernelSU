@@ -1,7 +1,10 @@
 package me.diksu.ultra.ui.component.miuix
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
@@ -15,9 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.layer.drawLayer
-import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
+import me.diksu.ultra.ui.util.LocalPageWallpaperImage
+import me.diksu.ultra.ui.util.LocalPageWallpaperDim
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -189,41 +191,49 @@ private fun SearchPagerContent(
     defaultResult: @Composable (LazyListState, PaddingValues) -> Unit,
     result: @Composable (LazyListState, PaddingValues) -> Unit,
 ) {
-    GlassSearchOverlay(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        modifier = Modifier.zIndex(5f),
-        horizontalInsetsModifier = horizontalInsets,
-        label = status.label.ifBlank { stringResource(android.R.string.search_go) },
-        scrollOffset = {
-            when {
-                listState.layoutInfo.totalItemsCount == 0 -> 0f
-                listState.firstVisibleItemIndex > 0 -> Float.MAX_VALUE
-                else -> listState.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
-            }
-        },
-        topInsets = safeInsets.only(WindowInsetsSides.Top),
-        searchTopPadding = railPadding,
-        blurEnabled = LocalEnableBlur.current,
-        queryState = queryState,
-    ) { query ->
+    val wallpaperImage = LocalPageWallpaperImage.current
+    val wallpaperDim = LocalPageWallpaperDim.current
+    Box(Modifier.fillMaxSize()) {
+        if (expanded && wallpaperImage != null) {
+            // 搜索展开时页面内容会淡出，不能只靠底下的页面自己显示壁纸。
+            // 这里把当前页面的整屏壁纸图重新铺在最底层，再叠上同样的暗化层，
+            // 这样滚动结果、弹出键盘时背景始终是整张壁纸，不会露出黑块。
+            Image(
+                bitmap = wallpaperImage,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = wallpaperDim)),
+            )
+        }
+        GlassSearchOverlay(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            modifier = Modifier.zIndex(5f),
+            horizontalInsetsModifier = horizontalInsets,
+            label = status.label.ifBlank { stringResource(android.R.string.search_go) },
+            scrollOffset = {
+                when {
+                    listState.layoutInfo.totalItemsCount == 0 -> 0f
+                    listState.firstVisibleItemIndex > 0 -> Float.MAX_VALUE
+                    else -> listState.firstVisibleItemScrollOffset.toFloat().coerceAtLeast(0f)
+                }
+            },
+            topInsets = safeInsets.only(WindowInsetsSides.Top),
+            searchTopPadding = railPadding,
+            blurEnabled = LocalEnableBlur.current,
+            queryState = queryState,
+        ) { query ->
         Box(
             Modifier
                 .fillMaxSize()
                 .then(horizontalInsets)
                 .overScrollVertical(),
         ) {
-            // GlassSearchOverlay 自己会用主题 surface 铺底；这里的 surface 已被设成透明，
-            // 但它的 scrim 仍会按进度画出黑色。把页面壁纸层重新铺在结果内容下面，
-            // 搜索展开时就能继续看到背后的壁纸，而不是一整块黑。
-            val wallpaperBackdrop = LocalWallpaperBackdrop.current
-            if (wallpaperBackdrop != null) {
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .drawBehind { drawLayer(wallpaperBackdrop.graphicsLayer) },
-                )
-            }
             Box(Modifier.fillMaxSize()) {
                 if (query.isNotBlank()) {
                     result(listState, searchPadding)
@@ -232,5 +242,6 @@ private fun SearchPagerContent(
                 }
             }
         }
+    }
     }
 }
