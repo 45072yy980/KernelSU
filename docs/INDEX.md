@@ -8,9 +8,9 @@
 
 - [`../README.md`](../README.md)：项目介绍、功能和版本概览。
 - [`DEVELOPMENT.md`](DEVELOPMENT.md)：当前开发状态、构建入口和维护约定。
-- [`development-4.2.5.md`](development-4.2.5.md)：4.2.5 开发进度与发布前确认项。
 - [`partition-guard-v2.md`](partition-guard-v2.md)：模块安装前三级分区保护的当前规范。
-- [`release-4.2.3.md`](release-4.2.3.md)：当前发布说明。
+- [`release-4.2.5.md`](release-4.2.5.md)：当前发布说明。
+- [`release-4.2.3.md`](release-4.2.3.md)：上一版发布说明。
 
 ## 用户文档
 
