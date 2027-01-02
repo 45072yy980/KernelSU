@@ -59,7 +59,7 @@ import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import me.diksu.ultra.ui.component.miuix.GlassDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 
 enum class FlashingStatus {

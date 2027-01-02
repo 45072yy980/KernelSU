@@ -25,7 +25,7 @@ import me.diksu.ultra.ui.util.LocalPageBackdrop
 import me.diksu.ultra.ui.util.getCurrentKmi
 import me.diksu.ultra.ui.util.getSupportedKmis
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import me.diksu.ultra.ui.component.miuix.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.preference.CheckboxLocation

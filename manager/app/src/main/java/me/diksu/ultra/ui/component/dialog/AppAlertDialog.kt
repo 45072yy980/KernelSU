@@ -28,7 +28,7 @@ import me.diksu.ultra.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.TextButton as MiuixTextButton
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme as miuixColors
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import me.diksu.ultra.ui.component.miuix.GlassDialog
 
 /**
  * 一套皮肤一致的确认/输入弹窗。

@@ -7,14 +7,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.material.EdgeLightSource
+import top.yukonga.miuix.kmp.material.EdgePeak
+import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 
 /**
@@ -59,6 +65,16 @@ private const val SheenBottom = 0.06f
  * 暗色，而不是卡片背后那块更亮的壁纸。
  */
 private const val ScrimAlpha = 0.10f
+
+/** 所有模糊卡片共用的高光描边：上沿偏亮、下沿收暗，让玻璃有厚度。 */
+internal val GlassHighlightStroke = EdgeStroke(
+    width = 1.dp,
+    bevel = 2.dp,
+    color = Color.White.copy(alpha = 0.16f),
+    primary = EdgeLightSource(0.5f, 0.1f, -0.2f, intensity = 0.8f),
+    secondary = EdgeLightSource(0.5f, 0.95f, -0.5f, intensity = 0.25f),
+    peak = EdgePeak.Axial,
+)
 
 /**
  * 页面壁纸那一层被记录成的 backdrop。
@@ -111,7 +127,10 @@ fun Modifier.softLightGlass(
             saturation = SoftLightSaturation,
         ),
         enabled = true,
-    )
+    ).drawWithContent {
+        drawContent()
+        drawEdgeStroke(shape, GlassHighlightStroke)
+    }
 }
 
 @Composable
@@ -162,6 +181,15 @@ fun BoxScope.SoftLightCardBackground(
                         ),
                     ),
                 ),
+        )
+        // 边缘高光：所有柔光卡片统一同一道 specular 描边。
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithContent {
+                    drawContent()
+                    drawEdgeStroke(shape, GlassHighlightStroke)
+                },
         )
     }
 }

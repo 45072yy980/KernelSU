@@ -15,7 +15,7 @@ import me.diksu.ultra.ui.util.listAppProfileTemplates
 import me.diksu.ultra.ui.util.setSepolicy
 import me.diksu.ultra.ui.viewmodel.getTemplateInfoById
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import me.diksu.ultra.ui.component.miuix.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassPopupSizing
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme

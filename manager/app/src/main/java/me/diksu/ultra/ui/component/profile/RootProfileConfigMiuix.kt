@@ -33,10 +33,10 @@ import me.diksu.ultra.toRootProfileFlags
 import me.diksu.ultra.ui.component.miuix.SuperEditArrow
 import me.diksu.ultra.ui.util.LocalPageBackdrop
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.glass.GlassDialog
+import me.diksu.ultra.ui.component.miuix.GlassDialog
 import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
-import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import me.diksu.ultra.ui.component.miuix.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.glass.GlassTextFieldDefaults
 import top.yukonga.miuix.kmp.preference.ArrowPreference

@@ -1,0 +1,157 @@
+package me.diksu.ultra.ui.component.miuix
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import top.yukonga.miuix.kmp.basic.BasicComponentColors
+import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog as MiuixGlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogDefaults
+import top.yukonga.miuix.kmp.layout.DialogDefaults
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference as MiuixGlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupDefaults
+import top.yukonga.miuix.kmp.glass.GlassPopupSizing
+import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
+import top.yukonga.miuix.kmp.material.EdgeStroke
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
+import top.yukonga.miuix.kmp.material.GlassColorLayer
+import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+
+/**
+ * 弹窗和下拉菜单的玻璃 tint 透明度。
+ *
+ * Miuix 默认的 dynamicGlassMaterial 会用 72% 不透明的 surfaceContainer 盖住模糊结果，
+ * 在深色壁纸主题下看起来几乎就是一块实心深棕面板。这里压到 30%，让背景的模糊色真正透出来。
+ */
+private const val GlassTintAlpha = 0.30f
+
+@Composable
+fun rememberGlassPopupVisuals(): GlassPopupVisuals {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val tint = MiuixTheme.colorScheme.surfaceContainer
+    val material = remember(isDark, tint) {
+        GlassMaterials.popupViewGlass(isDark).let { base ->
+            base.copy(
+                third = GlassColorLayer(tint.copy(alpha = GlassTintAlpha), GlassColorBlendMode.SrcOver),
+            )
+        }
+    }
+    return GlassPopupDefaults.visuals(material = material)
+}
+
+@Composable
+fun rememberGlassDialogMaterial(): GlassMaterial {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val tint = MiuixTheme.colorScheme.surfaceContainer
+    return remember(isDark, tint) {
+        GlassMaterials.dialogGlass(isDark).let { base ->
+            base.copy(
+                third = GlassColorLayer(tint.copy(alpha = GlassTintAlpha), GlassColorBlendMode.SrcOver),
+            )
+        }
+    }
+}
+
+@Composable
+fun GlassDialog(
+    onDismissRequest: () -> Unit,
+    show: Boolean,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    enableWindowDim: Boolean = true,
+    defaultWindowInsetsPadding: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    largeScreen: Boolean? = null,
+    title: String? = null,
+    titleColor: Color = DialogDefaults.titleColor(),
+    summary: String? = null,
+    summaryColor: Color = DialogDefaults.summaryColor(),
+    cornerRadius: Dp? = null,
+    maxWidth: Dp = DialogDefaults.MaxWidth,
+    outsideMargin: DpSize = DialogDefaults.outsideMargin,
+    insideMargin: DpSize = DialogDefaults.insideMargin,
+    material: GlassMaterial? = null,
+    stroke: EdgeStroke? = GlassDialogDefaults.stroke(),
+    containerColor: Color = GlassDialogDefaults.containerColor(),
+    dimColor: Color = GlassDialogDefaults.ScrimColor,
+    onDismissFinished: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    val resolvedMaterial = material ?: rememberGlassDialogMaterial()
+    MiuixGlassDialog(
+        onDismissRequest = onDismissRequest,
+        show = show,
+        backdrop = backdrop,
+        modifier = modifier,
+        enableWindowDim = enableWindowDim,
+        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        renderInRootScaffold = renderInRootScaffold,
+        largeScreen = largeScreen,
+        title = title,
+        titleColor = titleColor,
+        summary = summary,
+        summaryColor = summaryColor,
+        cornerRadius = cornerRadius,
+        maxWidth = maxWidth,
+        outsideMargin = outsideMargin,
+        insideMargin = insideMargin,
+        material = resolvedMaterial,
+        stroke = stroke,
+        containerColor = containerColor,
+        dimColor = dimColor,
+        onDismissFinished = onDismissFinished,
+        content = content,
+    )
+}
+
+@Composable
+fun GlassDropdownPreference(
+    onSelectedIndexChange: (Int) -> Unit,
+    items: List<String>,
+    selectedIndex: Int,
+    title: String,
+    backdrop: Backdrop?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    showValue: Boolean = true,
+    renderInRootScaffold: Boolean = true,
+    titleColor: BasicComponentColors = BasicComponentDefaults.titleColor(),
+    summary: String? = null,
+    summaryColor: BasicComponentColors = BasicComponentDefaults.summaryColor(),
+    startAction: @Composable (() -> Unit)? = null,
+    bottomAction: (@Composable () -> Unit)? = null,
+    insideMargin: PaddingValues = BasicComponentDefaults.InsideMargin,
+    sizing: GlassPopupSizing = GlassPopupSizing(),
+    visuals: GlassPopupVisuals? = null,
+    onExpandedChange: ((Boolean) -> Unit)? = null,
+) {
+    val resolvedVisuals = visuals ?: rememberGlassPopupVisuals()
+    MiuixGlassDropdownPreference(
+        onSelectedIndexChange = onSelectedIndexChange,
+        items = items,
+        selectedIndex = selectedIndex,
+        title = title,
+        backdrop = backdrop,
+        modifier = modifier,
+        enabled = enabled,
+        showValue = showValue,
+        renderInRootScaffold = renderInRootScaffold,
+        titleColor = titleColor,
+        summary = summary,
+        summaryColor = summaryColor,
+        startAction = startAction,
+        bottomAction = bottomAction,
+        insideMargin = insideMargin,
+        sizing = sizing,
+        visuals = resolvedVisuals,
+        onExpandedChange = onExpandedChange,
+    )
+}
