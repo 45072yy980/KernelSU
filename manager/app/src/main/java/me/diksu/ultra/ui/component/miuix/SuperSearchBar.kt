@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.layer.drawLayer
+import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
@@ -210,10 +213,23 @@ private fun SearchPagerContent(
                 .then(horizontalInsets)
                 .overScrollVertical(),
         ) {
-            if (query.isNotBlank()) {
-                result(listState, searchPadding)
-            } else {
-                defaultResult(listState, searchPadding)
+            // GlassSearchOverlay 自己会用主题 surface 铺底；这里的 surface 已被设成透明，
+            // 但它的 scrim 仍会按进度画出黑色。把页面壁纸层重新铺在结果内容下面，
+            // 搜索展开时就能继续看到背后的壁纸，而不是一整块黑。
+            val wallpaperBackdrop = LocalWallpaperBackdrop.current
+            if (wallpaperBackdrop != null) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .drawBehind { drawLayer(wallpaperBackdrop.graphicsLayer) },
+                )
+            }
+            Box(Modifier.fillMaxSize()) {
+                if (query.isNotBlank()) {
+                    result(listState, searchPadding)
+                } else {
+                    defaultResult(listState, searchPadding)
+                }
             }
         }
     }

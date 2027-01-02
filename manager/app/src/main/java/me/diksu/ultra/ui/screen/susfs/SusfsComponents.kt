@@ -2,6 +2,7 @@ package me.diksu.ultra.ui.screen.susfs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,6 +37,10 @@ import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
+import top.yukonga.miuix.kmp.glass.glass
+import top.yukonga.miuix.kmp.material.GlassCapsule
+import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
+import androidx.compose.foundation.border
 import top.yukonga.miuix.kmp.glass.GlassTabColors
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import me.diksu.ultra.ui.component.miuix.rememberGlassTopBarButtonMaterial
@@ -361,27 +366,45 @@ fun SusfsTabBar(
         if (backdrop != null) {
             // 六个页签等分会把文字挤成省略号，这里用可横向滚动的玻璃页签。
             val isDark = miuixColors.background.luminance() < 0.5f
-            GlassScrollableTabRow(
-                tabs = tabs,
-                selectedIndex = selected,
-                onSelect = onSelect,
-                backdrop = backdrop,
-                material = rememberGlassTopBarButtonMaterial(),
-                style = GlassDefaults.Style,
-                colors = GlassTabColors(
-                    selectedContainerColor = miuixColors.primary.copy(alpha = 0.42f),
-                    selectedContentColor = miuixColors.onPrimary,
-                    restingContainerColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color.Black.copy(alpha = 0.06f),
-                    containerColor = Color.Transparent,
-                    contentColor = miuixColors.onSurface,
-                    pressedOverlayColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.05f),
-                    restingStrokeAlpha = 1f,
-                ),
-                contentPadding = PaddingValues(horizontal = 12.dp),
+            val capsule = rememberSquircleShape(GlassCapsule)
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp),
-            )
+                    .padding(vertical = 6.dp)
+                    .glass(
+                        backdrop = backdrop,
+                        shape = capsule,
+                        material = rememberGlassTopBarButtonMaterial(),
+                        stroke = null,
+                        shading = false,
+                    )
+                    .border(
+                        width = 0.8.dp,
+                        color = Color.White.copy(alpha = if (isDark) 0.18f else 0.35f),
+                        shape = capsule,
+                    )
+                    .padding(horizontal = 4.dp, vertical = 3.dp),
+            ) {
+                GlassScrollableTabRow(
+                    tabs = tabs,
+                    selectedIndex = selected,
+                    onSelect = onSelect,
+                    backdrop = backdrop,
+                    material = rememberGlassTopBarButtonMaterial(),
+                    style = GlassDefaults.Style,
+                    colors = GlassTabColors(
+                        selectedContainerColor = miuixColors.primary.copy(alpha = 0.42f),
+                        selectedContentColor = miuixColors.onPrimary,
+                        restingContainerColor = Color.Transparent,
+                        containerColor = Color.Transparent,
+                        contentColor = miuixColors.onSurface,
+                        pressedOverlayColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.05f),
+                        restingStrokeAlpha = 0f,
+                    ),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         } else {
             top.yukonga.miuix.kmp.basic.TabRow(
                 tabs = tabs,
