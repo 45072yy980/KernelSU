@@ -460,7 +460,7 @@ open class MainActivity : ComponentActivity() {
                             containerColor = MaterialTheme.colorScheme.surfaceContainer
                         ) { navDisplay() }
 
-                        UiMode.Miuix, UiMode.MiuixStock -> Scaffold {
+                        UiMode.Miuix, UiMode.MiuixStock -> {
                             // GlassMenuHost 是 GlassMenuButton 锚点定位的宿主：
                             // 缺了它，GlassMenuLayer 会退化成原地 Box 裸渲染，重启菜单
                             // 这类 GlassTransformPopup 会失去锚点、跑到左上角。
@@ -468,15 +468,22 @@ open class MainActivity : ComponentActivity() {
                             // LocalPageBackdrop 还必须真的挂到 layerBackdrop 上才会采到
                             // 页面画面；只提供 CompositionLocal 而不挂 modifier，玻璃层
                             // 是空的，弹窗就变成透明文字直接贴在页面上。
+                            //
+                            // 这个 provider 必须包在 Scaffold 外面：下拉菜单和弹窗默认
+                            // 由根 Scaffold 的 popupHost 承载，如果 provider 只写在
+                            // Scaffold 的内容里，popupHost 就取不到 backdrop，玻璃会退化成
+                            // 不透明的 containerColor。
                             val menuBackdrop = rememberBlurBackdrop(uiState.enableBlur)
                             CompositionLocalProvider(LocalPageBackdrop provides menuBackdrop) {
-                                GlassMenuHost {
-                                    Box(
-                                        Modifier.then(
-                                            if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
-                                        )
-                                    ) {
-                                        navDisplay()
+                                Scaffold {
+                                    GlassMenuHost {
+                                        Box(
+                                            Modifier.then(
+                                                if (menuBackdrop != null) Modifier.layerBackdrop(menuBackdrop) else Modifier
+                                            )
+                                        ) {
+                                            navDisplay()
+                                        }
                                     }
                                 }
                             }

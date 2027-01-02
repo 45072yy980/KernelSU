@@ -1,6 +1,5 @@
 package me.diksu.ultra.ui.screen.about
 
-import android.os.Build
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -27,10 +26,8 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,7 +39,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -60,24 +56,15 @@ import kotlinx.coroutines.flow.onEach
 import androidx.compose.ui.res.stringResource
 import me.diksu.ultra.R
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
-import me.diksu.ultra.ui.component.miuix.effect.BgEffectBackground
 import me.diksu.ultra.ui.theme.LocalEnableBlur
-import me.diksu.ultra.ui.theme.isInDarkTheme
 import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.glass.GlassTopAppBar
-import top.yukonga.miuix.kmp.blur.BlurBlendMode
-import top.yukonga.miuix.kmp.blur.BlurColors
-import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
-import top.yukonga.miuix.kmp.blur.layerBackdrop
-import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -85,7 +72,6 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
-import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 
 @Composable
 fun AboutScreenMiuix(
@@ -94,21 +80,8 @@ fun AboutScreenMiuix(
 ) {
     val topAppBarScrollBehavior = MiuixScrollBehavior()
     val lazyListState = rememberLazyListState()
-    var logoHeightPx by remember { mutableIntStateOf(0) }
     var logoTapCount by remember { mutableIntStateOf(0) }
     var logoTapAt by remember { mutableLongStateOf(0L) }
-
-    val scrollProgress by remember {
-        derivedStateOf {
-            if (logoHeightPx <= 0) {
-                0f
-            } else {
-                val index = lazyListState.firstVisibleItemIndex
-                val offset = lazyListState.firstVisibleItemScrollOffset
-                if (index > 0) 1f else (offset.toFloat() / logoHeightPx).coerceIn(0f, 1f)
-            }
-        }
-    }
 
     val enableBlur = LocalEnableBlur.current
     val barBlurBackdrop = rememberBlurBackdrop(enableBlur)
@@ -145,8 +118,6 @@ fun AboutScreenMiuix(
                 innerPadding = innerPadding,
                 topAppBarScrollBehavior = topAppBarScrollBehavior,
                 lazyListState = lazyListState,
-                scrollProgress = scrollProgress,
-                onLogoHeightChanged = { logoHeightPx = it },
                 onLogoTap = {
                     val now = System.currentTimeMillis()
                     logoTapCount = if (now - logoTapAt > 1200L) 1 else logoTapCount + 1
@@ -168,35 +139,10 @@ private fun AboutContent(
     innerPadding: PaddingValues,
     topAppBarScrollBehavior: ScrollBehavior,
     lazyListState: LazyListState,
-    scrollProgress: Float,
-    onLogoHeightChanged: (Int) -> Unit,
     onLogoTap: () -> Unit,
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
-
-    val backdrop = rememberLayerBackdrop()
-
-    val isInDark = isInDarkTheme()
-    val enableBlur = LocalEnableBlur.current
-    val effectBackground =
-        remember(enableBlur) { isRuntimeShaderSupported() && enableBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM }
-
-    val logoBlend = remember(isInDark) {
-        if (isInDark) {
-            listOf(
-                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
-                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
-            )
-        } else {
-            listOf(
-                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
-                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
-                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
-            )
-        }
-    }
 
     // Logo parallax/fade tracking
     var logoHeightDp by remember { mutableStateOf(300.dp) }
@@ -251,14 +197,7 @@ private fun AboutContent(
         end = innerPadding.calculateEndPadding(layoutDirection),
     )
 
-    BgEffectBackground(
-        dynamicBackground = effectBackground,
-        modifier = Modifier.fillMaxSize(),
-        bgModifier = Modifier.layerBackdrop(backdrop),
-        isFullSize = true,
-        effectBackground = effectBackground,
-        alpha = { 1f - scrollProgress },
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
         // Logo area
         Column(
             modifier = Modifier
@@ -314,19 +253,7 @@ private fun AboutContent(
                         alpha = 1 - projectNameProgress
                         scaleX = 1 - (projectNameProgress * 0.05f)
                         scaleY = 1 - (projectNameProgress * 0.05f)
-                    }
-                    .then(
-                        if (enableBlur) {
-                            Modifier.textureBlur(
-                                backdrop = backdrop,
-                                shape = RoundedCornerShape(0.dp),
-                                blurRadius = 150f,
-                                colors = BlurColors(blendColors = logoBlend),
-                                contentBlendMode = ComposeBlendMode.DstIn,
-                                enabled = true,
-                            )
-                        } else Modifier
-                    ),
+                    },
                 text = state.appName,
                 color = colorScheme.onBackground,
                 fontWeight = FontWeight.Bold,
@@ -376,9 +303,6 @@ private fun AboutContent(
                         .height(
                             logoHeightDp + 52.dp + logoPadding.calculateTopPadding() - scrollPadding.calculateTopPadding() + 126.dp,
                         )
-                        .onSizeChanged { size ->
-                            onLogoHeightChanged(size.height)
-                        }
                         .onGloballyPositioned { coordinates ->
                             val y = coordinates.positionInWindow().y
                             val size = coordinates.size
