@@ -92,8 +92,9 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
     } else {
         null
     }
-    val pageColors = remember(baseColors, secondaryColors) {
-        (if (secondaryColors != null) {
+    // 同样不能 remember(baseColors, …)：baseColors 是原地更新的可变 Colors 对象，
+    // 引用不变会让缓存配色停留在旧主题。每次按当前值计算，成本很低。
+    val pageColors = (if (secondaryColors != null) {
         baseColors.copy(
             primary = secondaryColors.primary,
             onPrimary = secondaryColors.onPrimary,
@@ -122,7 +123,6 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
     } else {
         baseColors
     }).copy(surface = Color.Transparent)
-    }
     val wallpaperBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
     Box(modifier = Modifier.fillMaxSize()) {
         Box(

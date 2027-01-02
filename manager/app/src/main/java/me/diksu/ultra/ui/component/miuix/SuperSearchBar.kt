@@ -156,8 +156,10 @@ internal fun SearchStatus.SearchPager(
     // Miuix 的 GlassSearchOverlay 会用主题的 surface 铺满整页；本项目主页面的
     // surface 来自面板色，直接把页面盖成一整块深棕。搜索层只需要玻璃本身，
     // 这里临时把 surface 设透明，让底下的壁纸和页面内容透出来。
-    val baseScheme = MiuixTheme.colorScheme
-    val searchColors = remember(baseScheme) { baseScheme.copy(surface = Color.Transparent) }
+    // 不能 remember(baseScheme)：Miuix 的 Colors 是可变的 @Stable 对象，主题切换时
+    // 只原地更新属性、对象引用不变。缓存下来的透明副本会停留在首次组合时的颜色
+    // （深色主题下就是黑色 surface），搜索层于是永远铺一块纯黑。每次直接 copy 当前值。
+    val searchColors = MiuixTheme.colorScheme.copy(surface = Color.Transparent)
     MiuixTheme(colors = searchColors, textStyles = MiuixTheme.textStyles) {
         SearchPagerContent(
             expanded = expanded,
