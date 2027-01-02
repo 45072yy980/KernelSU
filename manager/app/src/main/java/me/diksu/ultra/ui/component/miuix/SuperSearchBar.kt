@@ -150,6 +150,7 @@ private fun rememberGlassSearchBarMaterial(): GlassMaterial {
     }
 }
 
+@Composable
 internal fun SearchStatus.SearchPager(
     onSearchStatusChange: (SearchStatus) -> Unit,
     defaultResult: @Composable (LazyListState, PaddingValues) -> Unit = { _, _ -> },
