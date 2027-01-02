@@ -92,7 +92,8 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
     } else {
         null
     }
-    val pageColors = (if (secondaryColors != null) {
+    val pageColors = remember(baseColors, secondaryColors) {
+        (if (secondaryColors != null) {
         baseColors.copy(
             primary = secondaryColors.primary,
             onPrimary = secondaryColors.onPrimary,
@@ -121,6 +122,7 @@ fun SecondaryPageBackground(content: @Composable () -> Unit) {
     } else {
         baseColors
     }).copy(surface = Color.Transparent)
+    }
     val wallpaperBackdrop = rememberLayerBackdrop(backgroundColor = Color.Transparent)
     Box(modifier = Modifier.fillMaxSize()) {
         Box(

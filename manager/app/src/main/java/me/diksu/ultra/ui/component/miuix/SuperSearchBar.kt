@@ -156,7 +156,8 @@ internal fun SearchStatus.SearchPager(
     // Miuix 的 GlassSearchOverlay 会用主题的 surface 铺满整页；本项目主页面的
     // surface 来自面板色，直接把页面盖成一整块深棕。搜索层只需要玻璃本身，
     // 这里临时把 surface 设透明，让底下的壁纸和页面内容透出来。
-    val searchColors = MiuixTheme.colorScheme.copy(surface = Color.Transparent)
+    val baseScheme = MiuixTheme.colorScheme
+    val searchColors = remember(baseScheme) { baseScheme.copy(surface = Color.Transparent) }
     MiuixTheme(colors = searchColors, textStyles = MiuixTheme.textStyles) {
         SearchPagerContent(
             expanded = expanded,
@@ -194,10 +195,11 @@ private fun SearchPagerContent(
     val wallpaperImage = LocalPageWallpaperImage.current
     val wallpaperDim = LocalPageWallpaperDim.current
     Box(Modifier.fillMaxSize()) {
+        // 壁纸放在覆盖层外面、结果列表后面：覆盖层内部有 imePadding，键盘动画
+        // 会逐帧改变它的高度；如果壁纸也在里面，整张位图会跟着每帧重新裁切、
+        // 重绘。放在外面后壁纸保持整屏不动，只有结果列表随键盘收缩。
+        // 覆盖层的 surface 已被设为透明，所以壁纸能直接透出来，视觉不变。
         if (expanded && wallpaperImage != null) {
-            // 搜索展开时页面内容会淡出，不能只靠底下的页面自己显示壁纸。
-            // 这里把当前页面的整屏壁纸图重新铺在最底层，再叠上同样的暗化层，
-            // 这样滚动结果、弹出键盘时背景始终是整张壁纸，不会露出黑块。
             Image(
                 bitmap = wallpaperImage,
                 contentDescription = null,
@@ -228,13 +230,12 @@ private fun SearchPagerContent(
             blurEnabled = LocalEnableBlur.current,
             queryState = queryState,
         ) { query ->
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(horizontalInsets)
-                .overScrollVertical(),
-        ) {
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(horizontalInsets)
+                    .overScrollVertical(),
+            ) {
                 if (query.isNotBlank()) {
                     result(listState, searchPadding)
                 } else {
@@ -242,6 +243,5 @@ private fun SearchPagerContent(
                 }
             }
         }
-    }
     }
 }

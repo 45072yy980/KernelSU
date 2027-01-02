@@ -19,7 +19,9 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.systemBars
@@ -52,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -174,6 +177,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import me.diksu.ultra.ui.util.HomeWallpaperStore
@@ -186,7 +190,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -740,7 +743,15 @@ fun MainScreen(
             val startInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
                 .only(WindowInsetsSides.Start)
             val navBarBottomPadding = WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
-            val panelInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical).asPaddingValues()
+            // 面板底部要避开键盘（二级页有内联输入框），但 WindowInsets.safeDrawing
+            // 含 ime，在组合期读取会让整个 MainScreen（所有玻璃卡片、backdrop、
+            // 页面内容）在键盘动画的每一帧重组。这里只把稳定的系统栏/挖孔留在
+            // 组合期，键盘高度改在布局期读取，保持原有视觉与避让行为不变。
+            val panelInsets = WindowInsets.systemBars
+                .union(WindowInsets.displayCutout)
+                .union(WindowInsets.captionBar)
+                .only(WindowInsetsSides.Vertical)
+                .asPaddingValues()
 
             when (uiMode) {
                 UiMode.Material -> androidx.compose.material3.Scaffold(
@@ -858,7 +869,13 @@ fun MainScreen(
                                 .clipToBounds()
                                 // Consumed in full so the pages still see no status bar of their
                                 // own; the padding below is what is left once the line is raised.
-                                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+                                .consumeWindowInsets(
+                                    WindowInsets.systemBars
+                                        .union(WindowInsets.displayCutout)
+                                        .union(WindowInsets.captionBar)
+                                        .union(WindowInsets.ime)
+                                        .only(WindowInsetsSides.Vertical)
+                                ),
                         ) {
                             // Rounded on the rail side only: the panel runs to the end of the screen,
                             // so the two corners out there would be a curve against the bezel for no
@@ -874,28 +891,44 @@ fun MainScreen(
                                 bottomEnd = 0.dp,
                                 bottomStart = PANEL_CORNER,
                             )
+                            // The top line sits just under the status-bar icons: left at the
+                            // raw inset it stood 165px off the top against 74px at the bottom.
+                            //
+                            // 但「减 20dp」只在状态栏可见时成立。美化版会把状态栏收起来，
+                            // 此时 inset 变成 0，`0 + 8 - 20` 是**负 padding** —— 内容会被
+                            // 顶出屏幕上方，正好压在挖孔摄像头上。所以这里必须夹到非负，
+                            // 并且把挖孔本身也算进顶部安全距离。
+                            val panelTop = maxOf(
+                                panelInsets.calculateTopPadding() + 8.dp - 20.dp,
+                                cutoutTopPadding,
+                                MIN_PANEL_TOP,
+                            )
+                            val panelBottomInset = panelInsets.calculateBottomPadding()
+                            val panelBottom = panelBottomInset + 8.dp
+                            // 键盘高度在布局期读取：组合期读 WindowInsets.ime 会让整个
+                            // 面板（连同壁纸、卡片与全部 backdrop）随键盘动画逐帧重组。
+                            // 布局期读取只重排面板，视觉与避让行为不变。
+                            // 原实现用 safeDrawing 的 bottom = max(系统栏, 键盘)，这里
+                            // 同样只补足超出的那部分，避免键盘弹出时多缩一截导航栏。
+                            val imeInsets = WindowInsets.ime
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    // The top line sits just under the status-bar icons: left at the
-                                    // raw inset it stood 165px off the top against 74px at the bottom.
-                                    //
-                                    // 但「减 20dp」只在状态栏可见时成立。美化版会把状态栏收起来，
-                                    // 此时 inset 变成 0，`0 + 8 - 20` 是**负 padding** —— 内容会被
-                                    // 顶出屏幕上方，正好压在挖孔摄像头上。所以这里必须夹到非负，
-                                    // 并且把挖孔本身也算进顶部安全距离。
-                                    .padding(
-                                        // 用 maxOf 而不是 coerceAtLeast：Dp 在本项目里
-                                        // 没有 coerceAtLeast 的先例，而 maxOf 对
-                                        // Comparable 一定可用。
-                                        top = maxOf(
-                                            panelInsets.calculateTopPadding() + 8.dp - 20.dp,
-                                            cutoutTopPadding,
-                                            // 兜底：状态栏被收起时 inset 和挖孔都可能不够。
-                                            MIN_PANEL_TOP,
-                                        ),
-                                        bottom = panelInsets.calculateBottomPadding() + 8.dp,
-                                    )
+                                    .layout { measurable, constraints ->
+                                        val imePx = imeInsets.getBottom(this)
+                                        val navPx = panelBottomInset.roundToPx()
+                                        val extraBottom = (imePx - navPx).coerceAtLeast(0)
+                                        val reduced = constraints.copy(
+                                            minHeight = (constraints.minHeight - extraBottom).coerceAtLeast(0),
+                                            maxHeight = if (constraints.maxHeight == Constraints.Infinity) Constraints.Infinity
+                                                else (constraints.maxHeight - extraBottom).coerceAtLeast(0),
+                                        )
+                                        val placeable = measurable.measure(reduced)
+                                        layout(placeable.width, placeable.height + extraBottom) {
+                                            placeable.place(0, 0)
+                                        }
+                                    }
+                                    .padding(top = panelTop, bottom = panelBottom)
                                     .clip(pagePanelShape)
                                     .border(
                                         width = 1.dp,
