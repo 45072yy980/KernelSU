@@ -181,7 +181,7 @@ private fun SearchPagerContent(
     safeInsets: WindowInsets,
     horizontalInsets: Modifier,
     searchPadding: PaddingValues,
-    railPadding: Dp,
+    railPadding: () -> Dp,
     onDismiss: () -> Unit,
     defaultResult: @Composable (LazyListState, PaddingValues) -> Unit,
     result: @Composable (LazyListState, PaddingValues) -> Unit,
@@ -200,7 +200,7 @@ private fun SearchPagerContent(
             }
         },
         topInsets = safeInsets.only(WindowInsetsSides.Top),
-        searchTopPadding = { railPadding },
+        searchTopPadding = railPadding,
         blurEnabled = LocalEnableBlur.current,
         queryState = queryState,
     ) { query ->
