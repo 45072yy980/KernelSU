@@ -2,7 +2,11 @@ package me.diksu.ultra.ui.screen.susfs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,8 +29,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.ui.LocalUiMode
@@ -36,13 +43,10 @@ import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassScrollableTabRow
 import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.material.GlassCapsule
 import top.yukonga.miuix.kmp.squircle.rememberSquircleShape
 import androidx.compose.foundation.border
-import top.yukonga.miuix.kmp.glass.GlassTabColors
-import top.yukonga.miuix.kmp.material.GlassDefaults
 import me.diksu.ultra.ui.component.miuix.rememberGlassTabTrackMaterial
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
@@ -354,7 +358,15 @@ fun SusfsTrailingAction(text: String, onClick: () -> Unit, danger: Boolean = fal
     }
 }
 
-/** 顶部页签条：横向滚动，选中靠颜色 + 下划线区分。 */
+/**
+ * 顶部页签条：横向滚动的玻璃胶囊。
+ *
+ * 轨道和每个页签都直接采样页面壁纸层，并且自己画一层可见的磨砂玻璃底：
+ * 单靠 GlassScrollableTabRow 的 glass 修饰符时，未选中页签的 surfaceAlpha 默认为 1
+ * 但轨道没有内容可采样，在浅色壁纸上几乎只剩透明，看起来像「没有玻璃」。
+ * 这里用页面 backdrop 直接绘制模糊轨道 + 每个页签自己的玻璃胶囊，选中的胶囊
+ * 用主题色半透明填充，既能看到玻璃和模糊，也能看出选中项。
+ */
 @Composable
 fun SusfsTabBar(
     tabs: List<String>,
@@ -364,46 +376,75 @@ fun SusfsTabBar(
 ) {
     if (miuixSkin()) {
         if (backdrop != null) {
-            // 六个页签等分会把文字挤成省略号，这里用可横向滚动的玻璃页签。
             val isDark = miuixColors.background.luminance() < 0.5f
             val capsule = rememberSquircleShape(GlassCapsule)
+            val trackMaterial = rememberGlassTabTrackMaterial()
+            val scrollState = rememberScrollState()
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 6.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
                     .glass(
                         backdrop = backdrop,
                         shape = capsule,
-                        material = rememberGlassTabTrackMaterial(),
+                        material = trackMaterial,
                         stroke = null,
                         shading = false,
                     )
                     .border(
                         width = 0.8.dp,
-                        color = Color.White.copy(alpha = if (isDark) 0.18f else 0.35f),
+                        color = Color.White.copy(alpha = if (isDark) 0.20f else 0.42f),
                         shape = capsule,
                     )
-                    .padding(horizontal = 4.dp, vertical = 3.dp),
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
             ) {
-                GlassScrollableTabRow(
-                    tabs = tabs,
-                    selectedIndex = selected,
-                    onSelect = onSelect,
-                    backdrop = backdrop,
-                    material = rememberGlassTabTrackMaterial(),
-                    style = GlassDefaults.Style,
-                    colors = GlassTabColors(
-                        selectedContainerColor = miuixColors.primary.copy(alpha = 0.42f),
-                        selectedContentColor = miuixColors.onPrimary,
-                        restingContainerColor = Color.Transparent,
-                        containerColor = Color.Transparent,
-                        contentColor = miuixColors.onSurface,
-                        pressedOverlayColor = if (isDark) Color.White.copy(alpha = 0.16f) else Color.Black.copy(alpha = 0.05f),
-                        restingStrokeAlpha = 0f,
-                    ),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(scrollState),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    tabs.forEachIndexed { index, label ->
+                        val selectedTab = index == selected
+                        val tabShape = rememberSquircleShape(GlassCapsule)
+                        Box(
+                            modifier = Modifier
+                                .clip(tabShape)
+                                .then(
+                                    if (selectedTab) {
+                                        Modifier
+                                            .glass(
+                                                backdrop = backdrop,
+                                                shape = tabShape,
+                                                material = trackMaterial,
+                                                stroke = null,
+                                                shading = false,
+                                            )
+                                            .background(miuixColors.primary.copy(alpha = 0.38f))
+                                    } else {
+                                        Modifier
+                                            .background(Color.White.copy(alpha = if (isDark) 0.06f else 0.16f))
+                                    }
+                                )
+                                .selectable(
+                                    selected = selectedTab,
+                                    onClick = { onSelect(index) },
+                                    role = Role.Tab,
+                                )
+                                .padding(horizontal = 14.dp, vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MiuixText(
+                                text = label,
+                                fontSize = 14.sp,
+                                fontWeight = if (selectedTab) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selectedTab) miuixColors.onPrimary else miuixColors.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
             }
         } else {
             top.yukonga.miuix.kmp.basic.TabRow(

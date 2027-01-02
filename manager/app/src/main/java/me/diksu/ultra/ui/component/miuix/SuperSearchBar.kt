@@ -40,6 +40,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import me.diksu.ultra.ui.theme.LocalEnableBlur
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -52,6 +53,9 @@ import me.diksu.ultra.ui.component.bottombar.miuixSafeInsets
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
 import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.material.GlassColorBlendMode
+import top.yukonga.miuix.kmp.material.GlassColorLayer
+import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Search
@@ -117,7 +121,35 @@ internal fun GlassSearchButton(label: String, onClick: () -> Unit) {
     }
 }
 
+/**
+ * 搜索输入条 / 关闭按钮的浅色玻璃材质。
+ *
+ * 默认材质在深色模式会把第二、三层压成中灰和黑，叠在亮色壁纸上就是一块发暗的棕灰。
+ * 这里只保留轻微提亮和 12% 的 surface tint，让玻璃跟着壁纸的亮色走。
+ */
 @Composable
+private fun rememberGlassSearchBarMaterial(): GlassMaterial {
+    val isDark = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val tint = MiuixTheme.colorScheme.surfaceContainer
+    return remember(isDark, tint) {
+        GlassMaterial(
+            blurRadius = 32.dp,
+            first = GlassColorLayer(
+                (if (isDark) Color.Black else Color.White).copy(alpha = 0.03f),
+                GlassColorBlendMode.PlusDarker,
+            ),
+            second = GlassColorLayer(
+                (if (isDark) Color.White else Color.Black).copy(alpha = 0.06f),
+                GlassColorBlendMode.SoftLight,
+            ),
+            third = GlassColorLayer(
+                tint.copy(alpha = 0.12f),
+                GlassColorBlendMode.SrcOver,
+            ),
+        )
+    }
+}
+
 internal fun SearchStatus.SearchPager(
     onSearchStatusChange: (SearchStatus) -> Unit,
     defaultResult: @Composable (LazyListState, PaddingValues) -> Unit = { _, _ -> },
@@ -228,6 +260,7 @@ private fun SearchPagerContent(
             topInsets = safeInsets.only(WindowInsetsSides.Top),
             searchTopPadding = railPadding,
             blurEnabled = LocalEnableBlur.current,
+            material = rememberGlassSearchBarMaterial(),
             queryState = queryState,
         ) { query ->
             Box(Modifier.fillMaxSize()) {

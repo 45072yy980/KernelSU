@@ -78,6 +78,7 @@ import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -153,7 +154,9 @@ fun SusfsScreen() {
     }
 
     val onBack: () -> Unit = { navigator.pop() }
-    val tabBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+    // 页签玻璃始终采样页面壁纸层；模糊总开关关着时也要有可见的玻璃轨道，
+    // 不能退回完全不透明的普通页签。enableBlur 关闭时用空 backdrop，避免采样空层。
+    val tabBackdrop = rememberBlurBackdrop(LocalEnableBlur.current) ?: rememberLayerBackdrop()
     val body: @Composable (PaddingValues) -> Unit = { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             SusfsTabBar(
