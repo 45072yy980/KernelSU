@@ -1,21 +1,17 @@
 package me.diksu.ultra.ui.screen.susfs
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon as MaterialIcon
 import androidx.compose.material3.LinearProgressIndicator
@@ -31,11 +27,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.diksu.ultra.ui.LocalUiMode
+import me.diksu.ultra.ui.component.material.ExpressiveTabRow
 import me.diksu.ultra.ui.component.material.SegmentedListItem
 import me.diksu.ultra.ui.component.material.SegmentedSwitchItem
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.component.miuix.MiuixGlassCard
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
+import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
+import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text as MiuixText
 import top.yukonga.miuix.kmp.basic.TextField as MiuixTextField
@@ -63,11 +64,11 @@ private fun mutedColor(): Color =
     if (miuixSkin()) miuixColors.onSurfaceVariantSummary else MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-private fun primaryColor(): Color =
+fun primaryColor(): Color =
     if (miuixSkin()) miuixColors.primary else MaterialTheme.colorScheme.primary
 
 @Composable
-private fun errorColor(): Color =
+fun errorColor(): Color =
     if (miuixSkin()) miuixColors.error else MaterialTheme.colorScheme.error
 
 /** 统一的文字：字号与颜色都跟着皮肤走。 */
@@ -135,19 +136,33 @@ fun SusfsRow(
     onClick: (() -> Unit)? = null,
 ) {
     if (miuixSkin()) {
-        ArrowPreference(
-            title = title,
-            summary = summary.orEmpty(),
-            startAction = if (icon != null) ({
+        val start: (@Composable () -> Unit)? = if (icon != null) {
+            {
                 MiuixIcon(
                     imageVector = icon,
                     contentDescription = null,
                     tint = miuixColors.onBackground,
                     modifier = Modifier.padding(end = 8.dp),
                 )
-            }) else null,
-            onClick = onClick ?: {},
-        )
+            }
+        } else {
+            null
+        }
+        if (onClick != null) {
+            ArrowPreference(
+                title = title,
+                summary = summary.orEmpty(),
+                startAction = start,
+                onClick = onClick,
+            )
+        } else {
+            // 纯信息行：不显示右箭头，避免看起来像可点的入口。
+            BasicComponent(
+                title = title,
+                summary = summary?.takeIf { it.isNotBlank() },
+                startAction = start,
+            )
+        }
     } else {
         val summaryText = summary?.takeIf { it.isNotBlank() }
         SegmentedListItem(
@@ -162,6 +177,111 @@ fun SusfsRow(
                 null
             },
         )
+    }
+}
+
+/** 能力/状态行：标题 + 左侧图标 + 右侧状态文字，不带箭头。 */
+@Composable
+fun SusfsStatusRow(
+    title: String,
+    enabled: Boolean,
+    icon: ImageVector? = null,
+    enabledText: String = "",
+    disabledText: String = "",
+) {
+    if (miuixSkin()) {
+        BasicComponent(
+            title = title,
+            startAction = if (icon != null) ({
+                MiuixIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = miuixColors.onBackground,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }) else null,
+            endActions = {
+                SusfsText(
+                    text = if (enabled) enabledText else disabledText,
+                    size = 13,
+                    color = if (enabled) primaryColor() else mutedColor(),
+                )
+            },
+        )
+    } else {
+        SegmentedListItem(
+            headlineContent = { Text(title) },
+            leadingContent = if (icon != null) ({ MaterialIcon(icon, null) }) else null,
+            trailingContent = {
+                Text(
+                    text = if (enabled) enabledText else disabledText,
+                    color = if (enabled) primaryColor() else mutedColor(),
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+        )
+    }
+}
+
+/** 规则行：左侧类型图标 + 路径，右侧删除按钮；点删除后再由页面弹确认。 */
+@Composable
+fun SusfsRuleRow(
+    title: String,
+    summary: String? = null,
+    icon: ImageVector? = null,
+    onDelete: () -> Unit,
+) {
+    if (miuixSkin()) {
+        BasicComponent(
+            title = title,
+            summary = summary?.takeIf { it.isNotBlank() },
+            startAction = if (icon != null) ({
+                MiuixIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = miuixColors.onBackground,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }) else null,
+            endActions = {
+                MiuixIconButton(onClick = onDelete) {
+                    MiuixIcon(
+                        imageVector = Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = miuixColors.error,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            },
+        )
+    } else {
+        SegmentedListItem(
+            headlineContent = { Text(title) },
+            supportingContent = if (!summary.isNullOrBlank()) ({ Text(summary) }) else null,
+            leadingContent = if (icon != null) ({ MaterialIcon(icon, null) }) else null,
+            trailingContent = {
+                androidx.compose.material3.IconButton(onClick = onDelete) {
+                    MaterialIcon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error)
+                }
+            },
+        )
+    }
+}
+
+/** 概览页的小指标：大数字 + 小标签。 */
+@Composable
+fun SusfsMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.Start,
+    ) {
+        SusfsText(
+            text = value,
+            size = 20,
+            color = textColor(),
+            modifier = Modifier.padding(bottom = 1.dp),
+        )
+        SusfsText(text = label, size = 12, color = mutedColor())
     }
 }
 
@@ -226,40 +346,39 @@ fun SusfsTrailingAction(text: String, onClick: () -> Unit, danger: Boolean = fal
 
 /** 顶部页签条：横向滚动，选中靠颜色 + 下划线区分。 */
 @Composable
-fun SusfsTabBar(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        tabs.forEachIndexed { index, label ->
-            val active = index == selected
-            val color by animateColorAsState(
-                targetValue = if (active) primaryColor() else mutedColor(),
-                label = "susfs-tab-color",
-            )
-            Column(
+fun SusfsTabBar(
+    tabs: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    backdrop: Backdrop? = null,
+) {
+    if (miuixSkin()) {
+        if (backdrop != null) {
+            // 与模块仓库详情页一致：玻璃分段页签，选中指示器在胶囊轨道内滑动。
+            GlassSegmentedTabRow(
+                tabs = tabs,
+                selectedIndex = selected,
+                onSelect = onSelect,
+                backdrop = backdrop,
                 modifier = Modifier
-                    .clickable { onSelect(index) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                SusfsText(text = label, size = 14, color = color)
-                Row(
-                    modifier = Modifier
-                        .padding(top = 3.dp)
-                        .width(16.dp)
-                        .height(2.dp)
-                        .background(
-                            if (active) primaryColor() else Color.Transparent,
-                            RoundedCornerShape(1.dp),
-                        ),
-                ) {}
-            }
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        } else {
+            top.yukonga.miuix.kmp.basic.TabRow(
+                tabs = tabs,
+                selectedTabIndex = selected,
+                onTabSelected = onSelect,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+            )
         }
+    } else {
+        ExpressiveTabRow(
+            selectedTabIndex = selected,
+            tabs = tabs,
+            onTabClick = onSelect,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        )
     }
 }
 

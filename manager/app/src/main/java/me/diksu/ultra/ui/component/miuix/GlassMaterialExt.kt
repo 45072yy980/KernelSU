@@ -22,7 +22,12 @@ import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassColorBlendMode
 import top.yukonga.miuix.kmp.material.GlassColorLayer
 import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassEdge
 import top.yukonga.miuix.kmp.material.GlassMaterials
+import top.yukonga.miuix.kmp.material.GlassReflect
+import top.yukonga.miuix.kmp.material.GlassRefract
+import top.yukonga.miuix.kmp.material.GlassStyle
+import top.yukonga.miuix.kmp.material.GlassStyles
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -32,6 +37,20 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
  * 在深色壁纸主题下看起来几乎就是一块实心深棕面板。这里压到 30%，让背景的模糊色真正透出来。
  */
 private const val GlassTintAlpha = 0.30f
+
+/**
+ * 弹窗/下拉使用的玻璃风格：比默认样式更明显的边缘折射。
+ *
+ * 折射强度 ior 从 3.0 提到 4.0，并把边缘带加宽、厚度加大，这样小尺寸面板也能看到轮廓
+ * 内侧的背景被弯折，而不是只有模糊。
+ */
+private val DialogRefractiveStyle: GlassStyle by lazy {
+    GlassStyles.CommonMediumRegularLowLight.copy(
+        edge = GlassEdge(width = 80f, pow = 3.5f, thickness = 120f, reflectOffset = 600f),
+        reflect = GlassReflect(lighten = 1.0f, strength = 1.0f),
+        refract = GlassRefract(ior = 4.0f),
+    )
+}
 
 @Composable
 fun rememberGlassPopupVisuals(): GlassPopupVisuals {
@@ -44,7 +63,10 @@ fun rememberGlassPopupVisuals(): GlassPopupVisuals {
             )
         }
     }
-    return GlassPopupDefaults.visuals(material = material)
+    return GlassPopupDefaults.visuals(
+        style = DialogRefractiveStyle,
+        material = material,
+    )
 }
 
 @Composable

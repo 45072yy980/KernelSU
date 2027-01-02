@@ -15,12 +15,16 @@ import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
+import top.yukonga.miuix.kmp.blur.BackdropEffectScope
+import top.yukonga.miuix.kmp.blur.BackdropPipeline
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
-import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.textureBlurEffect
 import top.yukonga.miuix.kmp.material.EdgeLightSource
 import top.yukonga.miuix.kmp.material.EdgePeak
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
+import me.diksu.ultra.ui.component.liquid.lens
 import me.diksu.ultra.ui.util.LocalWallpaperBackdrop
 
 /**
@@ -65,6 +69,10 @@ private const val SheenBottom = 0.06f
  * 暗色，而不是卡片背后那块更亮的壁纸。
  */
 private const val ScrimAlpha = 0.10f
+
+/** 边缘折射带的高度与偏移量（dp）：只影响卡片轮廓内侧一圈，让边缘像玻璃一样弯折背景。 */
+private const val LensRefractionHeightDp = 18f
+private const val LensRefractionAmountDp = 14f
 
 /** 所有模糊卡片共用的高光描边：上沿偏亮、下沿收暗，让玻璃有厚度。 */
 internal val GlassHighlightStroke = EdgeStroke(
@@ -112,24 +120,46 @@ fun Modifier.softLightGlass(
 ): Modifier = if (!enabled) {
     this
 } else {
-    this.textureBlur(
+    drawBackdrop(
         backdrop = backdrop,
-        shape = shape,
-        blurRadius = SoftLightBlurRadius,
-        colors = BlurColors(
-            blendColors = listOf(
-                BlendColorEntry(color = Color.Black.copy(alpha = CardTint)),
-                BlendColorEntry(
-                    color = Color.White.copy(alpha = SoftLightTint),
-                    mode = BlurBlendMode.SoftLight,
-                ),
-            ),
-            saturation = SoftLightSaturation,
-        ),
+        pipeline = SoftLightGlassPipeline(shape),
         enabled = true,
     ).drawWithContent {
         drawContent()
         drawEdgeStroke(shape, GlassHighlightStroke)
+    }
+}
+
+/**
+ * 柔光玻璃 + 边缘折射的 backdrop pipeline。
+ *
+ * 先做原来的柔光模糊与调色，再在轮廓内侧一圈叠加 [lens]：边缘采样点按圆角矩形 SDF
+ * 偏移，形成玻璃边缘对背景的弯折折射。值对象保证相同 shape 下不重复重建 shader。
+ */
+private data class SoftLightGlassPipeline(
+    override val shape: Shape,
+) : BackdropPipeline {
+    override fun configureEffects(scope: BackdropEffectScope) {
+        with(scope) {
+            textureBlurEffect(
+                blurRadiusX = SoftLightBlurRadius,
+                blurRadiusY = SoftLightBlurRadius,
+                colors = BlurColors(
+                    blendColors = listOf(
+                        BlendColorEntry(color = Color.Black.copy(alpha = CardTint)),
+                        BlendColorEntry(
+                            color = Color.White.copy(alpha = SoftLightTint),
+                            mode = BlurBlendMode.SoftLight,
+                        ),
+                    ),
+                    saturation = SoftLightSaturation,
+                ),
+            )
+            lens(
+                refractionHeight = LensRefractionHeightDp * density,
+                refractionAmount = LensRefractionAmountDp * density,
+            )
+        }
     }
 }
 
@@ -150,21 +180,9 @@ fun BoxScope.SoftLightCardBackground(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .textureBlur(
+                .drawBackdrop(
                     backdrop = backdrop,
-                    shape = shape,
-                    blurRadius = SoftLightBlurRadius,
-                    colors = BlurColors(
-                        blendColors = listOf(
-                            // 暗色先落，稳住文字的对比度；柔光再在它上面提一点点色光。
-                            BlendColorEntry(color = Color.Black.copy(alpha = CardTint)),
-                            BlendColorEntry(
-                                color = Color.White.copy(alpha = SoftLightTint),
-                                mode = BlurBlendMode.SoftLight,
-                            ),
-                        ),
-                        saturation = SoftLightSaturation,
-                    ),
+                    pipeline = SoftLightGlassPipeline(shape),
                     enabled = true,
                 ),
         )

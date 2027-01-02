@@ -40,7 +40,6 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Terminal
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -50,6 +49,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -74,7 +74,6 @@ import me.diksu.ultra.ui.component.material.TopBarBackButton
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.navigation3.LocalNavigator
 import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.IconButton as MiuixIconButton
 import top.yukonga.miuix.kmp.basic.Scaffold as MiuixScaffold
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.blur.layerBackdrop
@@ -153,11 +152,17 @@ fun SusfsScreen() {
     }
 
     val onBack: () -> Unit = { navigator.pop() }
+    val tabBackdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val body: @Composable (PaddingValues) -> Unit = { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            SusfsTabBar(tabs = tabs, selected = pager.currentPage, onSelect = { index ->
-                scope.launch { pager.animateScrollToPage(index) }
-            })
+            SusfsTabBar(
+                tabs = tabs,
+                selected = pager.currentPage,
+                onSelect = { index ->
+                    scope.launch { pager.animateScrollToPage(index) }
+                },
+                backdrop = tabBackdrop,
+            )
             AnimatedVisibility(
                 visible = state.busy,
                 enter = expandVertically() + fadeIn(),
@@ -208,7 +213,7 @@ fun SusfsScreen() {
     }
 
     if (LocalUiMode.current.isMiuixFamily) {
-        val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
+        val backdrop = tabBackdrop
         val scrollBehavior = MiuixScrollBehavior()
         MiuixScaffold(
             // 外层面板已 consume 垂直 inset，这里只留水平方向，
@@ -297,17 +302,51 @@ fun SusfsScreen() {
 
 @Composable
 private fun OverviewPage(state: SusfsUiState, vm: SusfsViewModel) {
+    val status = state.status
+    val ruleCount = state.draft.rules.size
+    val activeSwitches = listOf(
+        SusfsRepository.SWITCH_LOG,
+        SusfsRepository.SWITCH_AVC,
+        SusfsRepository.SWITCH_HIDE_MOUNTS,
+    ).count { state.draft.enabled[it] == true }
+
+    // 顶部摘要卡：先回答「现在是什么状态」，细节收进下面的卡片。
     SusfsCard(title = stringResource(R.string.susfs_status_title)) {
-        val status = state.status
-        SusfsRow(
-            title = if (status.loaded) {
-                stringResource(R.string.susfs_status_loaded, status.version, status.variant)
-            } else {
-                stringResource(R.string.susfs_status_unloaded)
-            },
-            summary = stringResource(R.string.susfs_capabilities_count, status.features.size),
-            icon = Icons.Filled.Info,
-        )
+        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SusfsText(
+                    text = if (status.loaded) {
+                        stringResource(R.string.susfs_status_loaded, status.version, status.variant)
+                    } else {
+                        stringResource(R.string.susfs_status_unloaded)
+                    },
+                    size = 17,
+                    color = if (status.loaded) primaryColor() else errorColor(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            Spacer(Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth()) {
+                SusfsMetric(
+                    label = stringResource(R.string.susfs_capabilities_title),
+                    value = status.features.size.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+                SusfsMetric(
+                    label = stringResource(R.string.susfs_section_rules),
+                    value = ruleCount.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+                SusfsMetric(
+                    label = stringResource(R.string.susfs_section_switches),
+                    value = activeSwitches.toString(),
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+
+    SusfsCard(title = stringResource(R.string.susfs_features_title)) {
         // Empty reads do not prove expose_proc=0: layer readiness or read
         // errors can produce the same result. Do not recommend blind reloads.
         if (status.loaded && status.isStandaloneLkm && state.proc.isEmpty) {
@@ -318,7 +357,7 @@ private fun OverviewPage(state: SusfsUiState, vm: SusfsViewModel) {
             )
         }
         SusfsRow(
-            title = stringResource(R.string.susfs_rules_count, state.draft.rules.size),
+            title = stringResource(R.string.susfs_rules_count, ruleCount),
             summary = state.draft.rules
                 .groupingBy { it::class.simpleName ?: "?" }
                 .eachCount()
@@ -353,7 +392,7 @@ private fun OverviewPage(state: SusfsUiState, vm: SusfsViewModel) {
 
 @Composable
 private fun SettingsPage(state: SusfsUiState, vm: SusfsViewModel) {
-    SusfsCard(title = stringResource(R.string.susfs_features_title)) {
+    SusfsCard(title = stringResource(R.string.susfs_section_switches)) {
         SusfsSwitchRow(
             title = stringResource(R.string.susfs_log),
             summary = stringResource(R.string.susfs_log_summary),
@@ -379,12 +418,12 @@ private fun SettingsPage(state: SusfsUiState, vm: SusfsViewModel) {
 
     SusfsCard(title = stringResource(R.string.susfs_capabilities_title)) {
         SusfsFeatureCatalog.resolve(state.status.features).forEach { (key, enabled) ->
-            SusfsRow(
+            SusfsStatusRow(
                 title = featureLabel(key),
-                summary = stringResource(
-                    if (enabled) R.string.susfs_feature_enabled else R.string.susfs_feature_disabled,
-                ),
+                enabled = enabled,
                 icon = Icons.Filled.Settings,
+                enabledText = stringResource(R.string.susfs_feature_enabled),
+                disabledText = stringResource(R.string.susfs_feature_disabled),
             )
         }
     }
@@ -573,8 +612,20 @@ private fun ExtensionsPage(
     onExport: () -> Unit,
 ) {
     SusfsCard(title = stringResource(R.string.susfs_config_title)) {
-        SusfsRow(title = stringResource(R.string.susfs_import), icon = Icons.Filled.Upload, onClick = onImport)
-        SusfsRow(title = stringResource(R.string.susfs_export), icon = Icons.Filled.Download, onClick = onExport)
+        SusfsRow(
+            title = stringResource(R.string.susfs_import),
+            summary = stringResource(R.string.susfs_config_hint),
+            icon = Icons.Filled.Upload,
+            onClick = onImport,
+        )
+        SusfsRow(
+            title = stringResource(R.string.susfs_export),
+            icon = Icons.Filled.Download,
+            onClick = onExport,
+        )
+    }
+
+    SusfsCard(title = stringResource(R.string.susfs_section_advanced)) {
         SusfsRow(
             title = stringResource(R.string.susfs_restore_last),
             summary = stringResource(R.string.susfs_restore_last_summary),
@@ -622,7 +673,7 @@ private fun <T : SusfsRule> RuleSection(
     onAdd: () -> Unit,
     onRequestDelete: (T) -> Unit,
 ) {
-    SusfsCard(title = title) {
+    SusfsCard(title = if (rules.isEmpty()) title else "$title · ${rules.size}") {
         SusfsRow(
             title = stringResource(R.string.susfs_add),
             icon = Icons.Filled.Add,
@@ -632,10 +683,10 @@ private fun <T : SusfsRule> RuleSection(
             SusfsEmptyHint(stringResource(R.string.susfs_empty))
         } else {
             rules.forEach { rule ->
-                SusfsRow(
+                SusfsRuleRow(
                     title = rule.display,
                     icon = Icons.Filled.Link,
-                    onClick = { onRequestDelete(rule) },
+                    onDelete = { onRequestDelete(rule) },
                 )
             }
         }

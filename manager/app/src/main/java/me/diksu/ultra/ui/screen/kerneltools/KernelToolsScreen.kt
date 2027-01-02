@@ -24,6 +24,8 @@ import me.diksu.ultra.ui.component.FeatureScaffold
 import me.diksu.ultra.ui.component.FeatureText
 import me.diksu.ultra.ui.component.dialog.AppAlertDialog
 import me.diksu.ultra.ui.component.material.ExpressiveTabRow
+import me.diksu.ultra.ui.theme.LocalEnableBlur
+import me.diksu.ultra.ui.util.rememberBlurBackdrop
 import me.diksu.ultra.ui.isMiuixFamily
 import me.diksu.ultra.ui.navigation3.LocalNavigator
 import me.diksu.ultra.ui.screen.spoof.SpoofContent
@@ -32,7 +34,8 @@ import me.diksu.ultra.ui.screen.umount.UmountContent
 import me.diksu.ultra.ui.screen.umount.UmountPathsViewModel
 import me.diksu.ultra.ui.screen.uts.UtsContent
 import me.diksu.ultra.ui.screen.uts.UtsViewModel
-import top.yukonga.miuix.kmp.basic.TabRow
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassSegmentedTabRow
 
 /**
  * UTS 视图、CPU/版本伪装、Umount 路径管理的统一入口。
@@ -58,6 +61,8 @@ fun KernelToolsScreen() {
         stringResource(R.string.kernel_tools_tab_umount),
     )
     val utsDirty = utsState.hasChanges
+    val enableBlur = LocalEnableBlur.current
+    val tabBackdrop = rememberBlurBackdrop(enableBlur) ?: rememberLayerBackdrop()
     val refreshEnabled = when (selectedTab) {
         0 -> !utsState.loading && !utsState.busy
         1 -> !spoofState.loading && !spoofState.busy
@@ -80,17 +85,21 @@ fun KernelToolsScreen() {
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (LocalUiMode.current.isMiuixFamily) {
-                TabRow(
+                GlassSegmentedTabRow(
                     tabs = tabs,
-                    selectedTabIndex = selectedTab,
-                    onTabSelected = { selectedTab = it },
+                    selectedIndex = selectedTab,
+                    onSelect = { selectedTab = it },
+                    backdrop = tabBackdrop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             } else {
                 ExpressiveTabRow(
                     selectedTabIndex = selectedTab,
                     tabs = tabs,
                     onTabClick = { selectedTab = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
