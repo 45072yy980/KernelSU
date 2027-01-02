@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
+import me.diksu.ultra.ui.util.HomeWallpaperStore
 import me.diksu.ultra.ui.util.LocalPageWallpaperImage
+import me.diksu.ultra.ui.util.VideoBackdrop
 import me.diksu.ultra.ui.util.LocalPageWallpaperDim
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -42,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.zIndex
 import me.diksu.ultra.ui.component.SearchStatus
 import me.diksu.ultra.ui.component.bottombar.miuixPageHorizontalInsets
@@ -194,26 +197,21 @@ private fun SearchPagerContent(
     defaultResult: @Composable (LazyListState, PaddingValues) -> Unit,
     result: @Composable (LazyListState, PaddingValues) -> Unit,
 ) {
-    val wallpaperImage = LocalPageWallpaperImage.current
+    val context = LocalContext.current
+    val localWallpaperImage = LocalPageWallpaperImage.current
+    val fallbackHomeImage = remember(context, HomeWallpaperStore.version, localWallpaperImage) {
+        if (localWallpaperImage == null) {
+            HomeWallpaperStore.load(HomeWallpaperStore.file(context))
+        } else null
+    }
+    val wallpaperImage = localWallpaperImage ?: fallbackHomeImage
     val wallpaperDim = LocalPageWallpaperDim.current
-    Box(Modifier.fillMaxSize()) {
-        // 壁纸放在覆盖层外面、结果列表后面：覆盖层内部有 imePadding，键盘动画
-        // 会逐帧改变它的高度；如果壁纸也在里面，整张位图会跟着每帧重新裁切、
-        // 重绘。放在外面后壁纸保持整屏不动，只有结果列表随键盘收缩。
-        // 覆盖层的 surface 已被设为透明，所以壁纸能直接透出来，视觉不变。
-        if (expanded && wallpaperImage != null) {
-            Image(
-                bitmap = wallpaperImage,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = wallpaperDim)),
-            )
+    val videoPath = remember(context, HomeWallpaperStore.version) {
+        HomeWallpaperStore.videoFile(context).absolutePath.takeIf {
+            HomeWallpaperStore.videoFile(context).exists()
         }
+    }
+    Box(Modifier.fillMaxSize()) {
         GlassSearchOverlay(
             expanded = expanded,
             onDismissRequest = onDismiss,
@@ -232,16 +230,46 @@ private fun SearchPagerContent(
             blurEnabled = LocalEnableBlur.current,
             queryState = queryState,
         ) { query ->
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .then(horizontalInsets)
-                    .overScrollVertical(),
-            ) {
-                if (query.isNotBlank()) {
-                    result(listState, searchPadding)
-                } else {
-                    defaultResult(listState, searchPadding)
+            Box(Modifier.fillMaxSize()) {
+                // 必须画在覆盖层内容里面、结果列表下面：GlassSearchOverlay 自己会在
+                // 最底层按进度画一层 colors.surface 的遮罩，而 surface 被设成
+                // Color.Transparent（RGB 为黑、alpha 为 0），它的 copy(alpha = progress)
+                // 在展开时会变成不透明纯黑，把覆盖层外面的壁纸整块盖住。
+                // 把壁纸放进内容层，位置就在遮罩之上、结果列表之下，黑屏才会真正消失。
+                if (wallpaperImage != null) {
+                    Image(
+                        bitmap = wallpaperImage,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = wallpaperDim)),
+                    )
+                } else if (videoPath != null) {
+                    VideoBackdrop(
+                        path = videoPath,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(Color.Black.copy(alpha = wallpaperDim)),
+                    )
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(horizontalInsets)
+                        .overScrollVertical(),
+                ) {
+                    if (query.isNotBlank()) {
+                        result(listState, searchPadding)
+                    } else {
+                        defaultResult(listState, searchPadding)
+                    }
                 }
             }
         }
